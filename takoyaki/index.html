@@ -3,93 +3,138 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>たこやき</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(520px,100%)}
-.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 16px}
-.slot{aspect-ratio:3/4;border-radius:12px;background:linear-gradient(135deg,#ff9f43,#e63950);color:#fff;font-size:22px;font-weight:900;border:none}
-.slot.open{background:#fff;color:#222}
-.slot.drawn{box-shadow:0 0 0 3px #ffd23f}
-h3{margin:14px 0 4px;font-size:15px;color:#c9d2ea}
+:root{--accent:#ffb84d;--accent2:#f07a28;--accent-ink:#2e1300;--w:520px}
+.pan{position:relative;border-radius:26px;padding:10px 10px 8px;background:radial-gradient(130% 100% at 50% 0%,#4a4f5c,#2a2d35 60%,#1b1d22);box-shadow:var(--shadow),inset 0 2px 0 #ffffff22,inset 0 -4px 0 #0005}
+.pan.mine{box-shadow:var(--shadow),inset 0 2px 0 #ffffff22,0 0 0 2px #ffb84d55}
+.pan .lb{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#ffffffbb;margin:0 4px 6px}
+.wells{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.well{position:relative;aspect-ratio:1/1.12;border-radius:16px;border:0;padding:0;display:grid;place-items:center;cursor:default;container-type:inline-size;
+  background:radial-gradient(circle at 50% 45%,#121317 0 50%,#2b2e36 70%);box-shadow:inset 0 4px 8px #000c}
+.well .no{position:absolute;left:5px;top:3px;font-size:10px;font-weight:800;color:#ffffff66;z-index:3}
+.well .pc{--cw:62cqw}
+.well .pc.back{--back1:#c8792c;--back2:#7a3d10}
+.well .pc.back::before{content:"🐙";position:absolute;inset:0;display:grid;place-items:center;font-size:30cqw;z-index:1;filter:saturate(.8)}
+.well.ok{cursor:pointer;box-shadow:inset 0 4px 8px #000c,0 0 0 3px #ffd23f,0 0 16px #ffd23f88;animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 4px 8px #000c,0 0 0 3px #ffd23f88,0 0 6px #ffd23f44}}
+.well .pc.up{animation:flipup .45s var(--ease)}
+@keyframes flipup{from{transform:rotateY(90deg) scale(1.2)}}
+.mid{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0 24px;min-height:118px}
+.stack{position:relative;width:64px;height:90px}
+.stack .pc{position:absolute;--cw:64px}
+.stack .n{position:absolute;right:-6px;bottom:-8px;z-index:4;background:#000c;border-radius:9px;padding:2px 7px;font-weight:800;font-size:12px}
+.held{position:relative;width:84px;height:118px;display:grid;place-items:center}
+.held .pc{--cw:84px}
+.held .pc.in{animation:hin .4s var(--spring)}
+@keyframes hin{from{transform:translateY(-30px) rotateY(90deg);opacity:0}}
+.held .pc.dead{filter:grayscale(.7) brightness(.8);transform:rotate(-8deg)}
+.held .tag{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;white-space:nowrap;color:var(--accent)}
+.held.empty{border:2px dashed #ffffff22;border-radius:12px;width:78px;height:110px}
+.ctl{display:flex;justify-content:center;gap:8px;min-height:50px;margin-top:6px}
+.ctl .btn{min-width:150px;min-height:50px;font-size:16px}
+.prog{display:flex;gap:3px}.prog i{width:8px;height:8px;border-radius:50%;background:#ffffff22}.prog i.on{background:#ffb84d}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>たこやき</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>たこやき</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><rect x="14" y="50" width="172" height="104" rx="26" fill="#2f323b"/><g fill="#121317"><circle cx="46" cy="82" r="20"/><circle cx="100" cy="82" r="20"/><circle cx="154" cy="82" r="20"/><circle cx="46" cy="126" r="20"/><circle cx="100" cy="126" r="20"/><circle cx="154" cy="126" r="20"/></g><g><circle cx="46" cy="80" r="16" fill="#d98a3a"/><circle cx="100" cy="80" r="16" fill="#d98a3a"/><circle cx="154" cy="124" r="16" fill="#d98a3a"/><path d="M36 76q10-6 20 0M90 76q10-6 20 0M144 120q10-6 20 0" stroke="#5b2c0c" stroke-width="3" fill="none"/></g><rect x="88" y="108" width="24" height="34" rx="4" fill="#fff"/><text x="100" y="132" font-size="18" text-anchor="middle" font-weight="800" fill="#d8283f">7</text><text x="150" y="44" font-size="34" text-anchor="middle">🐙</text></svg></div>
+ <h2>たこやき</h2><p class="tag">引いたカードの数字の場所に置いて、出てきたカードでまた置く。<br>先に10個全部焼き上げた方の勝ち！</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">山札から引いた数字の場所をめくる。1〜10を全部そろえたら勝ち。引いたカードが置けないときは相手の番。</p>
 </main>
+<template id="rules">
+<p>それぞれ自分の「たこやき器」に、1〜10の場所に裏向きのカードを1枚ずつ並べて始めます。</p>
+<h4>自分の番</h4>
+<ol><li>山札から1枚引きます。</li><li>カードの数字（A=1、2〜10）の場所が<b>裏向き</b>なら、そこに表向きで置けます。</li><li>置いた場所にあった裏向きのカードを取って、<b>同じように続けて置きます</b>（連鎖！）。</li><li>置けないカードが出たら番は終わり。</li></ol>
+<h4>特別なカード</h4>
+<ul><li><b>K（キング）</b>：どこにでも置けるワイルドカード。好きな裏向きの場所を選べます。</li><li><b>J・Q</b>：ハズレ。番が終わります。</li><li>すでに表向きの場所の数字が出たときも番は終わり。</li></ul>
+<h4>勝ち負け</h4>
+<p>10か所全部を表向きにしたら勝ち（焼き上がり！）。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
+const val=c=>c.r<=9?c.r+1:c.r===12?'K':null; // A..10 →1..10, K→ワイルド, J/Q→null
+function canPlace(s,p,c){const v=val(c);if(v===null)return[];if(v==='K')return s.up[p].map((u,i)=>u?-1:i).filter(i=>i>=0);return s.up[p][v-1]?[]:[v-1];}
+function draw(s){if(!s.deck.length){s.deck=Kit.shuffle(s.disc.splice(0));}return s.deck.pop();}
+function endTurn(s){s.disc.push(s.held);s.held=null;s.dead=false;s.turn=1-s.turn;}
+let shownEv=-1;
 GameApp({
   id:'tak',
-  newState(){
-    const mk=()=>{const a=[1,2,3,4,5,6,7,8,9,10];
-      for(let i=9;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
-    const deck=[];
-    for(let n=1;n<=10;n++)for(let k=0;k<4;k++)deck.push(n);
-    for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]];}
-    return{boards:[mk(),mk()],open:[Array(10).fill(false),Array(10).fill(false)],
-      deck,drawn:null,turn:0,over:false,win:null};
-  },
+  newState(){const d=Kit.deck();const first=(Kit.round+1)%2;
+    return{deck:d.slice(20),slots:[d.slice(0,10),d.slice(10,20)],up:[Array(10).fill(false),Array(10).fill(false)],held:null,dead:false,disc:[],turn:first,first,over:false,win:null,lock:0,n:0,ev:null};},
   apply(s,p,m){
-    if(m.a==='draw'){
-      if(s.drawn!=null)return false;
-      if(!s.deck.length){s.over=true;
-        const c=[0,1].map(q=>s.open[q].filter(Boolean).length);
-        s.win=c[0]===c[1]?-1:(c[0]>c[1]?0:1);return true;}
-      s.drawn=s.deck.pop();
-      // 置けるか判定
-      const idx=s.boards[p].indexOf(s.drawn);
-      if(s.open[p][idx]){s.drawn=null;s.turn=1-p;
-        if(!s.deck.length){s.over=true;
-          const c=[0,1].map(q=>s.open[q].filter(Boolean).length);
-          s.win=c[0]===c[1]?-1:(c[0]>c[1]?0:1);}}
-      return true;
-    }
-    if(m.a==='place'){
-      if(s.drawn==null)return false;
-      const idx=s.boards[p].indexOf(s.drawn);
-      if(m.i!==idx)return false;
-      s.open[p][idx]=true;s.drawn=null;
-      if(s.open[p].every(Boolean)){s.over=true;s.win=p;}
-      return true;
-    }
+    if(!m||typeof m!=='object')return false;
+    if(m.a==='draw'){if(s.held)return false;s.held=draw(s);s.n++;s.ev={n:s.n,t:'draw',p};
+      if(!canPlace(s,p,s.held).length){s.dead=true;s.lock=1;}return true;}
+    if(m.a==='place'){if(!s.held||s.dead)return false;const ok=canPlace(s,p,s.held);if(!ok.includes(m.i))return false;
+      const under=s.slots[p][m.i];s.slots[p][m.i]=s.held;s.up[p][m.i]=true;s.held=under;s.n++;s.ev={n:s.n,t:'place',p,i:m.i};
+      if(s.up[p].every(Boolean)){s.over=true;s.win=p;s.disc.push(s.held);s.held=null;return true;}
+      if(!canPlace(s,p,s.held).length){s.dead=true;s.lock=1;}
+      return true;}
     return false;
   },
-  cpuMove(s){
-    if(s.drawn==null)return{a:'draw'};
-    return{a:'place',i:s.boards[1].indexOf(s.drawn)};
+  tick(s){if(!s.lock)return false;s.lock=0;endTurn(s);s.n++;s.ev={n:s.n,t:'end'};return true;},
+  cpuMove(s,level){
+    if(!s.held)return{a:'draw'};
+    const ok=canPlace(s,1,s.held);if(!ok.length)return null;
+    if(ok.length===1||level===0)return{a:'place',i:ok[Math.random()*ok.length|0]};
+    // ワイルド: 出にくい数字の場所に使う
+    const seen={};const cnt=c=>{const v=val(c);if(typeof v==='number')seen[v]=(seen[v]||0)+1;};
+    s.up[0].forEach((u,i)=>u&&cnt(s.slots[0][i]));s.up[1].forEach((u,i)=>u&&cnt(s.slots[1][i]));s.disc.forEach(cnt);
+    const score=i=>(seen[i+1]||0)+(level===2?0:Math.random()*2);
+    return{a:'place',i:ok.sort((a,b)=>score(b)-score(a))[0]};
   },
   status(s,me,mode){
-    if(s.over)return s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
-    if(s.turn!==me)return '相手の番';
-    return s.drawn==null?'あなたの番：山札から引こう':'引いたのは '+s.drawn+'！同じ数字の場所をタップ';
+    if(s.over)return Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    const who=s.turn===me?'あなた':Kit.who(s.turn,me,mode);
+    if(s.dead)return s.held&&val(s.held)===null?'ハズレ！'+who+'の番は終わり':'置けない…'+who+'の番は終わり';
+    if(s.turn!==me)return Kit.who(s.turn,me,mode)+'の番';
+    if(!s.held)return 'あなたの番：山札から引こう';
+    return val(s.held)==='K'?'キング！好きな裏向きの場所に置こう':'光っている'+val(s.held)+'番に置こう';
   },
-  render(el,s,me,mode,onCell){
-    const board=(q,label)=>{
-      let h='<h3>'+label+'</h3><div class="slots">';
-      s.boards[q].forEach((n,i)=>{
-        const open=s.open[q][i];
-        const can=q===me&&s.turn===me&&s.drawn===n&&!open;
-        h+='<button class="slot '+(open?'open anim-flip':'')+(can?' drawn':'')+'" data-i="'+i+'" '+(can?'':'disabled')+'>'+(open?n:'🐙')+'</button>';
-      });
-      return h+'</div>';
-    };
-    el.innerHTML=board(1-me,mode==='cpu'?'CPU':'相手')+board(me,'あなた')+
-      (s.turn===me&&s.drawn==null&&!s.over
-        ?'<div style="text-align:center"><button class="primary" id="drawBtn">山札から引く（残り'+s.deck.length+'枚）</button></div>':'');
-    el.querySelectorAll('.slot').forEach(b=>b.onclick=()=>onCell({a:'place',i:+b.dataset.i}));
-    const db=el.querySelector('#drawBtn');if(db)db.onclick=()=>onCell({a:'draw'});
+  result(s,me,mode){
+    const c=[s.up[me].filter(Boolean).length,s.up[1-me].filter(Boolean).length],dt='焼けた数 <b>'+c[0]+'</b> 対 <b>'+c[1]+'</b>';
+    return s.win===me?{kind:'win',em:'🐙',title:'焼き上がり！',detail:'あなたの勝ち<br>'+dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1100,
+  render(el,s,me,mode,onCell,prev){
+    const my=!s.over&&s.turn===me;
+    const fresh=s.ev&&s.ev.n!==shownEv&&prev;shownEv=s.ev?s.ev.n:-1;
+    const ok=my&&s.held&&!s.dead?canPlace(s,me,s.held):[];
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:'焼けた数',score:s.up[p].filter(Boolean).length+'/10',on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+    const pan=(p)=>{let h='<div class="pan'+(p===me?' mine':'')+'"><div class="lb"><span>'+(p===me?'あなた':Kit.who(p,me,mode))+'のたこやき器</span><span class="prog">'+s.up[p].map(u=>'<i class="'+(u?'on':'')+'"></i>').join('')+'</span></div><div class="wells">';
+      for(let i=0;i<10;i++){const up=s.up[p][i],c=s.slots[p][i],isOk=p===me&&ok.includes(i);
+        const anim=fresh&&s.ev.t==='place'&&s.ev.p===p&&s.ev.i===i;
+        h+='<button class="well'+(isOk?' ok':'')+'" data-i="'+i+'" '+(isOk?'':'disabled')+' aria-label="'+(i+1)+'番 '+(up?'表':'裏')+'"><span class="no">'+(i+1)+'</span>'+(up?Kit.card(c,{cls:'up',style:anim?'':'animation:none'}):Kit.card(null,{back:1}))+'</button>';}
+      return h+'</div></div>';};
+    let h=Kit.players(pl)+pan(1-me);
+    h+='<div class="mid"><div class="stack">'+(s.deck.length?Kit.card(null,{back:1,style:'--back1:#c8792c;--back2:#7a3d10'})+Kit.card(null,{back:1,style:'left:-3px;top:-3px;--back1:#c8792c;--back2:#7a3d10'}):'')+'<span class="n">'+s.deck.length+'</span></div>';
+    if(s.held){const v=val(s.held);h+='<div class="held">'+Kit.card(s.held,{cls:(fresh?'in ':'')+(s.dead?'dead':'')})+'<span class="tag">'+(s.dead?(v===null?'ハズレ':'置けない'):v==='K'?'ワイルド':v+'番へ')+'</span></div>';}
+    else h+='<div class="held empty"></div>';
+    h+='<div class="stack">'+(s.disc.length?Kit.card(s.disc[s.disc.length-1],{style:'transform:rotate(6deg)'}):'')+'<span class="n">捨 '+s.disc.length+'</span></div></div>';
+    h+=pan(me);
+    h+='<div class="ctl">'+(my&&!s.held?'<button class="btn primary" id="draw">山札から引く</button>':'')+(my&&s.held&&!s.dead&&ok.length?'<button class="btn" id="auto">おまかせで置く</button>':'')+'</div>';
+    el.innerHTML=h;
+    const db=el.querySelector('#draw');if(db)db.onclick=()=>{Kit.buzz(6);onCell({a:'draw'});};
+    const ab=el.querySelector('#auto');if(ab)ab.onclick=()=>onCell({a:'place',i:ok[0]});
+    el.querySelectorAll('.well.ok').forEach(b=>b.onclick=()=>{Kit.buzz(8);onCell({a:'place',i:+b.dataset.i});});
+    if(fresh){if(s.ev.t==='draw')Kit.sfx.card();else if(s.ev.t==='place'){Kit.sfx.pop();}
+      if(s.dead&&(s.ev.t==='draw'||s.ev.t==='place'))setTimeout(()=>Kit.sfx.bad(),300);}
   }
 });
-
 </script>
 </body>
 </html>
