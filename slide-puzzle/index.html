@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>スライドパズル</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(380px,100%)}
+.cell{font-size:34px;font-weight:900;background:linear-gradient(135deg,#2f8cff,#7b5cff);border:none}
+.cell.empty{background:#ffffff08}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>スライドパズル</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">タイルをスライドして1〜8の順に並べよう。少ない手数でクリアを目指してね。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+GameApp({
+  id:'sli',solo:true,
+  newState(){
+    let b;
+    do{
+      b=[1,2,3,4,5,6,7,8,0];
+      for(let i=8;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]];}
+      // 転倒数の偶奇で解けるか判定
+      const arr=b.filter(v=>v!==0);let inv=0;
+      for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)if(arr[i]>arr[j])inv++;
+      if(inv%2===1)b=null;
+    }while(!b||b.every((v,i)=>v===(i+1)%9));
+    return{b,turn:0,over:false,win:null,moves:0};
+  },
+  apply(s,p,m){
+    const z=s.b.indexOf(0),x=m%3,y=m/3|0,zx=z%3,zy=z/3|0;
+    if(Math.abs(x-zx)+Math.abs(y-zy)!==1)return false;
+    [s.b[m],s.b[z]]=[s.b[z],s.b[m]];s.moves++;
+    if(s.b.every((v,i)=>v===(i+1)%9)){s.over=true;s.win=0;}
+    return true;
+  },
+  cpuMove(){return null;},
+  status(s){return s.over?s.moves+'手でクリア！':s.moves+'手目';},
+  render(el,s,me,mode,onCell){
+    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+
+      s.b.map((v,i)=>'<button class="cell '+(v===0?'empty':'')+'" data-i="'+i+'">'+(v===0?'':v)+'</button>').join('')+'</div>';
+    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  }
+});
+
+</script>
+</body>
+</html>

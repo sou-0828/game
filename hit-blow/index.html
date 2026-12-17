@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ヒット＆ブロー</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(460px,100%)}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.pad button{font-size:22px;padding:14px 0}
+.guess{font-size:34px;letter-spacing:.35em;text-align:center;min-height:48px;font-weight:900}
+.log{font-size:15px;line-height:1.9}
+.log b{color:#ffd23f}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>ヒット＆ブロー</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">重複なしの4桁の数字を当てる。数字と位置が合えばヒット、数字だけ合えばブロー。先に当てた方の勝ち。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+function judge(secret,guess){
+  let hit=0,blow=0;
+  guess.forEach((d,i)=>{if(secret[i]===d)hit++;else if(secret.includes(d))blow++;});
+  return{hit,blow};
+}
+function randomSecret(){
+  const ds=[0,1,2,3,4,5,6,7,8,9];
+  for(let i=ds.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[ds[i],ds[j]]=[ds[j],ds[i]];}
+  return ds.slice(0,4);
+}
+let input=[];
+const CFG={
+  id:'hb',
+  newState:()=>({secret:randomSecret(),log:[[],[]],turn:0,over:false,win:null}),
+  apply(s,p,m){
+    if(!Array.isArray(m)||m.length!==4||new Set(m).size!==4)return false;
+    const r=judge(s.secret,m);
+    s.log[p].push({g:m,...r});
+    if(r.hit===4){s.over=true;s.win=p;}
+    else s.turn=1-p;
+    return true;
+  },
+  cpuMove(s,level){
+    // 候補を絞り込む
+    let cand=[];
+    for(let n=0;n<10000;n++){
+      const g=String(n).padStart(4,'0').split('').map(Number);
+      if(new Set(g).size!==4)continue;
+      if(s.log[1].every(e=>{const r=judge(g,e.g);return r.hit===e.hit&&r.blow===e.blow;}))cand.push(g);
+    }
+    if(!cand.length)return[0,1,2,3];
+    if(level===0&&Math.random()<0.5)return cand[Math.random()*cand.length|0];
+    return cand[0];
+  },
+  status(s,me,mode){
+    if(s.over)return (s.win===me?'あなたの勝ち！正解は ':'相手の勝ち。正解は ')+s.secret.join('');
+    return s.turn===me?'あなたの番：4桁を入力して決定':'相手の番';
+  },
+  render(el,s,me,mode,onCell){
+    const myTurn=s.turn===me&&!s.over;
+    let h='<div class="guess">'+(input.join(' ')||'____')+'</div>';
+    if(myTurn){
+      h+='<div class="pad">'+[1,2,3,4,5,6,7,8,9,0].map(d=>
+        '<button data-d="'+d+'" '+(input.includes(d)?'disabled':'')+'>'+d+'</button>').join('')+'</div>';
+      h+='<div style="display:flex;gap:10px;justify-content:center">'+
+        '<button id="clearBtn">消す</button>'+
+        '<button class="primary" id="goBtn" '+(input.length===4?'':'disabled')+'>決定</button></div>';
+    }
+    const fmt=log=>log.map(e=>e.g.join('')+' → <b>'+e.hit+'ヒット '+e.blow+'ブロー</b>').join('<br>')||'まだなし';
+    h+='<div class="log"><p>あなたの予想<br>'+fmt(s.log[me])+'</p><p>相手の予想<br>'+fmt(s.log[1-me])+'</p></div>';
+    el.innerHTML=h;
+    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+      if(input.length<4)input.push(+b.dataset.d);
+      render(el,s,me,mode,onCell);
+    });
+    const cb=el.querySelector('#clearBtn');if(cb)cb.onclick=()=>{input=[];render(el,s,me,mode,onCell);};
+    const gb=el.querySelector('#goBtn');if(gb)gb.onclick=()=>{const g=[...input];input=[];onCell(g);};
+  }
+};
+GameApp(CFG);
+
+</script>
+</body>
+</html>

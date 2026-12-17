@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ヘックス</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(480px,100%)}
+.hexgrid{display:grid;gap:4px}
+.cell{border-radius:8px;font-size:20px;transform:skewX(-12deg)}
+.cell.p0{background:#f5b301;color:#222}
+.cell.p1{background:#e63950;color:#fff}
+.side0{color:#f5b301}.side1{color:#ff8fa3}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>ヘックス</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">黄色は左右、赤は上下をつなげたら勝ち。マスを1つずつ取り合う陣取りゲーム。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+const N=7;
+const NB=[[-1,0],[1,0],[0,-1],[0,1],[-1,1],[1,-1]];
+function connected(b,p){
+  const seen=new Set(),stack=[];
+  for(let i=0;i<N;i++){
+    const idx=p===0?i*N:i; // p0: left column x=0 ; p1: top row y=0
+    if(b[idx]===p){stack.push(idx);seen.add(idx);}
+  }
+  while(stack.length){
+    const i=stack.pop(),x=i%N,y=i/N|0;
+    if(p===0&&x===N-1)return true;
+    if(p===1&&y===N-1)return true;
+    for(const[dx,dy]of NB){
+      const cx=x+dx,cy=y+dy;
+      if(cx<0||cx>=N||cy<0||cy>=N)continue;
+      const j=cy*N+cx;
+      if(b[j]===p&&!seen.has(j)){seen.add(j);stack.push(j);}
+    }
+  }
+  return false;
+}
+function dist(b,p){
+  // 自分の辺から反対側までの最短コスト（自分の石0、空き1、相手∞）
+  const INF=1e9,d=Array(N*N).fill(INF),q=[];
+  for(let i=0;i<N;i++){
+    const idx=p===0?i*N:i;
+    if(b[idx]!==1-p){d[idx]=b[idx]===p?0:1;q.push(idx);}
+  }
+  while(q.length){
+    q.sort((a,b2)=>d[a]-d[b2]);
+    const i=q.shift(),x=i%N,y=i/N|0;
+    for(const[dx,dy]of NB){
+      const cx=x+dx,cy=y+dy;
+      if(cx<0||cx>=N||cy<0||cy>=N)continue;
+      const j=cy*N+cx;
+      if(b[j]===1-p)continue;
+      const nd=d[i]+(b[j]===p?0:1);
+      if(nd<d[j]){d[j]=nd;q.push(j);}
+    }
+  }
+  let best=INF;
+  for(let i=0;i<N;i++){const idx=p===0?i*N+N-1:(N-1)*N+i;best=Math.min(best,d[idx]);}
+  return best;
+}
+GameApp({
+  id:'hex',
+  newState:()=>({b:Array(N*N).fill(null),turn:0,over:false,win:null}),
+  apply(s,p,m){
+    if(s.b[m]!=null)return false;
+    s.b[m]=p;
+    if(connected(s.b,p)){s.over=true;s.win=p;}
+    else s.turn=1-p;
+    return true;
+  },
+  cpuMove(s,level){
+    const free=s.b.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
+    if(level===0&&Math.random()<0.6)return free[Math.random()*free.length|0];
+    return free.map(i=>{
+      const b=[...s.b];b[i]=1;
+      const v=dist(b,0)-dist(b,1)+(level===1?Math.random()*1.5:0);
+      return{i,v};
+    }).sort((a,b)=>b.v-a.v)[0].i;
+  },
+  status(s,me,mode){
+    if(s.over)return s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
+    return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+(me===0?'黄色・左右':'赤・上下')+'）';
+  },
+  render(el,s,me,mode,onCell){
+    let h='';
+    for(let y=0;y<N;y++){
+      h+='<div class="hexgrid" style="grid-template-columns:repeat(7,1fr);margin-left:'+(y*7)+'%">'+
+        s.b.slice(y*N,y*N+N).map((v,x)=>{
+          const i=y*N+x;
+          return '<button class="cell '+(v!=null?'p'+v:'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+(v==null?'':'●')+'</button>';
+        }).join('')+'</div>';
+    }
+    el.innerHTML=h;
+    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  }
+});
+
+</script>
+</body>
+</html>

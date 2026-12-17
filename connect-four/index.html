@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>コネクトフォー</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(480px,100%)}
+.grid{gap:5px;background:#1d3fae;padding:8px;border-radius:16px}
+.cell{background:#0b1030;border:none;border-radius:50%}
+.cell .disc{width:88%;height:88%;border-radius:50%;display:block;animation:fall .25s ease}
+.p0{background:radial-gradient(circle at 35% 30%,#ffe98a,#f5b301)}
+.p1{background:radial-gradient(circle at 35% 30%,#ff9db1,#e63950)}
+.cell.win{box-shadow:inset 0 0 0 3px #fff}
+@keyframes fall{from{transform:translateY(-260%)}}
+.cols{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:0 8px;margin-bottom:6px}
+.cols button{padding:6px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>コネクトフォー</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">列を選んでコマを落とし、縦・横・斜めに4つ並べたら勝ち。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+const W=7,H=6;
+function winAt(b,p,i){
+  const x=i%W,y=i/W|0;
+  for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){
+    const line=[i];
+    for(const sg of[1,-1]){let cx=x+dx*sg,cy=y+dy*sg;
+      while(cx>=0&&cx<W&&cy>=0&&cy<H&&b[cy*W+cx]===p){line.push(cy*W+cx);cx+=dx*sg;cy+=dy*sg;}}
+    if(line.length>=4)return line;
+  }
+  return null;
+}
+function dropRow(b,c){for(let y=H-1;y>=0;y--)if(b[y*W+c]==null)return y;return -1;}
+GameApp({
+  id:'c4',
+  newState:()=>({b:Array(W*H).fill(null),turn:0,over:false,win:null,line:null}),
+  apply(s,p,c){
+    const y=dropRow(s.b,c);if(y<0)return false;
+    const i=y*W+c;s.b[i]=p;
+    const line=winAt(s.b,p,i);
+    if(line){s.over=true;s.win=p;s.line=line;}
+    else if(s.b.every(v=>v!=null)){s.over=true;s.win=-1;}
+    else s.turn=1-p;
+    return true;
+  },
+  cpuMove(s,level){
+    const cols=[0,1,2,3,4,5,6].filter(c=>dropRow(s.b,c)>=0);
+    if(level===0&&Math.random()<0.65)return cols[Math.random()*cols.length|0];
+    const winsFor=p=>cols.filter(c=>{const b=[...s.b];const y=dropRow(b,c);b[y*W+c]=p;return winAt(b,p,y*W+c);});
+    const w=winsFor(1);if(w.length)return w[0];
+    const block=winsFor(0);if(block.length)return block[0];
+    if(level===1)return cols.sort((a,b)=>Math.abs(a-3)-Math.abs(b-3)+Math.random()-0.5)[0];
+    // つよい: 2手先読み（相手の勝ち手を作らない）
+    const safe=cols.filter(c=>{
+      const b=[...s.b];b[dropRow(b,c)*W+c]=1;
+      return ![0,1,2,3,4,5,6].some(c2=>{const y=dropRow(b,c2);if(y<0)return false;
+        const b2=[...b];b2[y*W+c2]=0;return winAt(b2,0,y*W+c2);});
+    });
+    const pool=safe.length?safe:cols;
+    return pool.sort((a,b)=>Math.abs(a-3)-Math.abs(b-3))[0];
+  },
+  status(s,me,mode){
+    if(s.over)return s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
+    return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+(me===0?'黄色':'赤')+'）';
+  },
+  render(el,s,me,mode,onCell){
+    let h='<div class="cols">'+[0,1,2,3,4,5,6].map(c=>
+      '<button data-c="'+c+'" '+(s.over||dropRow(s.b,c)<0?'disabled':'')+'>▼</button>').join('')+'</div>';
+    h+='<div class="grid" style="grid-template-columns:repeat(7,1fr)">'+
+      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+'" data-c="'+(i%W)+'" '+(s.over?'disabled':'')+'>'+
+        (v==null?'':'<span class="disc p'+v+'"></span>')+'</button>').join('')+'</div>';
+    el.innerHTML=h;
+    el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>onCell(+b.dataset.c));
+  }
+});
+
+</script>
+</body>
+</html>

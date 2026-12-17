@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>6ボールパズル</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(420px,100%)}
+.ring{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center;margin:20px 0}
+.ball{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:30px;box-shadow:inset -8px -10px 18px #0006,0 6px 14px #0008}
+.ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>6ボールパズル</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">左右の回転ボタンでボールを回して、同じ色を3つずつ左右にそろえよう。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+const COLORS=['#e63950','#2f8cff'];
+GameApp({
+  id:'six',solo:true,
+  newState(){
+    let b;
+    do{
+      b=[0,0,0,1,1,1];
+      for(let i=5;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]];}
+    }while(b.slice(0,3).every(v=>v===b[0])&&b.slice(3).every(v=>v===b[3]));
+    return{b,turn:0,over:false,win:null,moves:0};
+  },
+  apply(s,p,m){
+    // m: 0=左3つを回転 1=右3つを回転 2=全体を回転
+    if(m===0)s.b=[s.b[2],s.b[0],s.b[1],s.b[3],s.b[4],s.b[5]];
+    else if(m===1)s.b=[s.b[0],s.b[1],s.b[2],s.b[5],s.b[3],s.b[4]];
+    else if(m===2)s.b=[s.b[3],s.b[4],s.b[5],s.b[0],s.b[1],s.b[2]];
+    else return false;
+    s.moves++;
+    if(s.b.slice(0,3).every(v=>v===s.b[0])&&s.b.slice(3).every(v=>v===s.b[3])&&s.b[0]!==s.b[3]){
+      s.over=true;s.win=0;
+    }
+    return true;
+  },
+  cpuMove(){return null;},
+  status(s){return s.over?s.moves+'手でクリア！':s.moves+'手目　左右に色をそろえよう';},
+  render(el,s,me,mode,onCell){
+    el.innerHTML='<div class="ring">'+s.b.map(v=>
+      '<div class="ball" style="background:'+COLORS[v]+'"></div>').join('')+'</div>'+
+      '<div class="ctrl"><button data-m="0">↻ 左3つ</button><button data-m="2">⇄ 入れ替え</button><button data-m="1">↻ 右3つ</button></div>';
+    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>onCell(+b.dataset.m));
+  }
+});
+
+</script>
+</body>
+</html>

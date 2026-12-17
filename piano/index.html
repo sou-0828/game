@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ピアノ</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(560px,100%)}
+.keys{display:flex;height:240px;border-radius:14px;overflow:hidden;border:2px solid #222}
+.key{flex:1;background:linear-gradient(#fff,#e8e8e8);border-right:1px solid #bbb;color:#888;
+display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font-weight:700;cursor:pointer;user-select:none}
+.key:active,.key.on{background:#ffd23f}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>ピアノ</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">タップで音が鳴るピアノ。自由に弾いてね。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+const NOTES=[['ド',261.63],['レ',293.66],['ミ',329.63],['ファ',349.23],['ソ',392],['ラ',440],['シ',493.88],['ド',523.25]];
+let AC=null;
+function play(freq){
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const t=AC.currentTime;
+    [[freq,0.22],[freq*2,0.08],[freq*3,0.03]].forEach(([f,v])=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+1.4);
+      o.connect(g).connect(AC.destination);o.start(t);o.stop(t+1.4);
+    });
+  }catch(e){}
+}
+GameApp({
+  id:'pia',solo:true,
+  newState:()=>({turn:0,over:false,win:null}),
+  apply(){return false;},
+  cpuMove(){return null;},
+  status(){return '自由に弾いてね 🎹';},
+  render(el){
+    el.innerHTML='<div class="keys">'+NOTES.map(([n,f],i)=>
+      '<div class="key" data-f="'+f+'">'+n+'</div>').join('')+'</div>';
+    el.querySelectorAll('.key').forEach(k=>{
+      const hit=e=>{e.preventDefault();play(+k.dataset.f);
+        k.classList.add('on');setTimeout(()=>k.classList.remove('on'),180);};
+      k.addEventListener('pointerdown',hit);
+    });
+  }
+});
+
+</script>
+</body>
+</html>

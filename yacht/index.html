@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ヨット</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(520px,100%)}
+.dice{display:flex;gap:10px;justify-content:center;margin:8px 0 16px}
+.die{width:58px;height:58px;font-size:40px;border-radius:14px;background:#fff;color:#222;border:3px solid transparent;display:grid;place-items:center}
+.die.keep{border-color:#ffd23f;background:#fff3c4}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:7px 10px;border-bottom:1px solid #ffffff1a;text-align:left}
+td.n,th.n{text-align:right;width:70px}
+tr.pick{cursor:pointer}tr.pick:hover{background:#ffffff14}
+tr.pick td.n{color:#ffd23f;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>ヨット</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">サイコロを3回まで振って役を選ぶ。12ラウンドの合計点勝負。残したいサイコロをタップして固定。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+const FACES=['⚀','⚁','⚂','⚃','⚄','⚅'];
+const CATS=['1の目','2の目','3の目','4の目','5の目','6の目','チョイス','フォーダイス','フルハウス','スモールストレート','ラージストレート','ヨット'];
+function catScore(dice,cat){
+  const cnt=[0,0,0,0,0,0,0];dice.forEach(d=>cnt[d]++);
+  const sum=dice.reduce((a,b)=>a+b,0);
+  if(cat<6)return cnt[cat+1]*(cat+1);
+  if(cat===6)return sum;
+  if(cat===7)return cnt.some(c=>c>=4)?sum:0;
+  if(cat===8)return (cnt.includes(3)&&cnt.includes(2))||cnt.includes(5)?sum:0;
+  if(cat===9){const s=new Set(dice);
+    return ([1,2,3,4].every(x=>s.has(x))||[2,3,4,5].every(x=>s.has(x))||[3,4,5,6].every(x=>s.has(x)))?15:0;}
+  if(cat===10){const s=[...new Set(dice)].sort().join('');
+    return (s==='12345'||s==='23456')?30:0;}
+  if(cat===11)return cnt.includes(5)?50:0;
+  return 0;
+}
+const CFG={
+  id:'yac',
+  newState:()=>({dice:[1,1,1,1,1],keep:[false,false,false,false,false],rolls:0,
+    scores:[Array(12).fill(null),Array(12).fill(null)],turn:0,over:false,win:null}),
+  apply(s,p,m){
+    if(m.a==='roll'){
+      if(s.rolls>=3)return false;
+      s.dice=s.dice.map((d,i)=>s.keep[i]?d:1+(Math.random()*6|0));
+      s.rolls++;return true;
+    }
+    if(m.a==='toggle'){
+      if(s.rolls===0)return false;
+      s.keep[m.i]=!s.keep[m.i];return true;
+    }
+    if(m.a==='score'){
+      if(s.rolls===0||s.scores[p][m.cat]!=null)return false;
+      s.scores[p][m.cat]=catScore(s.dice,m.cat);
+      s.rolls=0;s.keep=[false,false,false,false,false];
+      if(s.scores[0].every(v=>v!=null)&&s.scores[1].every(v=>v!=null)){
+        s.over=true;
+        const t=[0,1].map(q=>s.scores[q].reduce((a,b)=>a+b,0));
+        s.win=t[0]===t[1]?-1:(t[0]>t[1]?0:1);
+      }else s.turn=1-p;
+      return true;
+    }
+    return false;
+  },
+  cpuMove(s,level){
+    if(s.rolls===0)return{a:'roll'};
+    const open=CATS.map((_,i)=>i).filter(i=>s.scores[1][i]==null);
+    const best=open.map(cat=>({cat,v:catScore(s.dice,cat)})).sort((a,b)=>b.v-a.v)[0];
+    if(s.rolls>=3||best.v>=25||(level===0&&Math.random()<0.4))return{a:'score',cat:best.cat};
+    // 残す目を決める: 最も多い目を固定
+    const cnt={};s.dice.forEach(d=>cnt[d]=(cnt[d]||0)+1);
+    const top=+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];
+    for(let i=0;i<5;i++){
+      const want=s.dice[i]===top;
+      if(s.keep[i]!==want)return{a:'toggle',i};
+    }
+    return{a:'roll'};
+  },
+  status(s,me,mode){
+    const t=[0,1].map(q=>s.scores[q].reduce((a,b)=>a+(b||0),0));
+    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（'+t[me]+' - '+t[1-me]+'）';
+    if(s.turn!==me)return '相手の番　合計 あなた '+t[me]+' - 相手 '+t[1-me];
+    return s.rolls===0?'あなたの番：サイコロを振ろう':'あと'+(3-s.rolls)+'回振れる／役を選んで確定';
+  },
+  render(el,s,me,mode,onCell){
+    const myTurn=s.turn===me&&!s.over;
+    let h='<div class="dice">'+s.dice.map((d,i)=>
+      '<button class="die '+(s.keep[i]?'keep':'')+'" data-die="'+i+'" '+(myTurn&&s.rolls>0?'':'disabled')+'>'+FACES[d-1]+'</button>').join('')+'</div>';
+    if(myTurn)h+='<div style="text-align:center;margin-bottom:14px"><button class="primary" id="rollBtn" '+(s.rolls>=3?'disabled':'')+'>🎲 振る（残り'+(3-s.rolls)+'回）</button></div>';
+    h+='<table><tr><th>役</th><th class="n">あなた</th><th class="n">'+(mode==='cpu'?'CPU':'相手')+'</th></tr>';
+    CATS.forEach((name,cat)=>{
+      const mine=s.scores[me][cat],opp=s.scores[1-me][cat];
+      const pick=myTurn&&s.rolls>0&&mine==null;
+      h+='<tr class="'+(pick?'pick':'')+'" data-cat="'+cat+'"><td>'+name+'</td><td class="n">'+
+        (mine!=null?mine:pick?catScore(s.dice,cat):'-')+'</td><td class="n">'+(opp!=null?opp:'-')+'</td></tr>';
+    });
+    const t=[0,1].map(q=>s.scores[q].reduce((a,b)=>a+(b||0),0));
+    h+='<tr><td><b>合計</b></td><td class="n"><b>'+t[me]+'</b></td><td class="n"><b>'+t[1-me]+'</b></td></tr></table>';
+    el.innerHTML=h;
+    el.querySelectorAll('[data-die]').forEach(b=>b.onclick=()=>onCell({a:'toggle',i:+b.dataset.die}));
+    const rb=el.querySelector('#rollBtn');if(rb)rb.onclick=()=>onCell({a:'roll'});
+    el.querySelectorAll('tr.pick').forEach(r=>r.onclick=()=>onCell({a:'score',cat:+r.dataset.cat}));
+  }
+};
+GameApp(CFG);
+
+</script>
+</body>
+</html>

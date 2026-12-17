@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>戦争</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(460px,100%)}
+.versus{display:flex;gap:16px;justify-content:center;align-items:center;margin:16px 0}
+.card{width:104px;height:146px;border-radius:14px;background:#fff;color:#222;display:grid;place-items:center;font-size:34px;font-weight:900;box-shadow:0 6px 18px #0008}
+.card.back{background:linear-gradient(135deg,#2f8cff,#7b5cff);color:#fff}
+.card.red{color:#d33}
+.pile{text-align:center;color:#c9d2ea;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>戦争</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">山札をめくって数字が大きい方が両方もらう。同点なら戦争！山札を全部取ったら勝ち。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+function deck(){
+  const d=[];
+  for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});
+  for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}
+  return d;
+}
+GameApp({
+  id:'war',
+  newState(){const d=deck();return{decks:[d.slice(0,26),d.slice(26)],table:[],last:[null,null],
+    turn:0,over:false,win:null,msg:'',flips:0};},
+  apply(s,p,m){
+    if(!s.decks[0].length||!s.decks[1].length)return false;
+    s.flips++;
+    const a=s.decks[0].shift(),b=s.decks[1].shift();
+    s.last=[a,b];s.table.push(a,b);
+    if(a.r===b.r){s.msg='同点！戦争だ！';return true;}
+    const w=a.r>b.r?0:1;
+    s.decks[w].push(...s.table);s.table=[];
+    s.msg=w===0?'左の勝ち':'右の勝ち';
+    if(!s.decks[0].length||!s.decks[1].length||s.flips>=200){
+      s.over=true;
+      s.win=s.decks[0].length===s.decks[1].length?-1:(s.decks[0].length>s.decks[1].length?0:1);
+    }
+    return true;
+  },
+  cpuMove(){return 0;},
+  status(s,me,mode){
+    if(s.over)return s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
+    return '山札 あなた '+s.decks[me].length+'枚 - 相手 '+s.decks[1-me].length+'枚'+(s.table.length?'　場に'+s.table.length+'枚':'');
+  },
+  render(el,s,me,mode,onCell){
+    const card=c=>c?'<div class="card '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
+      :'<div class="card back">？</div>';
+    el.innerHTML='<div class="versus"><div class="pile">あなた<br>'+card(s.last[me])+'</div>'+
+      '<div style="font-size:24px;font-weight:900">VS</div>'+
+      '<div class="pile">'+(mode==='cpu'?'CPU':'相手')+'<br>'+card(s.last[1-me])+'</div></div>'+
+      (s.over?'':'<div style="text-align:center"><button class="primary" id="flipBtn">めくる</button></div>');
+    const fb=el.querySelector('#flipBtn');
+    if(fb)fb.onclick=()=>onCell(0);
+  }
+});
+
+</script>
+</body>
+</html>

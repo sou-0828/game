@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>的あて</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(520px,100%)}
+.range{position:relative;height:300px;border-radius:18px;background:linear-gradient(#87ceeb,#cfeeff 60%,#7ec850 60%);overflow:hidden}
+.target{position:absolute;width:84px;height:84px;border-radius:50%;cursor:pointer;
+background:radial-gradient(circle,#e63950 0 18%,#fff 18% 38%,#e63950 38% 58%,#fff 58% 78%,#e63950 78%);
+box-shadow:0 8px 20px #0005;transition:left .9s ease,top .9s ease}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>的あて</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">動く的をタップ！中心に近いほど高得点。1人10投の合計勝負。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+let timer=null;
+const CFG={
+  id:'tgt',
+  newState:()=>({shots:[0,0],score:[0,0],turn:0,over:false,win:null,pos:[40,35],last:null}),
+  apply(s,p,m){
+    if(typeof m!=='number'||m<0||m>100)return false;
+    s.score[p]+=m;s.shots[p]++;s.last=m;
+    s.pos=[Math.random()*78,Math.random()*62];
+    if(s.shots[0]>=10&&s.shots[1]>=10){
+      s.over=true;
+      s.win=s.score[0]===s.score[1]?-1:(s.score[0]>s.score[1]?0:1);
+    }else s.turn=1-p;
+    return true;
+  },
+  cpuMove(s,level){
+    const skill=[35,55,75][level];
+    return Math.max(0,Math.min(100,Math.round(skill+(Math.random()-0.5)*50)));
+  },
+  status(s,me,mode){
+    const sc='あなた '+s.score[me]+'点（'+s.shots[me]+'/10投） - 相手 '+s.score[1-me]+'点';
+    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（'+sc+'）';
+    return (s.turn===me?'あなたの番：的をタップ！':'相手の番')+'　'+sc+(s.last!=null?'　直前 '+s.last+'点':'');
+  },
+  render(el,s,me,mode,onCell){
+    el.innerHTML='<div class="range"><div class="target" id="tgt" style="left:'+s.pos[0]+'%;top:'+s.pos[1]+'%"></div></div>';
+    const t=el.querySelector('#tgt');
+    clearInterval(timer);
+    if(s.turn===me&&!s.over){
+      timer=setInterval(()=>{
+        t.style.left=(Math.random()*78)+'%';
+        t.style.top=(Math.random()*62)+'%';
+      },950);
+      t.onclick=e=>{
+        const r=t.getBoundingClientRect();
+        const dx=(e.clientX-r.left)/r.width-0.5,dy=(e.clientY-r.top)/r.height-0.5;
+        const dist=Math.sqrt(dx*dx+dy*dy)*2;
+        const pts=Math.max(0,Math.round(100-dist*100));
+        clearInterval(timer);onCell(pts);
+      };
+    }
+  }
+};
+GameApp(CFG);
+
+</script>
+</body>
+</html>

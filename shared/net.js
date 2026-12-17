@@ -52,7 +52,7 @@ window.GameApp=function(cfg){
     statusEl.className=cls||'';
   }
   function renderScore(){
-    if(mode==='menu'){scoreEl.innerHTML='';return;}
+    if(mode==='menu'||cfg.solo){scoreEl.innerHTML='';return;}
     const opp=mode==='cpu'?'CPU':'相手';
     scoreEl.innerHTML='<div>あなた<b>'+wins[me]+'</b></div><div>引き分け<b>'+draws+'</b></div><div>'+opp+'<b>'+wins[1-me]+'</b></div>';
   }
@@ -88,6 +88,7 @@ window.GameApp=function(cfg){
     panelEl.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));}
   function soundBtn(){return '<button data-act="sound">'+(soundOn?'🔊 音あり':'🔇 音なし')+'</button>';}
   function menuPanel(){
+    if(cfg.solo){panel('<button class="primary" data-act="cpu">はじめる</button>'+soundBtn());return;}
     panel('<button class="primary" data-act="cpu">CPUと対戦</button>'+
       '<span class="seg">'+['やさしい','ふつう','つよい'].map((t,i)=>
         '<button data-act="level'+i+'" class="'+(level===i?'on':'')+'">'+t+'</button>').join('')+'</span>'+
@@ -115,7 +116,8 @@ window.GameApp=function(cfg){
   }
   function afterMove(){render();broadcast();scheduleCpu();scheduleTick();}
   function fresh(){state=cfg.newState();counted=false;prevOver=false;}
-  function startCpu(){mode='cpu';me=0;fresh();gamePanel();render();}
+  function startCpu(){mode='cpu';me=0;fresh();gamePanel();render();
+    if(cfg.solo&&cfg.onStart)cfg.onStart(state,render);}
   function onCell(m){
     if(!state||state.over||state.lock||mode==='menu')return;
     if(state.turn!==me){SFX.bad();return;}

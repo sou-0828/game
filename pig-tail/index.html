@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ぶたのしっぽ</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(460px,100%)}
+.center{text-align:center;margin:16px 0}
+.card{width:104px;height:146px;border-radius:14px;background:#fff;color:#222;display:inline-grid;place-items:center;font-size:34px;font-weight:900;box-shadow:0 6px 18px #0008}
+.card.back{background:linear-gradient(135deg,#ff8fab,#ff6ec7);color:#fff}
+.card.red{color:#d33}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>ぶたのしっぽ</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">山札から1枚めくって場に置く。前のカードと同じマークが出たら場のカード全部もらう。最後に手持ちが少ない方の勝ち。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+GameApp({
+  id:'pig',
+  newState(){
+    const d=[];
+    for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});
+    for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}
+    return{deck:d,pile:[],hands:[0,0],turn:0,over:false,win:null,last:null};
+  },
+  apply(s,p,m){
+    if(!s.deck.length)return false;
+    const c=s.deck.pop();s.last=c;
+    const prev=s.pile[s.pile.length-1];
+    s.pile.push(c);
+    if(prev&&prev.s===c.s){s.hands[p]+=s.pile.length;s.pile=[];}
+    if(!s.deck.length){
+      s.over=true;
+      s.win=s.hands[0]===s.hands[1]?-1:(s.hands[0]<s.hands[1]?0:1);
+    }else s.turn=1-p;
+    return true;
+  },
+  cpuMove(){return 0;},
+  status(s,me,mode){
+    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（手持ち あなた '+s.hands[me]+' - 相手 '+s.hands[1-me]+'）';
+    return (s.turn===me?'あなたの番':'相手の番')+'　山札'+s.deck.length+'枚 場'+s.pile.length+'枚 手持ち あなた '+s.hands[me]+' - 相手 '+s.hands[1-me];
+  },
+  render(el,s,me,mode,onCell){
+    const c=s.last;
+    el.innerHTML='<div class="center">'+
+      (c?'<div class="card '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
+        :'<div class="card back">🐷</div>')+'</div>'+
+      (!s.over&&s.turn===me?'<div style="text-align:center"><button class="primary" id="flipBtn">めくる</button></div>':'');
+    const fb=el.querySelector('#flipBtn');
+    if(fb)fb.onclick=()=>onCell(0);
+  }
+});
+
+</script>
+</body>
+</html>

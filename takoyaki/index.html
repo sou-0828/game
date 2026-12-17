@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>たこやき</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(520px,100%)}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 16px}
+.slot{aspect-ratio:3/4;border-radius:12px;background:linear-gradient(135deg,#ff9f43,#e63950);color:#fff;font-size:22px;font-weight:900;border:none}
+.slot.open{background:#fff;color:#222}
+.slot.drawn{box-shadow:0 0 0 3px #ffd23f}
+h3{margin:14px 0 4px;font-size:15px;color:#c9d2ea}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>たこやき</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">山札から引いた数字の場所をめくる。1〜10を全部そろえたら勝ち。引いたカードが置けないときは相手の番。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+
+GameApp({
+  id:'tak',
+  newState(){
+    const mk=()=>{const a=[1,2,3,4,5,6,7,8,9,10];
+      for(let i=9;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+    const deck=[];
+    for(let n=1;n<=10;n++)for(let k=0;k<4;k++)deck.push(n);
+    for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]];}
+    return{boards:[mk(),mk()],open:[Array(10).fill(false),Array(10).fill(false)],
+      deck,drawn:null,turn:0,over:false,win:null};
+  },
+  apply(s,p,m){
+    if(m.a==='draw'){
+      if(s.drawn!=null)return false;
+      if(!s.deck.length){s.over=true;
+        const c=[0,1].map(q=>s.open[q].filter(Boolean).length);
+        s.win=c[0]===c[1]?-1:(c[0]>c[1]?0:1);return true;}
+      s.drawn=s.deck.pop();
+      // 置けるか判定
+      const idx=s.boards[p].indexOf(s.drawn);
+      if(s.open[p][idx]){s.drawn=null;s.turn=1-p;
+        if(!s.deck.length){s.over=true;
+          const c=[0,1].map(q=>s.open[q].filter(Boolean).length);
+          s.win=c[0]===c[1]?-1:(c[0]>c[1]?0:1);}}
+      return true;
+    }
+    if(m.a==='place'){
+      if(s.drawn==null)return false;
+      const idx=s.boards[p].indexOf(s.drawn);
+      if(m.i!==idx)return false;
+      s.open[p][idx]=true;s.drawn=null;
+      if(s.open[p].every(Boolean)){s.over=true;s.win=p;}
+      return true;
+    }
+    return false;
+  },
+  cpuMove(s){
+    if(s.drawn==null)return{a:'draw'};
+    return{a:'place',i:s.boards[1].indexOf(s.drawn)};
+  },
+  status(s,me,mode){
+    if(s.over)return s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
+    if(s.turn!==me)return '相手の番';
+    return s.drawn==null?'あなたの番：山札から引こう':'引いたのは '+s.drawn+'！同じ数字の場所をタップ';
+  },
+  render(el,s,me,mode,onCell){
+    const board=(q,label)=>{
+      let h='<h3>'+label+'</h3><div class="slots">';
+      s.boards[q].forEach((n,i)=>{
+        const open=s.open[q][i];
+        const can=q===me&&s.turn===me&&s.drawn===n&&!open;
+        h+='<button class="slot '+(open?'open':'')+(can?' drawn':'')+'" data-i="'+i+'" '+(can?'':'disabled')+'>'+(open?n:'🐙')+'</button>';
+      });
+      return h+'</div>';
+    };
+    el.innerHTML=board(1-me,mode==='cpu'?'CPU':'相手')+board(me,'あなた')+
+      (s.turn===me&&s.drawn==null&&!s.over
+        ?'<div style="text-align:center"><button class="primary" id="drawBtn">山札から引く（残り'+s.deck.length+'枚）</button></div>':'');
+    el.querySelectorAll('.slot').forEach(b=>b.onclick=()=>onCell({a:'place',i:+b.dataset.i}));
+    const db=el.querySelector('#drawBtn');if(db)db.onclick=()=>onCell({a:'draw'});
+  }
+});
+
+</script>
+</body>
+</html>
