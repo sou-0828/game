@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1222">
 <title>マンカラ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +30,12 @@
 .gem.in{animation:gin .3s var(--spring)}
 @keyframes gin{from{transform:translateY(-14px) scale(1.4);opacity:0}}
 .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:6px 6px 0;font-weight:700}
+.c3wrap{position:relative;width:min(660px,100%);margin:0 auto}
+.c3{position:relative;width:100%;height:min(calc(min(660px,100vw - 28px)*.54),60vh);touch-action:manipulation}
+.c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.c3chip{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:800;min-width:20px;padding:1px 5px;border-radius:8px;background:#000a;color:#fff;z-index:2;pointer-events:none;text-align:center}
+.c3chip.mine{background:#ffcf6ecc;color:#2e1500}
+.c3chip.store{font-size:15px;padding:2px 8px}
 </style>
 </head>
 <body class="menu">
@@ -53,6 +59,7 @@
 <h4>終わり</h4>
 <ul><li>どちらかの6つの穴が全部空になったら終了。残りの石はそれぞれの持ち主の倉庫へ入ります。</li><li>倉庫の石が多い方の勝ち。</li></ul>
 </template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
@@ -84,6 +91,247 @@ function search(pits,p,depth,a,b){ // p=手番、値はCPU(1)視点
   return best;
 }
 let anim=null,view=null,shownId=-1;
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   読み込めない・WebGLが使えない環境では、従来のCSS版(renderDOM/paintDOM)で表示する。
+   石配りのアニメーション(startAnim/view)は従来のまま使い、paintの描画先だけ3Dに切り替える */
+const C3={st:'idle',args:null,lastHot:null,canPlay:false,
+  use(el,s,me,mode,onCell,prev){
+    this.args=[el,s,me,mode,onCell,prev];
+    if(this.st==='idle'){this.st='loading';this.load();}
+    if(this.st!=='ready')return false;
+    renderDOM(el,s,me,mode,onCell,prev);return true;},
+  async load(){
+    try{
+      const T=await import('three');const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      this.init(T,RoomEnvironment);this.st='ready';
+      if(this.args)this.drawBoard(this.lastHot);
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment){
+    const R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+    const cam=new T.PerspectiveCamera(32,1,0.1,100);
+    const sun=new T.DirectionalLight(0xfff2df,2.2);sun.position.set(-4.5,9,5.5);sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6.5,right:6.5,top:5,bottom:-5,near:1,far:30});sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;
+    sc.add(sun,new T.HemisphereLight(0xffffff,0x8a6a4a,0.35));
+    const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:0.22}));
+    floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+    const BT=0.42; // 盤の上面の高さ
+    /* 木目テクスチャ（手続き生成） */
+    function woodTex(){
+      const cv=document.createElement('canvas');cv.width=1024;cv.height=384;const g=cv.getContext('2d');
+      const gr=g.createLinearGradient(0,0,0,384);gr.addColorStop(0,'#d29a58');gr.addColorStop(.5,'#c0823f');gr.addColorStop(1,'#a96c2e');
+      g.fillStyle=gr;g.fillRect(0,0,1024,384);
+      for(let i=0;i<130;i++){const y=Math.random()*384,amp=2+Math.random()*7,ph=Math.random()*9;
+        g.strokeStyle='rgba('+(Math.random()<.6?'90,50,16':'255,220,170')+','+(0.05+Math.random()*0.13)+')';
+        g.lineWidth=0.8+Math.random()*2.6;g.beginPath();
+        for(let x=0;x<=1024;x+=16){const yy=y+Math.sin(x/140+ph)*amp+Math.sin(x/37+ph*2)*1.4;x===0?g.moveTo(x,yy):g.lineTo(x,yy);}
+        g.stroke();}
+      for(let i=0;i<7;i++){const x=Math.random()*1024,y=Math.random()*384;
+        for(let r=9;r>1;r-=2.4){g.strokeStyle='rgba(80,44,14,'+(0.10+ (9-r)*0.02)+')';g.lineWidth=1.4;
+          g.beginPath();g.ellipse(x,y,r*2.1,r,0.2,0,Math.PI*2);g.stroke();}}
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+      t.repeat.set(1/8.9,1/3.3);t.offset.set(0.5,0.5);return t;}
+    /* ラグ（手続き生成の模様） */
+    function rugTex(){
+      const cv=document.createElement('canvas');cv.width=1024;cv.height=448;const g=cv.getContext('2d');
+      g.fillStyle='#7c2f38';g.fillRect(0,0,1024,448);
+      g.fillStyle='#5e2129';g.fillRect(26,26,972,396);
+      g.strokeStyle='#e8cf9e';g.lineWidth=3;g.strokeRect(26,26,972,396);g.strokeRect(58,58,908,332);
+      g.fillStyle='#e8cf9e';
+      for(let x=70;x<1024-40;x+=64)for(const y of[42,406]){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14);g.restore();}
+      for(let y=90;y<448-60;y+=64)for(const x of[42,982]){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14);g.restore();}
+      g.globalAlpha=0.16;g.fillStyle='#2c3a63';
+      for(let x=110;x<1024-80;x+=92)for(let y=100;y<448-70;y+=84){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillRect(-16,-16,32,32);g.restore();}
+      g.globalAlpha=1;
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+      t.repeat.set(1/10.0,1/4.4);t.offset.set(0.5,0.5);return t;}
+    const rrect=(w,h,r)=>{const s=new T.Shape(),x=-w/2,y=-h/2;
+      s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);
+      s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
+      s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;};
+    /* ラグ */
+    const rug=new T.Mesh(new T.ShapeGeometry(rrect(10.0,4.4,0.35),24),
+      new T.MeshStandardMaterial({map:rugTex(),roughness:0.96,envMapIntensity:0.25}));
+    rug.geometry.rotateX(-Math.PI/2);rug.position.y=0.012;rug.receiveShadow=true;sc.add(rug);
+    /* 盤（穴あきの木の板）: スロット位置は固定（上段/下段/左右倉庫） */
+    const SLOTS=[]; // {x,z,store,row}
+    for(let k=0;k<6;k++)SLOTS.push({x:-2.5+k,z:-0.74,row:'top'});
+    for(let k=0;k<6;k++)SLOTS.push({x:-2.5+k,z:0.74,row:'bot'});
+    SLOTS.push({x:-3.72,z:0,store:true,row:'top'});SLOTS.push({x:3.72,z:0,store:true,row:'bot'});
+    const boardShape=rrect(8.7,3.15,0.55);
+    for(const p of SLOTS){const h=new T.Path();
+      h.absellipse(p.x,-p.z,p.store?0.44:0.40,p.store?1.20:0.528,0,Math.PI*2,true);boardShape.holes.push(h);}
+    const boardGeo=new T.ExtrudeGeometry(boardShape,{depth:0.30,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.045,bevelSegments:3,curveSegments:36});
+    boardGeo.rotateX(-Math.PI/2);
+    const woodM=new T.MeshPhysicalMaterial({map:woodTex(),roughness:0.58,clearcoat:0.35,clearcoatRoughness:0.5,envMapIntensity:0.4});
+    const woodSideM=new T.MeshStandardMaterial({color:0x7c4a1e,roughness:0.8,envMapIntensity:0.3});
+    const board=new T.Mesh(boardGeo,[woodM,woodSideM]);board.position.y=0.07;
+    board.castShadow=true;board.receiveShadow=true;sc.add(board);
+    /* 中央の継ぎ目と金具（折りたたみ盤の雰囲気） */
+    const seam=new T.Mesh(new T.BoxGeometry(0.035,0.012,3.0),new T.MeshStandardMaterial({color:0x5e3812,roughness:0.9}));
+    seam.position.set(0,BT+0.002,0);sc.add(seam);
+    const brass=new T.MeshStandardMaterial({color:0xc9a227,metalness:1,roughness:0.35});
+    for(const sz of[-1,1]){const hg=new T.Mesh(new T.BoxGeometry(0.34,0.05,0.22),brass);
+      hg.position.set(0,BT+0.01,sz*1.42);hg.castShadow=true;sc.add(hg);}
+    /* 窪み（ボウル）と色縁 */
+    const bowlTex=woodTex();bowlTex.wrapS=bowlTex.wrapT=T.RepeatWrapping;bowlTex.repeat.set(3,1);bowlTex.offset.set(0,0);
+    const bowlM=new T.MeshPhysicalMaterial({map:bowlTex,color:0x8a6a48,roughness:0.62,clearcoat:0.25,clearcoatRoughness:0.6,envMapIntensity:0.35,side:T.DoubleSide});
+    const aoTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');
+      const gr=g.createRadialGradient(64,64,6,64,64,62);gr.addColorStop(0,'rgba(30,16,4,0.55)');gr.addColorStop(0.7,'rgba(30,16,4,0.28)');gr.addColorStop(1,'rgba(30,16,4,0)');
+      g.fillStyle=gr;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(cv);return t;})();
+    const aoM=new T.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false});
+    const aoG=new T.PlaneGeometry(0.78,0.78);aoG.rotateX(-Math.PI/2);
+    const lathe=prof=>new T.LatheGeometry(prof.map(([x,y])=>new T.Vector2(x,y)),40);
+    const pitBowlG=lathe([[0,-0.205],[0.14,-0.20],[0.26,-0.172],[0.35,-0.122],[0.40,-0.06],[0.425,-0.012],[0.438,0.016]]);
+    const storeBowlG=lathe([[0,-0.245],[0.16,-0.24],[0.30,-0.21],[0.40,-0.145],[0.45,-0.065],[0.472,-0.012],[0.485,0.016]]);
+    const rimGeo=(rx,rz,ix,iz)=>{const s=new T.Shape();s.absellipse(0,0,rx,rz,0,Math.PI*2,false);
+      const h=new T.Path();h.absellipse(0,0,ix,iz,0,Math.PI*2,true);s.holes.push(h);
+      const g=new T.ExtrudeGeometry(s,{depth:0.035,bevelEnabled:true,bevelThickness:0.018,bevelSize:0.018,bevelSegments:2,curveSegments:40});
+      g.rotateX(-Math.PI/2);return g;};
+    const pitRimG=rimGeo(0.50,0.62,0.405,0.525),storeRimG=rimGeo(0.54,1.28,0.445,1.185);
+    const rimMats={top:new T.MeshPhysicalMaterial({color:0xe5484d,roughness:0.32,clearcoat:0.7,clearcoatRoughness:0.25,envMapIntensity:0.6}),
+                   bot:new T.MeshPhysicalMaterial({color:0x2f7fe0,roughness:0.32,clearcoat:0.7,clearcoatRoughness:0.25,envMapIntensity:0.6})};
+    for(const p of SLOTS){
+      const bowl=new T.Mesh(p.store?storeBowlG:pitBowlG,bowlM);
+      bowl.scale.set(1,1,p.store?2.72:1.32);bowl.position.set(p.x,BT,p.z);bowl.receiveShadow=true;sc.add(bowl);
+      const ao=new T.Mesh(aoG,aoM);ao.scale.set(p.store?1.15:1,1,p.store?3.1:1.35);
+      ao.position.set(p.x,BT-(p.store?0.225:0.185),p.z);ao.renderOrder=1;sc.add(ao);
+      const rim=new T.Mesh(p.store?storeRimG:pitRimG,rimMats[p.row]);
+      rim.position.set(p.x,BT-0.012,p.z);rim.castShadow=true;rim.receiveShadow=true;sc.add(rim);}
+    /* 選択可能・ホバー・注目リング */
+    const ringGeo=(rx,rz)=>{const pts=[];for(let k=0;k<48;k++){const a=k/48*Math.PI*2;pts.push(new T.Vector3(Math.cos(a)*rx,0,Math.sin(a)*rz));}
+      return new T.TubeGeometry(new T.CatmullRomCurve3(pts,true),72,0.03,10,true);};
+    const pitRingG=ringGeo(0.52,0.645),storeRingG=ringGeo(0.565,1.31);
+    const canM=new T.MeshStandardMaterial({color:0xffc83d,emissive:0xff9f1c,emissiveIntensity:0.85,roughness:0.4,transparent:true,opacity:0.95,depthWrite:false});
+    const canRings=SLOTS.map(p=>{const m=new T.Mesh(p.store?storeRingG:pitRingG,canM);
+      m.position.set(p.x,BT+0.045,p.z);m.visible=false;m.renderOrder=3;sc.add(m);return m;});
+    const mkRing=op=>{const m=new T.Mesh(pitRingG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:op,depthWrite:false}));
+      m.visible=false;m.renderOrder=4;sc.add(m);return m;};
+    const hoverRing=mkRing(0.9),hotRing=mkRing(0.95);
+    const setRing=(m,slot)=>{const p=SLOTS[slot];m.geometry=p.store?storeRingG:pitRingG;
+      m.position.set(p.x,BT+0.07,p.z);m.visible=true;};
+    /* ガラス玉（全48個をプール） */
+    const stoneG=new T.SphereGeometry(0.105,24,18);
+    const stoneMats=GC.map(c=>new T.MeshPhysicalMaterial({color:new T.Color(c),roughness:0.06,metalness:0,
+      clearcoat:1,clearcoatRoughness:0.05,transparent:true,opacity:0.84,envMapIntensity:1.45,
+      iridescence:0.35,iridescenceIOR:1.3,specularIntensity:1.2,depthWrite:false,
+      emissive:new T.Color(c),emissiveIntensity:0.05}));
+    const stones=[];for(let i=0;i<48;i++){const m=new T.Mesh(stoneG,stoneMats[i%GC.length]);
+      m.scale.set(1,0.8,1);m.castShadow=true;m.visible=false;m.renderOrder=2;sc.add(m);stones.push(m);}
+    const pitStones=Array.from({length:14},()=>[]);let hand=[];
+    const anims=[];let dirty=true,firstSync=true,layoutKey=-1,posOf=[],slotPit=[],hoverSlot=-1,curMe=0;
+    const host=document.createElement('div');host.className='c3';host.setAttribute('role','img');
+    host.setAttribute('aria-label','マンカラの盤。自分の穴をタップして石を配ります');host.appendChild(R.domElement);
+    const chips=[];for(let i=0;i<14;i++){const d=document.createElement('div');d.className='c3chip';host.appendChild(d);chips.push(d);}
+    function fit(){const w=host.clientWidth||300,h=host.clientHeight||200;R.setSize(w,h,false);cam.aspect=w/h;
+      const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+      const d=Math.max((10.3/2)/Math.tan(hf/2),(5.1/2)/Math.tan(vf/2))*1.02,ang=0.72;
+      cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0.05,0.12);cam.updateProjectionMatrix();dirty=true;}
+    new ResizeObserver(fit).observe(host);
+    /* スロット割当（meで上下左右が入れ替わる） */
+    function layoutSlots(me){const L=layout();posOf=new Array(14);slotPit=new Array(14);
+      L.top.forEach((pit,k)=>{posOf[pit]=k;slotPit[k]=pit;});
+      L.bot.forEach((pit,k)=>{posOf[pit]=6+k;slotPit[6+k]=pit;});
+      posOf[L.l]=12;slotPit[12]=L.l;posOf[L.r]=13;slotPit[13]=L.r;}
+    function slotPos(pit,k){const p=SLOTS[posOf[pit]];
+      if(p.store){const col=k%3,row=(k/3|0)%8,layer=k/24|0;
+        return new T.Vector3(p.x+(col-1)*0.25+(layer?0.055:0),BT-0.155+layer*0.15+Math.abs(-0.88+row*0.25)*0.045,-0.88+row*0.25+(col%2?0.045:-0.02));}
+      const layer=k<7?0:k<12?1:2,kk=layer===0?k:layer===1?k-7:k-12;
+      const a=kk*2.399+pit*1.71+layer*0.85,rad=layer===0?(kk===0?0:0.215):layer===1?0.125:0.045;
+      return new T.Vector3(p.x+Math.cos(a)*rad,BT-0.12+(rad?0.038:0)+layer*0.145,p.z+Math.sin(a)*rad*1.3);}
+    const RM=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function fly(m,to,delay,dur,arc){if(RM){delay=0;dur=0.05;arc=0.05;}
+      for(let k=anims.length-1;k>=0;k--)if(anims[k].m===m)anims.splice(k,1);
+      anims.push({m,from:m.position.clone(),to,t:-delay,dur:dur||0.17,arc:arc==null?0.5:arc});dirty=true;}
+    function syncStones(instant,hot){
+      if(instant){anims.length=0;hand=[];
+        const pool=stones.slice();let pi=0;
+        for(let pit=0;pit<14;pit++){pitStones[pit]=[];
+          for(let k=0;k<view[pit]&&pi<pool.length;k++){const m=pool[pi++];m.visible=true;
+            m.position.copy(slotPos(pit,k));pitStones[pit].push(m);}}
+        for(;pi<pool.length;pi++){const m=pool[pi];m.visible=true;hand.push(m);
+          const hp=SLOTS[posOf[hot&&hot.i!=null?hot.i:(Kit.s&&Kit.s.mv?Kit.s.mv.from:13)]];
+          const k=hand.length-1,a=k*2.399,rad=k===0?0:0.16+0.05*(k/7|0);
+          m.position.set(hp.x+Math.cos(a)*rad,BT+0.72+0.05*(k/7|0),hp.z+Math.sin(a)*rad);}
+        dirty=true;return;}
+      const removals=[];
+      for(let pit=0;pit<14;pit++)while(pitStones[pit].length>view[pit])removals.push(pitStones[pit].pop());
+      const order=[];if(hot&&hot.add!=null)order.push(hot.add);
+      for(let pit=0;pit<14;pit++)if(!order.includes(pit))order.push(pit);
+      let ai=0;
+      for(const pit of order)while(pitStones[pit].length<view[pit]){
+        const m=hand.shift()||removals.shift()||stones.find(x=>!x.visible);if(!m)break;
+        m.visible=true;pitStones[pit].push(m);
+        fly(m,slotPos(pit,pitStones[pit].length-1),Math.min(ai*0.035,0.42),0.17,0.5);ai++;}
+      if(removals.length){hand=hand.concat(removals);}
+      if(hand.length){const hp=hot&&hot.i!=null?SLOTS[posOf[hot.i]]:SLOTS[13];
+        hand.forEach((m,k)=>{const a=k*2.399,rad=k===0?0:0.16+0.05*(k/7|0);
+          fly(m,new T.Vector3(hp.x+Math.cos(a)*rad,BT+0.72+0.05*(k/7|0),hp.z+Math.sin(a)*rad),0,0.15,0.12);});}
+      dirty=true;}
+    /* 入力：盤面(y=BT)へのレイキャストで一番近い穴を選ぶ */
+    const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-BT),hit=new T.Vector3(),ndc=new T.Vector2();
+    function slotAt(e){const b=R.domElement.getBoundingClientRect();
+      ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+      ray.setFromCamera(ndc,cam);if(!ray.ray.intersectPlane(plane,hit))return -1;
+      let best=-1,bv=1e9;
+      SLOTS.forEach((p,k)=>{const dx=(hit.x-p.x)/(p.store?0.58:0.55),dz=(hit.z-p.z)/(p.store?1.32:0.70);
+        const v=dx*dx+dz*dz;if(v<bv){bv=v;best=k;}});
+      return bv<1.35?best:-1;}
+    const legalSlot=slot=>{if(slot<0||!C3.canPlay)return false;const pit=slotPit[slot];
+      return pit>=curMe*7&&pit<curMe*7+6&&view[pit]>0;};
+    host.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
+      const slot=slotAt(e);hoverSlot=legalSlot(slot)?slot:-1;
+      host.style.cursor=hoverSlot>=0?'pointer':'default';dirty=true;});
+    host.addEventListener('pointerleave',()=>{hoverSlot=-1;dirty=true;});
+    host.addEventListener('click',e=>{const slot=slotAt(e);if(!legalSlot(slot))return;
+      Kit.buzz(8);hoverSlot=-1;Kit.onCell(slotPit[slot]);});
+    /* 個数チップを3D位置に追従させる */
+    const pv=new T.Vector3();
+    function placeChips(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+      for(let pit=0;pit<14;pit++){const p=SLOTS[posOf[pit]],d=chips[pit];
+        pv.set(p.x,BT+0.05,p.store?-1.02:p.z+(p.row==='bot'?0.66:-0.66)).project(cam);
+        d.style.left=((pv.x*0.5+0.5)*w)+'px';d.style.top=((-pv.y*0.5+0.5)*h)+'px';}}
+    let tPrev=performance.now();
+    function loop(t){requestAnimationFrame(loop);const dt=Math.min(0.033,(t-tPrev)/1000);tPrev=t;
+      if(!host.isConnected)return;
+      for(let k=anims.length-1;k>=0;k--){const a=anims[k];a.t+=dt;if(a.t<0){dirty=true;continue;}
+        const u=Math.min(1,a.t/a.dur),e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+        a.m.position.lerpVectors(a.from,a.to,e);a.m.position.y+=Math.sin(u*Math.PI)*a.arc;
+        const sc2=1+Math.sin(u*Math.PI)*0.18;a.m.scale.set(sc2,0.8*sc2,sc2);
+        if(u>=1){a.m.position.copy(a.to);a.m.scale.set(1,0.8,1);anims.splice(k,1);}dirty=true;}
+      if(hotRing.visible){const s2=1+Math.sin(t/130)*0.035;hotRing.scale.set(s2,1,s2);dirty=true;}
+      if(hoverSlot>=0){setRing(hoverRing,hoverSlot);
+        const s2=1+Math.sin(t/180)*0.025;hoverRing.scale.set(s2,1,s2);dirty=true;}
+      else if(hoverRing.visible){hoverRing.visible=false;dirty=true;}
+      if(dirty){R.render(sc,cam);placeChips();dirty=false;}}
+    requestAnimationFrame(loop);
+    this.drawBoard=hot=>{
+      const s=Kit.s,me=Kit.me,mode=Kit.mode,el=document.getElementById('board');
+      if(!s||!view||!el)return false;
+      curMe=me;
+      if(!el.querySelector('.c3wrap')){
+        el.innerHTML='<div class="c3wrap"><div class="pls"></div><div class="lbl"></div></div>';
+        const wrap=el.querySelector('.c3wrap');wrap.insertBefore(host,wrap.querySelector('.lbl'));
+        requestAnimationFrame(fit);}
+      const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===me?'倉庫は右':'倉庫は左',score:view[p*7+6],on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+      el.querySelector('.pls').innerHTML=Kit.players(pl);
+      el.querySelector('.lbl').innerHTML='<span>← '+Kit.who(1-me,me,mode)+'の倉庫</span><span>あなたの倉庫 →</span>';
+      C3.canPlay=!s.over&&s.turn===me&&!anim&&!s.lock;
+      const instant=firstSync||layoutKey!==me||s.n===0;
+      if(layoutKey!==me){layoutSlots(me);layoutKey=me;}
+      syncStones(instant,hot);firstSync=false;
+      canRings.forEach((m,slot)=>{m.visible=legalSlot(slot);});
+      if(hot&&hot.i!=null)setRing(hotRing,posOf[hot.i]);else hotRing.visible=false;
+      if(!C3.canPlay)hoverSlot=-1;
+      for(let pit=0;pit<14;pit++){const d=chips[pit];d.textContent=view[pit];
+        d.className='c3chip'+(pit>=me*7&&pit<=me*7+6?' mine':'')+(pit%7===6?' store':'');}
+      dirty=true;return true;};
+  }
+};
 GameApp({
   id:'man',
   newState(){anim=null;const first=(Kit.round+1)%2;
@@ -109,7 +357,7 @@ GameApp({
   status(s,me,mode){
     const sc=' '+s.pits[me*7+6]+' 対 '+s.pits[(1-me)*7+6];
     if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+sc;
-    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
     return s.turn===me?'あなたの番：手前の穴を選ぼう':Kit.who(s.turn,me,mode)+'の番';
   },
   result(s,me,mode){
@@ -119,11 +367,15 @@ GameApp({
   },
   resultDelay:1500,
   render(el,s,me,mode,onCell,prev){
+    if(C3.use(el,s,me,mode,onCell,prev))return;
+    renderDOM(el,s,me,mode,onCell,prev);
+  }
+});
+function renderDOM(el,s,me,mode,onCell,prev){
     if(s.mv&&s.mv.id!==shownId&&prev&&prev.n===s.n-1){shownId=s.mv.id;startAnim(prev.pits,s);}
     else if(!anim){shownId=s.mv?s.mv.id:-1;view=s.pits.slice();}
     paint();
-  }
-});
+}
 function startAnim(from,s){
   const mv=s.mv,me=Kit.me,mode=Kit.mode;view=from.slice();
   const tok={};anim=tok;let k=0;const hot={i:mv.from};
@@ -153,6 +405,10 @@ function gems(n,i,big){
   return h;
 }
 function paint(hot){
+  if(C3.st==='ready'){C3.lastHot=hot||null;if(C3.drawBoard(hot))return;}
+  paintDOM(hot);
+}
+function paintDOM(hot){
   const s=Kit.s,me=Kit.me,mode=Kit.mode,el=document.getElementById('board');if(!s||!view)return;
   const L=layout(),can=!s.over&&s.turn===me&&!anim&&!s.lock;
   const pit=(i,cls)=>{const mine=i>=me*7&&i<=me*7+6,store=i%7===6,ok=can&&mine&&!store&&view[i]>0;

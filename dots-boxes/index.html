@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1222">
 <title>ドット＆ボックス</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,6 +33,9 @@
 .pick{stroke:#ffd23f;stroke-width:.16;stroke-linecap:round;stroke-dasharray:.1 .1;animation:ants .6s linear infinite;pointer-events:none}
 @keyframes ants{to{stroke-dashoffset:-.2}}
 .conf{display:flex;justify-content:center;gap:8px;margin-top:10px;min-height:44px}
+.c3wrap{position:relative;width:min(560px,100%);margin:0 auto}
+.c3{position:relative;width:100%;height:min(calc(min(560px,100vw - 28px)*.94),68vh);touch-action:manipulation}
+.c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
 </style>
 </head>
 <body class="menu">
@@ -57,6 +60,7 @@
 <ul><li>3辺目を引くと、相手に4辺目を取られてしまいます。</li><li>終盤は「つながったマスの列（チェーン）」をどちらが先に渡すかの勝負。わざと2マス残して相手に渡す高等テクニックも。</li></ul>
 <p>線のあたりをタップすると黄色の点線で<b>選択</b>され、もう一度タップで確定します（設定で1タップにもできます）。</p>
 </template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
@@ -107,6 +111,242 @@ function doubleDeal(s,cap){ // 2マス残しの手
   return null;
 }
 let pend=null;
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   読み込めない・WebGLが使えない環境では、従来のSVG版(renderDOM)で表示する */
+const C3={st:'idle',args:null,
+  use(el,s,me,mode,onCell,prev){
+    this.args=[el,s,me,mode,onCell,prev];
+    if(this.st==='idle'){this.st='loading';this.load();}
+    if(this.st!=='ready')return false;
+    this.draw(el,s,me,mode,onCell,prev,false);return true;},
+  async load(){
+    try{
+      const T=await import('three');const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      this.init(T,RoomEnvironment);this.st='ready';
+      if(this.args&&Kit.s)this.draw(...this.args,true);
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment){
+    const R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+    const cam=new T.PerspectiveCamera(32,1,0.1,100);
+    const sun=new T.DirectionalLight(0xfff4e6,2.1);sun.position.set(-4,9,6);sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.015;
+    sc.add(sun,new T.HemisphereLight(0xffffff,0xd8c8b0,0.35));
+    const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:0.22}));
+    floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+    const PT=0.16; // 紙の上面の高さ
+    /* ノート用紙テクスチャ（手続き生成） */
+    function paperTex(P){
+      const cv=document.createElement('canvas');cv.width=cv.height=1024;const g=cv.getContext('2d');
+      g.fillStyle='#fdfbf3';g.fillRect(0,0,1024,1024);
+      for(let i=0;i<2600;i++){g.fillStyle='rgba(120,110,80,'+(Math.random()*0.05)+')';
+        g.fillRect(Math.random()*1024,Math.random()*1024,2,2);}
+      g.strokeStyle='rgba(120,170,230,0.5)';g.lineWidth=2;
+      for(let y=64;y<1024;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(1024,y);g.stroke();}
+      g.strokeStyle='rgba(240,140,160,0.55)';g.lineWidth=3;
+      g.beginPath();g.moveTo(96,0);g.lineTo(96,1024);g.stroke();
+      g.fillStyle='#d8d2c2';
+      const holeStep=0.62/P*1024;
+      for(let y=0.45/P*1024;y<1024;y+=holeStep){g.beginPath();g.arc(30,y,15,0,Math.PI*2);g.fill();
+        g.fillStyle='#b9b09a';g.beginPath();g.arc(30,y,15,Math.PI*0.9,Math.PI*1.7);g.lineTo(30,y);g.fill();g.fillStyle='#d8d2c2';}
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+      t.repeat.set(1/P,1/P);t.offset.set(0.5,0.5);return t;}
+    /* マスの塗り（クレヨン風ハッチ）と印のテクスチャ */
+    function hatchTex(color){
+      const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
+      g.clearRect(0,0,256,256);g.strokeStyle=color;g.lineCap='round';
+      for(let i=-8;i<20;i++){g.globalAlpha=0.30+Math.random()*0.22;g.lineWidth=7+Math.random()*5;
+        g.beginPath();const x=i*18+Math.random()*6;
+        g.moveTo(x,262);g.lineTo(x+120+Math.random()*14,-6);g.stroke();}
+      g.globalAlpha=1;
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
+    function markTex(color,star){
+      const cv=document.createElement('canvas');cv.width=cv.height=192;const g=cv.getContext('2d');
+      g.clearRect(0,0,192,192);g.fillStyle=color;g.strokeStyle='#ffffff';g.lineWidth=7;
+      g.beginPath();
+      if(star){for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?34:76;
+        const x=96+Math.cos(a)*r,y=100+Math.sin(a)*r;k===0?g.moveTo(x,y):g.lineTo(x,y);}g.closePath();}
+      else g.arc(96,96,52,0,Math.PI*2);
+      g.fill();g.stroke();
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
+    const rrect=(w,h,r)=>{const s=new T.Shape(),x=-w/2,y=-h/2;
+      s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);
+      s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
+      s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;};
+    const barMats=COL.map(c=>new T.MeshPhysicalMaterial({color:new T.Color(c),roughness:0.28,clearcoat:0.8,clearcoatRoughness:0.2,envMapIntensity:0.7}));
+    const ghostMats=[new T.MeshPhysicalMaterial({color:0xffd23f,roughness:0.3,clearcoat:0.6,transparent:true,opacity:0.85,emissive:0xff9f1c,emissiveIntensity:0.35}),
+                     new T.MeshPhysicalMaterial({color:0xffffff,roughness:0.3,clearcoat:0.6,transparent:true,opacity:0.45})];
+    const dotM=new T.MeshPhysicalMaterial({color:0x2b2f45,roughness:0.35,clearcoat:0.7,clearcoatRoughness:0.25,envMapIntensity:0.7});
+    const guideM=new T.LineDashedMaterial({color:0x8fa3c4,transparent:true,opacity:0.45,dashSize:0.09,gapSize:0.08});
+    const hatchMats=COL.map(c=>new T.MeshStandardMaterial({map:hatchTex(c),transparent:true,roughness:0.9,envMapIntensity:0.25,depthWrite:false}));
+    const fillMats=COL.map(c=>new T.MeshStandardMaterial({color:new T.Color(c),transparent:true,opacity:0.13,roughness:0.9,depthWrite:false}));
+    const markMats=COL.map(c=>[new T.MeshBasicMaterial({map:markTex(c,true),transparent:true,depthWrite:false}),
+                                new T.MeshBasicMaterial({map:markTex(c,false),transparent:true,depthWrite:false})]);
+    const barG=new T.CapsuleGeometry(0.058,0.78,6,16);barG.rotateZ(Math.PI/2);barG.translate(0.5,0,0);
+    const dotG=new T.SphereGeometry(0.085,20,14);
+    const boxPlaneG=new T.PlaneGeometry(0.9,0.9);boxPlaneG.rotateX(-Math.PI/2);
+    const markG=new T.PlaneGeometry(0.42,0.42);markG.rotateX(-Math.PI/2);
+    let grp=null,boardN=0,paperSize=6,guides=[],bars=new Map(),boxes=new Map();
+    let dirty=true,hover=-1,canPlay=false,curN=4,curMe=0;
+    const anims=[];
+    const host=document.createElement('div');host.className='c3';host.setAttribute('role','img');
+    host.setAttribute('aria-label','ドット＆ボックスの盤。点と点の間をタップして線を引きます');host.appendChild(R.domElement);
+    function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
+      const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+      const d=Math.max(((paperSize+0.9)/2)/Math.tan(hf/2),((paperSize*0.74+1.1)/2)/Math.tan(vf/2))*1.02,ang=0.75;
+      cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0.15);cam.updateProjectionMatrix();dirty=true;}
+    new ResizeObserver(fit).observe(host);
+    const ends=(n,m)=>{if(m<(n+1)*n){const r=m/n|0,c=m%n;return[c,r,c+1,r];}
+      const k=m-(n+1)*n,r=k/(n+1)|0,c=k%(n+1);return[c,r,c,r+1];};
+    function edgeGroup(n,m,mat){const[x1,y1,x2,y2]=ends(n,m);
+      const g=new T.Group();g.position.set(x1-n/2,PT+0.042,y1-n/2);
+      if(x1===x2)g.rotation.y=-Math.PI/2;
+      const mesh=new T.Mesh(barG,mat);mesh.castShadow=true;g.add(mesh);return g;}
+    const ghost=edgeGroup(4,0,ghostMats[1]);ghost.visible=false;ghost.children[0].castShadow=false;sc.add(ghost);
+    function rebuild(n){
+      if(grp){sc.remove(grp);grp.traverse(o=>{
+        if(o.geometry&&![barG,dotG,boxPlaneG,markG].includes(o.geometry))o.geometry.dispose();
+        const ms=Array.isArray(o.material)?o.material:[o.material];
+        ms.forEach(m=>{if(m&&m._own){if(m.map)m.map.dispose();m.dispose();}});});}
+      grp=new T.Group();sc.add(grp);boardN=n;paperSize=n+1.5;bars.clear();boxes.clear();guides=[];anims.length=0;
+      const P=paperSize;
+      const paperGeo=new T.ExtrudeGeometry(rrect(P,P,0.22),{depth:0.10,bevelEnabled:true,bevelThickness:0.03,bevelSize:0.03,bevelSegments:2,curveSegments:20});
+      paperGeo.rotateX(-Math.PI/2);
+      const paperMats=[new T.MeshStandardMaterial({map:paperTex(P),roughness:0.92,envMapIntensity:0.3}),
+        new T.MeshStandardMaterial({color:0xe6e0cd,roughness:0.95})];
+      paperMats.forEach(m=>m._own=true);
+      const paper=new T.Mesh(paperGeo,paperMats);
+      paper.position.y=0.03;paper.castShadow=true;paper.receiveShadow=true;grp.add(paper);
+      const underGeo=new T.ExtrudeGeometry(rrect(P+0.14,P+0.14,0.24),{depth:0.05,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:2,curveSegments:20});
+      underGeo.rotateX(-Math.PI/2);
+      const underM=new T.MeshStandardMaterial({color:0xf0e7d2,roughness:0.95,envMapIntensity:0.25});underM._own=true;
+      const under=new T.Mesh(underGeo,underM);
+      under.position.set(0.07,-0.015,0.06);under.rotation.y=0.021;under.castShadow=true;under.receiveShadow=true;grp.add(under);
+      /* スパイラル綴じ */
+      const metal=new T.MeshStandardMaterial({color:0xb9c1cc,metalness:1,roughness:0.3});metal._own=true;
+      const ringG=new T.TorusGeometry(0.115,0.02,10,24);
+      for(let z=-P/2+0.45;z<P/2-0.2;z+=0.62){const ring=new T.Mesh(ringG,metal);
+        ring.position.set(-P/2+0.04,PT-0.02,z);ring.castShadow=true;grp.add(ring);}
+      /* 鉛筆（下の余白に置く小物） */
+      {const pen=new T.Group();
+       const bodyG=new T.CylinderGeometry(0.06,0.06,1.7,6);bodyG.rotateZ(Math.PI/2);
+       const body=new T.Mesh(bodyG,new T.MeshPhysicalMaterial({color:0xffb52e,roughness:0.35,clearcoat:0.7,clearcoatRoughness:0.25,envMapIntensity:0.7}));
+       const tipG=new T.ConeGeometry(0.06,0.24,16);tipG.rotateZ(-Math.PI/2);
+       const tip=new T.Mesh(tipG,new T.MeshStandardMaterial({color:0xe8c9a0,roughness:0.8}));
+       tip.position.x=0.97;
+       const leadG=new T.ConeGeometry(0.022,0.1,10);leadG.rotateZ(-Math.PI/2);
+       const lead=new T.Mesh(leadG,new T.MeshStandardMaterial({color:0x2b2f45,roughness:0.5}));
+       lead.position.x=1.1;
+       const ferG=new T.CylinderGeometry(0.063,0.063,0.14,16);ferG.rotateZ(Math.PI/2);
+       const fer=new T.Mesh(ferG,new T.MeshStandardMaterial({color:0xc7ced8,metalness:1,roughness:0.3}));
+       fer.position.x=-0.92;
+       const eraG=new T.CylinderGeometry(0.058,0.058,0.16,16);eraG.rotateZ(Math.PI/2);
+       const era=new T.Mesh(eraG,new T.MeshStandardMaterial({color:0xff9fb0,roughness:0.85}));
+       era.position.x=-1.06;
+       pen.add(body,tip,lead,fer,era);
+       pen.traverse(o=>{o.castShadow=true;if(o.material)o.material._own=true;});
+       pen.position.set(P/2-1.55,PT+0.06,P/2-0.34);pen.rotation.y=0.10;grp.add(pen);}
+      /* 点とガイド線 */
+      for(let r=0;r<=n;r++)for(let c=0;c<=n;c++){const d=new T.Mesh(dotG,dotM);
+        d.scale.set(1,0.7,1);d.position.set(c-n/2,PT+0.04,r-n/2);d.castShadow=true;grp.add(d);}
+      for(let m=0;m<G.E;m++){const[x1,y1,x2,y2]=ends(n,m);
+        const lg=new T.BufferGeometry().setFromPoints([new T.Vector3(x1-n/2,PT+0.014,y1-n/2),new T.Vector3(x2-n/2,PT+0.014,y2-n/2)]);
+        const line=new T.Line(lg,guideM);line.computeLineDistances();grp.add(line);guides.push(line);}
+      fit();}
+    /* 入力：紙面(y=PT)へのレイキャストで一番近い辺を選ぶ */
+    const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-PT),hit=new T.Vector3(),ndc=new T.Vector2();
+    function edgeAt(e){const s=Kit.s;if(!s)return -1;const n=s.n;
+      const b=R.domElement.getBoundingClientRect();
+      ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+      ray.setFromCamera(ndc,cam);if(!ray.ray.intersectPlane(plane,hit))return -1;
+      const gx=hit.x+n/2,gz=hit.z+n/2;let best=-1,bd=0.36;
+      {const r=Math.round(gz),c=Math.floor(gx);
+       if(r>=0&&r<=n&&c>=0&&c<n&&gx>c-0.18&&gx<c+1.18){const d=Math.abs(gz-r);if(d<bd){bd=d;best=r*n+c;}}}
+      {const c=Math.round(gx),r=Math.floor(gz);
+       if(c>=0&&c<=n&&r>=0&&r<n&&gz>r-0.18&&gz<r+1.18){const d=Math.abs(gx-c);
+         if(d<bd){bd=d;best=(n+1)*n+r*(n+1)+c;}}}
+      return best;}
+    const rerender=()=>{const a=C3.args;Kit.cfg.render(a[0],Kit.s,Kit.me,Kit.mode,a[4],null);};
+    host.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
+      const m=canPlay?edgeAt(e):-1;
+      hover=(m>=0&&Kit.s&&Kit.s.e[m]==null&&pend!==m)?m:-1;
+      host.style.cursor=(hover>=0||pend!=null)?'pointer':'default';dirty=true;});
+    host.addEventListener('pointerleave',()=>{hover=-1;dirty=true;});
+    host.addEventListener('click',e=>{const s=Kit.s;if(!s||!canPlay)return;
+      const m=edgeAt(e);if(m<0||s.e[m]!=null)return;
+      if(Kit.opt('tap')==='1'||pend===m){pend=null;hover=-1;Kit.buzz(8);C3.args[4](m);}
+      else{pend=m;hover=-1;Kit.sfx.tap();rerender();}});
+    let tPrev=performance.now();
+    function loop(t){requestAnimationFrame(loop);const dt=Math.min(0.033,(t-tPrev)/1000);tPrev=t;
+      if(!host.isConnected)return;
+      for(let k=anims.length-1;k>=0;k--){const a=anims[k];a.t+=dt;
+        const u=Math.min(1,a.t/a.dur);a.fn(u);
+        if(u>=1)anims.splice(k,1);dirty=true;}
+      const gm=pend!=null?pend:hover;
+      if(gm!=null&&gm>=0&&Kit.s&&Kit.s.e[gm]==null){
+        const[x1,y1,x2,y2]=ends(curN,gm);
+        ghost.position.set(x1-curN/2,PT+0.042,y1-curN/2);
+        ghost.rotation.y=x1===x2?-Math.PI/2:0;
+        ghost.children[0].material=pend!=null?ghostMats[0]:ghostMats[1];
+        ghost.scale.set(1,1,1);ghost.visible=true;
+        if(pend!=null){const s2=1+Math.sin(t/160)*0.10;ghost.scale.set(1,s2,s2);}
+        dirty=true;}
+      else if(ghost.visible){ghost.visible=false;dirty=true;}
+      if(dirty){R.render(sc,cam);dirty=false;}}
+    requestAnimationFrame(loop);
+    this.draw=(el,s,me,mode,onCell,prev,replay)=>{
+      if(!s)return;
+      if(G.n!==s.n)G=geo(s.n);
+      const n=s.n;curN=n;curMe=me;canPlay=!s.over&&s.turn===me;if(!canPlay){pend=null;hover=-1;}
+      if(boardN!==n)rebuild(n);
+      if(!el.querySelector('.c3wrap')){
+        el.innerHTML='<div class="c3wrap"><div class="pls"></div><div class="conf"></div></div>';
+        const wrap=el.querySelector('.c3wrap');wrap.insertBefore(host,wrap.querySelector('.conf'));
+        requestAnimationFrame(fit);}
+      const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:INI[p]+(p===s.first?'・先手':''),score:s.score[p],on:!s.over&&s.turn===p,color:COL[p],
+        av:'<span style="display:block;width:18px;height:5px;border-radius:3px;background:'+COL[p]+'"></span>'}));
+      el.querySelector('.pls').innerHTML=Kit.players(pl);
+      const cf=el.querySelector('.conf');
+      if(pend!=null){cf.innerHTML='<button class="btn" data-x="c">やめる</button><button class="btn primary" data-x="ok">ここに引く</button>';
+        cf.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const m=pend;pend=null;
+          if(b.dataset.x==='ok')onCell(m);else Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell,null);});}
+      else cf.innerHTML='';
+      const fresh=prev&&prev.k===s.k-1;
+      /* 線の同期 */
+      for(let m=0;m<G.E;m++){const v=s.e[m];let g=bars.get(m);
+        if(v==null){if(g){grp.remove(g);bars.delete(m);}continue;}
+        if(!g){g=edgeGroup(n,m,barMats[v]);grp.add(g);bars.set(m,g);
+          if(fresh&&s.last===m&&!replay){g.scale.x=0.02;
+            anims.push({t:0,dur:0.30,fn:u=>{g.scale.x=0.02+0.98*(1-Math.pow(1-u,3));
+              g.position.y=PT+0.042+Math.sin(u*Math.PI)*0.025;}});}
+          else g.scale.x=1;}
+        else g.children[0].material=barMats[v];
+        guides[m].visible=false;}
+      for(let m=0;m<G.E;m++)if(s.e[m]==null)guides[m].visible=pend!==m&&hover!==m;
+      /* マスの同期 */
+      s.boxes.forEach((v,b)=>{
+        let g=boxes.get(b);
+        if(v==null){if(g){grp.remove(g);boxes.delete(b);}return;}
+        const r=b/n|0,c=b%n;
+        if(!g){g=new T.Group();g.position.set(c+0.5-n/2,PT,r+0.5-n/2);
+          const fill=new T.Mesh(boxPlaneG,fillMats[v]);fill.position.y=0.012;fill.receiveShadow=true;
+          const hatch=new T.Mesh(boxPlaneG,hatchMats[v]);hatch.position.y=0.022;
+          const mark=new T.Mesh(markG,markMats[v][v===me?0:1]);mark.position.y=0.034;
+          fill.renderOrder=1;hatch.renderOrder=2;mark.renderOrder=3;
+          g.add(fill,hatch,mark);grp.add(g);boxes.set(b,g);
+          if(fresh&&prev.boxes[b]==null&&!replay){g.scale.set(0.25,1,0.25);
+            anims.push({t:0,dur:0.45,fn:u=>{const e=1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2);
+              const s2=Math.max(0.05,e);g.scale.set(s2,1,s2);g.position.y=PT+Math.sin(u*Math.PI)*0.09;}});}}
+        else{g.children[0].material=fillMats[v];g.children[1].material=hatchMats[v];
+          g.children[2].material=markMats[v][v===me?0:1];}});
+      if(fresh&&!replay){Kit.sfx.place();if(s.made)setTimeout(()=>Kit.sfx.coin(),200);}
+      dirty=true;};
+  }
+};
 GameApp({
   id:'dab',
   newState(){pend=null;const n=+(Kit.opt('size')||4);G=geo(n);const first=(Kit.round+1)%2;
@@ -142,7 +382,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
-    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
+    if(mode==='host'&&s.k===0&&s.turn===1)return '相手の参加を待っています…';
     if(s.turn===me)return s.made&&s.k?'マスを取った！もう1本':'あなたの番：線を1本引こう';
     return Kit.who(s.turn,me,mode)+'の番';
   },
@@ -152,6 +392,11 @@ GameApp({
     return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
   },
   render(el,s,me,mode,onCell,prev){
+    if(C3.use(el,s,me,mode,onCell,prev))return;
+    renderDOM(el,s,me,mode,onCell,prev);
+  }
+});
+function renderDOM(el,s,me,mode,onCell,prev){
     if(G.n!==s.n)G=geo(s.n);
     const n=s.n,can=!s.over&&s.turn===me;if(!can)pend=null;
     const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:INI[p]+(p===s.first?'・先手':''),score:s.score[p],on:!s.over&&s.turn===p,color:COL[p],
@@ -173,8 +418,7 @@ GameApp({
     if(can)el.querySelectorAll('.hit').forEach(l=>l.addEventListener('click',()=>{const m=+l.dataset.m;
       if(Kit.opt('tap')==='1'||pend===m){pend=null;Kit.buzz(8);onCell(m);}else{pend=m;Kit.sfx.tap();Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell,null);}}));
     if(fresh){Kit.sfx.place();if(s.made)setTimeout(()=>Kit.sfx.coin(),200);}
-  }
-});
+}
 Kit.option('size','盤の大きさ',[['3','3×3'],['4','4×4'],['5','5×5']],'4');
 Kit.option('tap','引き方',[['2','確認してから'],['1','1タップ']],'1');
 </script>
