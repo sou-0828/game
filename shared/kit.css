@@ -1,3 +1,4 @@
+html,body{touch-action:manipulation}
 /* 18ゲーム用デザインシステム（net.js が作る要素もここで整える） */
 :root{
   color-scheme:dark;
@@ -60,6 +61,8 @@ body.menu #status{display:none}
 
 #board{position:relative;margin:0 auto;width:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 body.menu #board{display:none}
+body.net-wait [data-act=rematch]{display:none}
+body.net-wait #board{pointer-events:none;opacity:.4;filter:grayscale(.6);transition:opacity .3s}
 #board>.banner,#board>.confetti{display:none!important}
 
 /* パネル（net.js が中身を作る） */

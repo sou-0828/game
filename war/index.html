@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0e1222">
 <title>戦争</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,7 +95,7 @@ GameApp({
   cpuMove(){return 0;},
   status(s,me,mode){
     if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
-    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
     if(s.res==='war')return '⚔ 戦争！ '+(s.turn===me?'めくって決着をつけよう':Kit.who(s.turn,me,mode)+'がめくります');
     return s.turn===me?'あなたがめくる番です':Kit.who(s.turn,me,mode)+'がめくります';
   },

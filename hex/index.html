@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0e1222">
 <title>ヘックス</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -119,7 +119,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return Kit.who(s.win,me,mode)+'の勝ち';
-    if(mode==='host'&&s.k===0&&s.turn===1)return '相手の参加を待っています…';
+    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
     return s.turn===me?'あなたの番（'+COLN[me]+'：'+(me===0?'左右':'上下')+'をつなぐ）':Kit.who(s.turn,me,mode)+'が考え中…';
   },
   result(s,me,mode){

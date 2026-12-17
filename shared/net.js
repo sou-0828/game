@@ -118,8 +118,11 @@ window.GameApp=function(cfg){
   function fresh(){state=cfg.newState();counted=false;prevOver=false;}
   function startCpu(){mode='cpu';me=0;fresh();gamePanel();render();scheduleCpu();
     if(cfg.solo&&cfg.onStart)cfg.onStart(state,render);}
+  function waiting(){return mode==='host'&&!(conn&&conn.open);}
+  function syncWait(){document.body.classList.toggle('net-wait',waiting());}
   function onCell(m){
     if(!state||state.over||state.lock||mode==='menu')return;
+    if(waiting()){SFX.bad();setStatus(conn?'相手が退出したよ':'相手の参加を待ってる… コードは '+code);return;}
     if(state.turn!==me){SFX.bad();return;}
     if(mode==='guest'){if(conn&&conn.open)conn.send({t:'move',m});SFX.place();return;}
     if(cfg.apply(state,me,m)){SFX.place();afterMove();}
@@ -141,6 +144,7 @@ window.GameApp=function(cfg){
       catch(e){setStatus('コードは '+code);}
     }
     else if(a==='rematch'){
+      if(waiting())return;
       if(mode==='guest'){if(conn&&conn.open)conn.send({t:'rematch'});setStatus('相手に再戦をお願いしたよ');return;}
       fresh();render();broadcast();scheduleCpu();
     }
@@ -151,27 +155,27 @@ window.GameApp=function(cfg){
     clearTimeout(cpuTimer);clearTimeout(tickTimer);
     try{conn&&conn.close()}catch(e){}
     try{peer&&peer.destroy()}catch(e){}
-    peer=null;conn=null;mode='menu';state=null;boardEl.innerHTML='';lastExtra='';
+    peer=null;conn=null;mode='menu';state=null;boardEl.innerHTML='';lastExtra='';syncWait();
     setStatus('モードを選んでね');menuPanel();renderScore();
   }
   async function startHost(retry){
     await loadTurn();
     code=newCode();mode='host';me=0;fresh();
     lastExtra='<span class="note">コード</span><span class="code">'+code+'</span><button data-act="copy">コピー</button>';
-    gamePanel(lastExtra);render();
+    gamePanel(lastExtra);syncWait();render();
     setStatus('相手の参加を待ってる… コードは '+code+'（友達はメニューからこのゲームを開いてコード入力）');
     peer=new Peer(cfg.id+'-sou0828-'+code,ICE());
     peer.on('connection',c=>{
       if(conn&&conn.open){c.on('open',()=>c.send({t:'full'}));return;}
       conn=c;
-      c.on('open',()=>{SFX.join();broadcast();render();});
+      c.on('open',()=>{SFX.join();fresh();syncWait();broadcast();render();});
       c.on('data',m=>{
         if(!m)return;
         if(m.t==='move'&&state.turn===1&&!state.over&&!state.lock){
           if(cfg.apply(state,1,m.m)){SFX.place();afterMove();}
         }else if(m.t==='rematch'){fresh();render();broadcast();}
       });
-      c.on('close',()=>{conn=null;setStatus('相手が退出したよ');});
+      c.on('close',()=>{if(conn===c)conn=null;syncWait();setStatus('相手が退出したよ');});
     });
     peer.on('error',e=>{
       if(e.type==='unavailable-id'&&!retry){try{peer.destroy()}catch(_){}startHost(true);}

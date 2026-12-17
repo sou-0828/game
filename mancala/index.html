@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0e1222">
 <title>マンカラ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,7 +109,7 @@ GameApp({
   status(s,me,mode){
     const sc=' '+s.pits[me*7+6]+' 対 '+s.pits[(1-me)*7+6];
     if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+sc;
-    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
     return s.turn===me?'あなたの番：手前の穴を選ぼう':Kit.who(s.turn,me,mode)+'の番';
   },
   result(s,me,mode){

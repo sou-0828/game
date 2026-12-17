@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0e1222">
 <title>ヒット＆ブロー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,7 +131,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
-    if(s.phase==='setup')return s.turn===me?'ひみつの数字を決めよう':(mode==='host'&&!s.k?'相手の参加を待っています…':Kit.who(s.turn,me,mode)+'が数字を決めています…');
+    if(s.phase==='setup')return s.turn===me?'ひみつの数字を決めよう':(mode==='host'&&document.body.classList.contains('net-wait')?'相手の参加を待っています…':Kit.who(s.turn,me,mode)+'が数字を決めています…');
     if(s.last)return s.turn===me?'最後のチャンス！当てれば引き分け':Kit.who(s.turn,me,mode)+'の最後のチャンス…';
     return s.turn===me?'あなたの番：数字を予想しよう':Kit.who(s.turn,me,mode)+'が考え中…';
   },
