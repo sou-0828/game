@@ -43,10 +43,10 @@ GameApp({
     s.flips++;
     const a=s.decks[0].shift(),b=s.decks[1].shift();
     s.last=[a,b];s.table.push(a,b);
-    if(a.r===b.r){s.msg='同点！戦争だ！';return true;}
+    if(a.r===b.r){s.msg='同点！戦争だ！';s.turn=1-p;return true;}
     const w=a.r>b.r?0:1;
     s.decks[w].push(...s.table);s.table=[];
-    s.msg=w===0?'左の勝ち':'右の勝ち';
+    s.msg=w===0?'左の勝ち':'右の勝ち';s.turn=1-p;
     if(!s.decks[0].length||!s.decks[1].length||s.flips>=200){
       s.over=true;
       s.win=s.decks[0].length===s.decks[1].length?-1:(s.decks[0].length>s.decks[1].length?0:1);
