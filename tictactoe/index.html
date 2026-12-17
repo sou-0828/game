@@ -3,40 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>○×ゲーム</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(380px,100%)}
-.cell{border-radius:16px;background:#ffffff0d}
-.cell:not(:disabled):hover{background:#ffffff1c}
-.cell svg{width:62%;height:62%}
-.cell .mk{fill:none;stroke-width:9;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:220;animation:draw .35s ease forwards}
-.cell .o{stroke:#6ee7ff}.cell .x{stroke:#ffd23f}
-.cell.win .mk{stroke:#222}
+:root{--accent:#ffd23f;--accent2:#ff9f43;--o:#5ee6ff;--x:#ff6b9a;--w:440px}
+.tt{position:relative;width:min(400px,100%);aspect-ratio:1;margin:0 auto;padding:10px;border-radius:30px;
+  background:linear-gradient(160deg,#1c2350,#121735);box-shadow:var(--shadow),inset 0 1px 0 #ffffff14}
+.tt .lines{position:absolute;inset:10px;pointer-events:none}
+.tt .lines line{stroke:#ffffff26;stroke-width:1.6;stroke-linecap:round}
+.cells{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:100%}
+.c{border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:18px;position:relative;transition:background .2s}
+.c:disabled{cursor:default}
+@media(hover:hover){.c:not(:disabled):hover{background:#ffffff0a}.c:not(:disabled):hover .ghost{opacity:.22}}
+.c svg{width:64%;height:64%;overflow:visible}
+.mk{fill:none;stroke-width:11;stroke-linecap:round}
+.mk.o{stroke:var(--o);filter:drop-shadow(0 0 8px #5ee6ff88)}
+.mk.x{stroke:var(--x);filter:drop-shadow(0 0 8px #ff6b9a88)}
+.mk.new{stroke-dasharray:240;stroke-dashoffset:240;animation:draw .38s var(--ease) forwards}
+.mk.x.new.b{animation-delay:.16s}
+.ghost{opacity:0;transition:opacity .15s}
 @keyframes draw{to{stroke-dashoffset:0}}
+.c.win{animation:winpulse 1s ease-in-out infinite alternate}
+@keyframes winpulse{to{background:#ffffff14}}
+.c.dim svg{opacity:.28;transition:opacity .5s}
+.wl{position:absolute;inset:10px;pointer-events:none}
+.wl line{stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;animation:draw .5s .25s var(--ease) forwards;filter:drop-shadow(0 0 6px #fff)}
+.hero .art svg{overflow:visible}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>○×ゲーム</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>○×ゲーム</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><rect x="10" y="10" width="180" height="180" rx="34" fill="#1a2049"/><g stroke="#ffffff30" stroke-width="3" stroke-linecap="round"><line x1="70" y1="28" x2="70" y2="172"/><line x1="130" y1="28" x2="130" y2="172"/><line x1="28" y1="70" x2="172" y2="70"/><line x1="28" y1="130" x2="172" y2="130"/></g><circle cx="40" cy="40" r="17" fill="none" stroke="#5ee6ff" stroke-width="9"/><circle cx="100" cy="100" r="17" fill="none" stroke="#5ee6ff" stroke-width="9"/><path d="M143 27l28 28M171 27l-28 28M83 143l28 28M111 143l-28 28" stroke="#ff6b9a" stroke-width="9" stroke-linecap="round"/><circle cx="160" cy="160" r="17" fill="none" stroke="#5ee6ff" stroke-width="9"/><line x1="26" y1="26" x2="174" y2="174" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></svg></div>
+ <h2>○×ゲーム</h2><p class="tag">たて・よこ・ななめ、先に3つ並べた方の勝ち。<br>シンプルだけど奥が深い定番ゲーム。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">先手は○、後手は×。縦・横・斜めに3つ並べたら勝ち。</p>
 </main>
+<template id="rules">
+<p>2人で交互に3×3のマスに印を書いていきます。</p>
+<h4>勝ち負け</h4>
+<ul><li>自分の印（○か×）を<b>たて・よこ・ななめのどれかに3つ</b>並べたら勝ち。</li><li>マスが全部うまって誰も並ばなければ引き分け。</li></ul>
+<h4>このゲームでは</h4>
+<ul><li>あなたは<b>○</b>、相手は<b>×</b>。先手は1回ごとに交代します。</li><li>CPUの「つよい」は絶対に負けません。引き分けにできたら上出来！</li></ul>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-const MARK=['○','×'];
+const MK=['○','×'];
 function winner(b){for(const l of LINES){const[a,c,d]=l;if(b[a]!=null&&b[a]===b[c]&&b[a]===b[d])return{w:b[a],line:l};}return null;}
+function minimax(b,turn,depth){
+  const r=winner(b);if(r)return r.w===1?10-depth:depth-10;
+  if(b.every(v=>v!=null))return 0;
+  let best=turn===1?-99:99;
+  for(let i=0;i<9;i++)if(b[i]==null){b[i]=turn;const v=minimax(b,1-turn,depth+1);b[i]=null;
+    best=turn===1?Math.max(best,v):Math.min(best,v);}
+  return best;
+}
+const svgMark=(v,cls)=>v===0
+  ?'<svg viewBox="0 0 100 100"><circle class="mk o '+cls+'" cx="50" cy="50" r="36" transform="rotate(-90 50 50)"/></svg>'
+  :'<svg viewBox="0 0 100 100"><path class="mk x '+cls+'" d="M22 22L78 78"/><path class="mk x '+cls+' b" d="M78 22L22 78"/></svg>';
+let drawn=[];
 GameApp({
   id:'ttt',
-  newState:()=>({b:Array(9).fill(null),turn:0,over:false,win:null,line:null}),
+  newState:()=>({b:Array(9).fill(null),turn:(Kit.round+1)%2,over:false,win:null,line:null,last:null}),
   apply(s,p,m){
-    if(s.b[m]!=null)return false;
-    s.b[m]=p;
+    if(typeof m!=='number'||m<0||m>8||s.b[m]!=null)return false;
+    s.b[m]=p;s.last=m;
     const r=winner(s.b);
     if(r){s.over=true;s.win=r.w;s.line=r.line;}
     else if(s.b.every(v=>v!=null)){s.over=true;s.win=-1;}
@@ -45,33 +86,48 @@ GameApp({
   },
   cpuMove(s,level){
     const empty=s.b.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
-    if(level===0&&Math.random()<0.75)return empty[Math.random()*empty.length|0];
-    const find=p=>{for(const i of empty){const b=[...s.b];b[i]=p;if(winner(b))return i;}return null;};
-    if(level===1)return find(1)??find(0)??(s.b[4]==null&&Math.random()<0.7?4:empty[Math.random()*empty.length|0]);
-    const mm=(b,turn,depth)=>{
-      const r=winner(b);
-      if(r)return r.w===1?10-depth:depth-10;
-      if(b.every(v=>v!=null))return 0;
-      let best=turn===1?-99:99;
-      for(let i=0;i<9;i++)if(b[i]==null){b[i]=turn;const v=mm(b,1-turn,depth+1);b[i]=null;
-        best=turn===1?Math.max(best,v):Math.min(best,v);}
-      return best;
-    };
-    return empty.map(i=>{const b=[...s.b];b[i]=1;return{i,v:mm(b,0,0)};})
-      .sort((a,b)=>b.v-a.v)[0].i;
+    const rnd=a=>a[Math.random()*a.length|0];
+    const find=p=>empty.find(i=>{const b=[...s.b];b[i]=p;return winner(b);});
+    if(level===0){if(Math.random()<0.5){const w=find(1);if(w!=null)return w;}return rnd(empty);}
+    if(level===1){
+      const w=find(1);if(w!=null)return w;
+      if(Math.random()<0.85){const bl=find(0);if(bl!=null)return bl;}
+      if(Math.random()<0.6){
+        const sc=empty.map(i=>{const b=[...s.b];b[i]=1;return{i,v:minimax(b,0,0)};});
+        const m=Math.max(...sc.map(x=>x.v));return rnd(sc.filter(x=>x.v===m)).i;
+      }
+      return rnd(empty);
+    }
+    const sc=empty.map(i=>{const b=[...s.b];b[i]=1;return{i,v:minimax(b,0,0)};});
+    const m=Math.max(...sc.map(x=>x.v));return rnd(sc.filter(x=>x.v===m)).i;
   },
   status(s,me,mode){
-    if(s.over)return s.win===-1?'引き分け':(mode==='cpu'?(s.win===me?'あなたの勝ち！':'CPUの勝ち'):(s.win===me?'あなたの勝ち！':'相手の勝ち'));
-    if(mode==='host'&&s.turn===1&&s.b.every(v=>v==null))return '相手の参加を待ってる…';
-    return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+MARK[me]+'）';
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&!s.b.some(v=>v!=null)&&s.turn===1)return '相手の参加を待っています…';
+    return s.turn===me?'あなたの番です（'+MK[me]+'）':Kit.who(s.turn,me,mode)+'が考え中…';
   },
-  render(el,s,me,mode,onCell){
-    const svg=v=>v===0
-      ?'<svg viewBox="0 0 100 100"><circle class="mk o" cx="50" cy="50" r="34"/></svg>'
-      :'<svg viewBox="0 0 100 100"><path class="mk x" d="M26 26 L74 74 M74 26 L26 74"/></svg>';
-    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+
-      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+' aria-label="'+(v==null?'空き':MARK[v])+'">'+(v==null?'':svg(v))+'</button>').join('')+'</div>';
-    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  result(s,me,mode){
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:'いい勝負！'};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:MK[me]+'が3つ並びました'}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:'次は先回りして止めよう'};
+  },
+  render(el,s,me,mode,onCell,prev){
+    if(!el.querySelector('.tt')||s.b.every(v=>v==null))drawn=[];
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===s.turn&&!s.over?(p===me?'あなたの番':'考え中…'):'　',av:'<b style="color:'+(p===0?'var(--o)':'var(--x)')+'">'+MK[p]+'</b>',on:!s.over&&s.turn===p,color:p===0?'var(--o)':'var(--x)'}));
+    const can=!s.over&&s.turn===me;
+    let h=Kit.players(pl)+'<div class="tt"><svg class="lines" viewBox="0 0 300 300"><line x1="100" y1="12" x2="100" y2="288"/><line x1="200" y1="12" x2="200" y2="288"/><line x1="12" y1="100" x2="288" y2="100"/><line x1="12" y1="200" x2="288" y2="200"/></svg><div class="cells">';
+    s.b.forEach((v,i)=>{
+      const isNew=v!=null&&!drawn[i];
+      const cls=(s.line&&s.line.includes(i)?' win':'')+(s.over&&s.line&&!s.line.includes(i)&&v!=null?' dim':'');
+      h+='<button class="c'+cls+'" data-i="'+i+'" '+(v!=null||!can?'disabled':'')+' aria-label="'+(i+1)+'番目 '+(v==null?'空き':MK[v])+'">'+
+        (v==null?(can?'<span class="ghost" style="width:100%;height:100%;display:grid;place-items:center">'+svgMark(me,'')+'</span>':''):svgMark(v,isNew?'new':''))+'</button>';
+    });
+    h+='</div>';
+    if(s.line){const c=i=>[(i%3)*100+50,(i/3|0)*100+50];const a=c(s.line[0]),b=c(s.line[2]);
+      const ex=(b[0]-a[0])*0.18,ey=(b[1]-a[1])*0.18;
+      h+='<svg class="wl" viewBox="0 0 300 300"><line x1="'+(a[0]-ex)+'" y1="'+(a[1]-ey)+'" x2="'+(b[0]+ex)+'" y2="'+(b[1]+ey)+'"/></svg>';}
+    el.innerHTML=h+'</div>';
+    s.b.forEach((v,i)=>{if(v!=null&&!drawn[i]){drawn[i]=1;if(v!==me)Kit.sfx.pop();}});
+    el.querySelectorAll('.c').forEach(c=>c.onclick=()=>{Kit.buzz(8);onCell(+c.dataset.i);});
   }
 });
 </script>
