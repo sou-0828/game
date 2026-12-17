@@ -142,6 +142,10 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .fxc{position:absolute;inset:0;width:100%;height:100%;z-index:2}
 html,body,button,a,input,label,[data-a]{touch-action:manipulation}
+.fxp{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:15;max-width:720px;margin:0 auto;background:#0b1433f2;border:1px solid #ffffff30;border-radius:14px;padding:8px 10px;box-shadow:0 8px 30px #000a}
+.fxph{display:flex;align-items:center;gap:8px}.fxph b{flex:1;font-size:15px}
+.fxpb{max-height:38vh;overflow:auto}.fxp.min .fxpb{display:none}
+.fxpb p{margin:8px 0 4px;font-size:12px;color:var(--mute)}.fxpb div{display:flex;flex-wrap:wrap;gap:6px}
 .rfx{position:absolute;inset:0;z-index:3;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 .rfx .blk{position:absolute;inset:0;background:#000;opacity:0}
 .rfx .lb{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .35s cubic-bezier(.2,.9,.2,1)}
@@ -443,7 +447,8 @@ function cpuActor(){if(!G)return -1;const s=G.seats;
 let cpuW=-1;
 const DUR={'8切り':1000,'11バック':900,'スキップ':800,'しばり':1750,'7渡し':850,'10捨て':850,'革命':4100,'革命返し':3700,'スペ3返し':3900,'砂嵐':4100,'都落ち':3900,'12ボンバー':1800,'階段革命':5200,'天変地異':5300,'下克上！':6300};
 const evWait=()=>{let w=0;for(const e of (G?.ev||[]).slice(-4)){if(e.id<=lastWait)continue;const n=e.k==='fx'?e.t:e.k==='bomb'?'12ボンバー':e.k==='disc'?'10捨て':e.k==='give'&&!e.q?'7渡し':'';w=Math.max(w,(DUR[n]||0)-500)}lastWait=G?.evN||0;return w};let lastWait=0;
-function kick(){const w=cpuActor();if(cpuT&&w===cpuW)return;clearTimeout(cpuT);cpuT=0;cpuW=w;if(w>=0)cpuT=setTimeout(()=>{cpuT=0;cpuW=-1;if(cpuActor()===w)cpuMove(w);changed()},950+Math.random()*600+evWait())}
+const FXP=new URLSearchParams(location.search).has('fx');
+function kick(){if(FXP)return;const w=cpuActor();if(cpuT&&w===cpuW)return;clearTimeout(cpuT);cpuT=0;cpuW=w;if(w>=0)cpuT=setTimeout(()=>{cpuT=0;cpuW=-1;if(cpuActor()===w)cpuMove(w);changed()},950+Math.random()*600+evWait())}
 
 /* ---------- network ---------- */
 let NET='',room=null,roomSt='wait',troom=null,mode='menu',code='',lobbyPeers=[],peersT=[],myPeer=null,hostPeer=null,V=null,lastG=null,myHand=[],seq=0,pendSeq=0,hostGone=false,joinT=0;
@@ -1245,7 +1250,26 @@ render();
  else roomSt='none';
  if(room)room.onPeers(ch=>{lobbyPeers=[...ch.peers];if(mode==='menu')render()},()=>{roomSt='none';render()});
  render();
+ if(FXP)fxPreview();
 })();
+/* 演出確認モード（URLに ?fx）：CPUは動かさず、ボタンで各ルールの演出を再生する */
+function fxPreview(){
+ if(!myName)myName='あなた';document.querySelector('[data-a=solo]')?.click();document.querySelector('[data-a=start]')?.click();
+ const C=(r,s=0)=>s*13+r,LIST=[['よく出る',[['8切り',[C(5)]],['11バック',[C(8,1)]],['スキップ',[C(2),C(2,2)]],['7渡し',[C(4,1)]],['10捨て',[C(7,3)]],['12ボンバー',[C(9),C(9,1)]],['しばり',[C(6,1),C(7,1)]]]],
+  ['まれ',[['革命',[C(6),C(6,1),C(6,2),C(6,3)]],['革命返し',[C(10),C(10,1),C(10,2),C(10,3)]],['砂嵐',[C(0,1),C(0,2),C(0,3)]],['スペ3返し',[C(0)]],['都落ち',null]]],
+  ['めったに出ない',[['階段革命',[C(3,2),C(4,2),C(5,2),C(6,2)]],['天変地異',null],['下克上！',null]]]];
+ const el=document.createElement('div');el.className='fxp';
+ el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
+ document.body.append(el);
+ const opts=n=>{const v=curView(),k=v?.s?v.s.length:4,w=i=>v?.s?.[i]?{html:avHTML(seatAv(v,i),i),name:v.s[i].n,seat:i}:null,me=Math.max(0,seatOf(v)),o1=(me+1)%k,o2=(me+2)%k;
+  const cards=LIST.flatMap(g=>g[1]).find(x=>x[0]===n)?.[1]||[];
+  const sub={'スキップ':w(o1)?.name,'7渡し':`${w(me)?.name} → ${w(o1)?.name}　1枚`,'10捨て':`${w(me)?.name}　1枚すてた`,'12ボンバー':'5・9 を全員すてる','都落ち':w(o2)?.name,'天変地異':`${w(o1)?.name}⇄${w(o2)?.name}`}[n];
+  return{sub,cards,from:me,to:o1,who:n==='天変地異'?[w(o1),w(o2)]:n==='都落ち'?[w(o2)]:[w(me)]}};
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x;
+  if(x==='min'){el.classList.toggle('min');b.textContent=el.classList.contains('min')?'▲':'▼';return}
+  if(x==='all'){LIST.flatMap(g=>g[1]).forEach(([n])=>RFX.play(n,opts(n)));return}
+  RFX.play(x,opts(x))});
+}
 }
 </script>
 </body>
