@@ -98,7 +98,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return Kit.who(s.win,me,mode)+'の勝ち';
-    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
     const who=s.turn===me?'あなた':Kit.who(s.turn,me,mode);
     if(s.dead)return s.held&&val(s.held)===null?'ハズレ！'+who+'の番は終わり':'置けない…'+who+'の番は終わり';
     if(s.turn!==me)return Kit.who(s.turn,me,mode)+'の番';

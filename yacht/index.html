@@ -156,7 +156,7 @@ GameApp({
   status(s,me,mode){
     const t=s.sc.map(total);
     if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+'　'+t[me]+' 対 '+t[1-me];
-    if(mode==='host'&&s.n===0&&s.turn===1&&s.rolls===0)return '相手の参加を待っています…';
+    if(mode==='host'&&document.body.classList.contains('net-wait')&&s.rolls===0)return '相手の参加を待っています…';
     const rd='ラウンド '+(Math.min(12,(s.sc[s.turn].filter(v=>v!=null).length+1)))+'/12　';
     if(s.turn!==me)return rd+Kit.who(s.turn,me,mode)+'の番';
     return rd+(s.rolls===0?'サイコロを振ろう':s.rolls<3?'キープを選んで振り直すか、役に記入':'役を選んで記入しよう');

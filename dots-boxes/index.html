@@ -142,7 +142,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
-    if(mode==='host'&&s.k===0&&s.turn===1)return '相手の参加を待っています…';
+    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
     if(s.turn===me)return s.made&&s.k?'マスを取った！もう1本':'あなたの番：線を1本引こう';
     return Kit.who(s.turn,me,mode)+'の番';
   },

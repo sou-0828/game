@@ -103,7 +103,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
-    if(mode==='host'&&!s.b.some(v=>v!=null)&&s.turn===1)return '相手の参加を待っています…';
+    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
     return s.turn===me?'あなたの番です（'+MK[me]+'）':Kit.who(s.turn,me,mode)+'が考え中…';
   },
   result(s,me,mode){
