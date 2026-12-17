@@ -151,7 +151,7 @@ const C3={st:'idle',args:null,
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
-    const cam=new T.PerspectiveCamera(30,1,0.1,100);
+    const cam=new T.PerspectiveCamera(26,1,0.1,100);
     // 光
     const sun=new T.DirectionalLight(0xfff4e6,2.0);sun.position.set(-2.5,14,7);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right:6,top:7,bottom:-4,near:1,far:40});sun.shadow.radius=5;sun.shadow.bias=-0.0006;
@@ -193,8 +193,8 @@ const C3={st:'idle',args:null,
     // カメラを盤に合わせる
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const dW=(8.1/2)/Math.tan(hf/2),dH=(8.8/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
-      const ang=0.42;cam.position.set(0,3.2+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,3.5,0);cam.updateProjectionMatrix();dirty=true;}
+      const dW=(7.9/2)/Math.tan(hf/2),dH=(8.3/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.01;
+      const ang=0.17;cam.position.set(0,3.45+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,3.45,0);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     // 入力：盤の面(z=0)上の位置から列を決める
     const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,0,1),0),hit=new T.Vector3(),ndc=new T.Vector2();

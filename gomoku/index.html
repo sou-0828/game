@@ -125,7 +125,7 @@ const C3={st:'idle',args:null,
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.03;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
-    const cam=new T.PerspectiveCamera(32,1,0.1,120);
+    const cam=new T.PerspectiveCamera(27,1,0.1,120);
     const sun=new T.DirectionalLight(0xfff1dd,2.3);sun.position.set(-7,20,9);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:60});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.radius=4;sun.shadow.bias=-0.0005;
@@ -222,13 +222,13 @@ const C3={st:'idle',args:null,
     for(let k=0;k<9;k++){const m=new T.Mesh(ringGeo,winRingM);m.position.y=TOP+0.035;m.visible=false;sc.add(m);winRings.push(m);}
     const stones=new Map(),anims=[];let dirty=true,hoverI=-1,canPlay=false,lastN=-1,winLine=null,wrapEl=null;
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
-    const CEN=new T.Vector3(0,0.1,0),ANG=0.93;
+    const CEN=new T.Vector3(0,0.1,0),ANG=1.10;
     const CORN=[];for(const sx of[-1,1])for(const sz of[-1,1]){CORN.push(new T.Vector3(sx*8.18,-0.5,sz*8.18),new T.Vector3(sx*8.18,0.85,sz*8.18));}
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
       const dir=new T.Vector3(0,Math.sin(ANG),Math.cos(ANG));let d=42;
       for(let k=0;k<4;k++){cam.position.copy(CEN).addScaledVector(dir,d);cam.lookAt(CEN);cam.updateMatrixWorld();
         let m=0;for(const p of CORN){const v=p.clone().project(cam);m=Math.max(m,Math.abs(v.x),Math.abs(v.y));}
-        d*=m/0.955;}
+        d*=m/0.972;}
       cam.position.copy(CEN).addScaledVector(dir,d);cam.lookAt(CEN);dirty=true;}
     new ResizeObserver(fit).observe(host);
     const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-TOP),hit=new T.Vector3(),ndc=new T.Vector2();

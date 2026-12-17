@@ -31,7 +31,7 @@
 @keyframes gin{from{transform:translateY(-14px) scale(1.4);opacity:0}}
 .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:6px 6px 0;font-weight:700}
 .c3wrap{position:relative;width:min(660px,100%);margin:0 auto}
-.c3{position:relative;width:100%;height:min(calc(min(660px,100vw - 28px)*.54),60vh);touch-action:manipulation}
+.c3{position:relative;width:100%;height:min(calc(min(660px,100vw - 28px)*.47),60vh);touch-action:manipulation}
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .c3chip{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:800;min-width:20px;padding:1px 5px;border-radius:8px;background:#000a;color:#fff;z-index:2;pointer-events:none;text-align:center}
 .c3chip.mine{background:#ffcf6ecc;color:#2e1500}
@@ -113,7 +113,7 @@ const C3={st:'idle',args:null,lastHot:null,canPlay:false,
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
-    const cam=new T.PerspectiveCamera(32,1,0.1,100);
+    const cam=new T.PerspectiveCamera(26,1,0.1,100);
     const sun=new T.DirectionalLight(0xfff2df,2.2);sun.position.set(-4.5,9,5.5);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6.5,right:6.5,top:5,bottom:-5,near:1,far:30});sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;
     sc.add(sun,new T.HemisphereLight(0xffffff,0x8a6a4a,0.35));
@@ -229,8 +229,8 @@ const C3={st:'idle',args:null,lastHot:null,canPlay:false,
     const chips=[];for(let i=0;i<14;i++){const d=document.createElement('div');d.className='c3chip';host.appendChild(d);chips.push(d);}
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||200;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((10.3/2)/Math.tan(hf/2),(5.1/2)/Math.tan(vf/2))*1.02,ang=0.72;
-      cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0.05,0.12);cam.updateProjectionMatrix();dirty=true;}
+      const d=Math.max((10.0/2)/Math.tan(hf/2),(4.4/2)/Math.tan(vf/2))*1.02,ang=1.12; // 仰角64°（本家寄り）
+      cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0.05,0.05);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     /* スロット割当（meで上下左右が入れ替わる） */
     function layoutSlots(me){const L=layout();posOf=new Array(14);slotPit=new Array(14);

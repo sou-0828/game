@@ -100,7 +100,7 @@ const C3={st:'idle',args:null,
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;sc.environmentIntensity=0.5;
-    const cam=new T.PerspectiveCamera(32,1,0.1,100);
+    const cam=new T.PerspectiveCamera(28,1,0.1,100);
     const sun=new T.DirectionalLight(0xfff1dc,2.7);sun.position.set(-6,9,5);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6,right:6,top:7,bottom:-7,near:1,far:40});sun.shadow.radius=4;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
     const fill=new T.DirectionalLight(0xdfeaff,0.35);fill.position.set(6,5,-4);
@@ -237,8 +237,8 @@ const C3={st:'idle',args:null,
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const dW=(7.55/2)/Math.tan(hf/2),dH=(8.85/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
-      const ang=0.84;cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d+0.4);cam.lookAt(0,0,0.1);cam.updateProjectionMatrix();dirty=true;}
+      const dW=(7.45/2)/Math.tan(hf/2),dH=(8.7/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
+      const ang=1.05;cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d+0.15);cam.lookAt(0,0,0.1);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     // 入力：レイキャスト
     const ray=new T.Raycaster(),ndc=new T.Vector2();

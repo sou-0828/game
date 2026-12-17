@@ -104,7 +104,7 @@ const C3={st:'idle',args:null,
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.02;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
     if('environmentIntensity' in sc)sc.environmentIntensity=0.38;
-    const cam=new T.PerspectiveCamera(32,1,0.1,100);
+    const cam=new T.PerspectiveCamera(27,1,0.1,100);
     const sun=new T.DirectionalLight(0xfff2df,2.6);sun.position.set(-3.5,12,6);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6.5,right:6.5,top:6.5,bottom:-6.5,near:1,far:40});
     sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;
@@ -288,7 +288,7 @@ const C3={st:'idle',args:null,
         R.render(sc,cam);dirty=false;}}
     requestAnimationFrame(loop);
     /* ---------- カメラ・入力 ---------- */
-    let fitW=7,fitD=7,elev=0.96,lookZ=0;
+    let fitW=7,fitD=7,elev=1.15,lookZ=0.1;
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
       const dW=(fitW/2)/Math.tan(hf/2),dH=((fitD*Math.sin(elev))/2+0.32)/Math.tan(vf/2);
@@ -356,7 +356,7 @@ const C3={st:'idle',args:null,
             if(py>0)x.rotate(Math.PI);x.fillText(su,0,2);x.restore();}}});
       return faceCache[key];}
     const backBlue=backTex('#3b4bd8','#1b2380','🐷');
-    tableRound(4.05);fitW=8.7;fitD=8.7;elev=0.96;lookZ=0.2;
+    tableRound(4.05);fitW=8.35;fitD=8.35;elev=1.15;lookZ=0.1;
     /* 真ん中のピンクの円とブタ */
     const pink=new T.Mesh(new T.CircleGeometry(1.22,48),
       new T.MeshStandardMaterial({color:0xf6c3d4,roughness:0.85,envMapIntensity:0.2}));

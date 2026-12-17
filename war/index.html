@@ -103,7 +103,7 @@ const C3={st:'idle',args:null,
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.02;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
     if('environmentIntensity' in sc)sc.environmentIntensity=0.38;
-    const cam=new T.PerspectiveCamera(32,1,0.1,100);
+    const cam=new T.PerspectiveCamera(27,1,0.1,100);
     const sun=new T.DirectionalLight(0xfff2df,2.6);sun.position.set(-3.5,12,6);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6.5,right:6.5,top:6.5,bottom:-6.5,near:1,far:40});
     sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;
@@ -287,7 +287,7 @@ const C3={st:'idle',args:null,
         R.render(sc,cam);dirty=false;}}
     requestAnimationFrame(loop);
     /* ---------- カメラ・入力 ---------- */
-    let fitW=7,fitD=7,elev=0.96,lookZ=0;
+    let fitW=7,fitD=7,elev=1.12,lookZ=0.15;
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
       const dW=(fitW/2)/Math.tan(hf/2),dH=((fitD*Math.sin(elev))/2+0.32)/Math.tan(vf/2);
@@ -356,7 +356,7 @@ const C3={st:'idle',args:null,
       return faceCache[key];}
     const backBlue=backTex('#3b4bd8','#1b2380','♠');
     const backRed=backTex('#d8283f','#7a1022','♥');
-    tableRect(5.7,6.4);fitW=6.05;fitD=6.95;elev=0.92;lookZ=0.32;
+    tableRect(5.7,6.4);fitW=5.9;fitD=6.55;elev=1.12;lookZ=0.15;
     /* 山札（厚みは枚数で変わる） */
     const stackSideTex=mkTex(256,256,x=>{x.fillStyle='#e9e2cf';x.fillRect(0,0,256,256);
       for(let y=0;y<256;y+=7){x.fillStyle='rgba(120,105,75,0.55)';x.fillRect(0,y,256,2);

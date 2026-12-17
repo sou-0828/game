@@ -305,8 +305,8 @@ const C3={st:'idle',args:null,sync3D:null,
     const bounce=new WeakMap(),wasMoving=new WeakSet();
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||500;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const dW=(8.15/2)/Math.tan(hf/2),dH=(14.5/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.015;
-      const ang=0.17;cam.position.set(0,6+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,6,0);cam.updateProjectionMatrix();dirty=true;}
+      const dW=(7.95/2)/Math.tan(hf/2),dH=(14.25/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.015;
+      const ang=0.09;cam.position.set(0,6+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,6,0);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     this.attach=el=>{
       const well=el.querySelector('.well');if(!well)return;

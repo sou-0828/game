@@ -121,7 +121,7 @@ const C3={st:'idle',args:null,
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
-    const cam=new T.PerspectiveCamera(32,1,0.1,100);
+    const cam=new T.PerspectiveCamera(26,1,0.1,100);
     const sun=new T.DirectionalLight(0xfff4e6,2.1);sun.position.set(-5,9,6);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:1,far:32});sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;
     sc.add(sun,new T.HemisphereLight(0xffffff,0xc8d2e8,0.35));
@@ -156,8 +156,8 @@ const C3={st:'idle',args:null,
     lmRing.rotation.x=Math.PI/2;lmRing.visible=false;
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||200;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((needW/2)/Math.tan(hf/2),(needH/2)/Math.tan(vf/2))*1.02,ang=0.72;
-      cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0.18);cam.updateProjectionMatrix();dirty=true;}
+      const d=Math.max((needW/2)/Math.tan(hf/2),(needH/2)/Math.tan(vf/2))*1.02,ang=1.13; // 仰角65°
+      cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0.08);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     function rebuild(n){
       if(grp){sc.remove(grp);grp.traverse(o=>{
@@ -170,7 +170,7 @@ const C3={st:'idle',args:null,
             C=[cx(n-1,n-1)+W3/2+0.42,cy(n-1)+1.02],D=[cx(0,n-1)-W3/2-0.42,cy(n-1)+1.02];
       const boardW=B[0]-A[0]+(C[0]-B[0]),boardD=C[1]-A[1];
       gscale=9.8/boardW;grp.scale.setScalar(gscale);
-      needW=10.5;needH=boardD*gscale*Math.sin(0.72)+1.7;
+      needW=10.6;needH=boardD*gscale*Math.sin(1.13)+0.9;
       /* 土台（ひし形プレート＋溝色の内側） */
       const plate=(pts,depth,mat,y)=>{const s=new T.Shape();
         pts.forEach(([px,py],k)=>{const X=px-ccx,Y=-(py-ccy);k===0?s.moveTo(X,Y):s.lineTo(X,Y);});

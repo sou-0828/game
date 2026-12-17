@@ -33,7 +33,7 @@
 .tok.trap{animation:trap .6s ease-in-out infinite alternate}
 @keyframes trap{to{transform:rotate(-10deg) scale(.9)}}
 .c3wrap{position:relative;width:min(600px,100%);margin:0 auto}
-.c3{position:relative;width:100%;height:min(330px,calc((100vw - 28px)*0.74),52vh);touch-action:manipulation}
+.c3{position:relative;width:100%;height:min(330px,calc((100vw - 28px)*0.62),52vh);touch-action:manipulation}
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
 </style>
 </head>
@@ -122,7 +122,7 @@ const C3={st:'idle',args:null,
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.02;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
-    const cam=new T.PerspectiveCamera(30,1,0.1,100);
+    const cam=new T.PerspectiveCamera(25,1,0.1,100);
     const sun=new T.DirectionalLight(0xfff1dd,2.5);sun.position.set(-6,11,7);sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:1,far:40});sun.shadow.radius=4;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
     const rimL=new T.DirectionalLight(0xc4ffb0,0.75);rimL.position.set(6,5,-7);
@@ -272,8 +272,8 @@ const C3={st:'idle',args:null,
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((11.0/2)/Math.tan(hf/2),(6.5/2)/Math.tan(vf/2))*1.02,ang=0.87;
-      cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();dirty=true;}
+      const d=Math.max((11.9/2)/Math.tan(hf/2),(6.8/2)/Math.tan(vf/2))*1.02,ang=1.05; // 仰角60°
+      cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0.15);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     const ray=new T.Raycaster(),ndc=new T.Vector2();
     const pickAt=e=>{const b=R.domElement.getBoundingClientRect();
