@@ -3,101 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>ウサギと猟犬</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(420px,100%)}
-.cell{font-size:34px;border-radius:50%;background:#ffffff0d}
-.cell.sel{box-shadow:inset 0 0 0 3px #ffd23f}
-.cell.hint{background:#3ddc8433}
-.cell.goal{background:#ffd23f33}
+:root{--accent:#9be15d;--accent2:#3fb950;--accent-ink:#0d2600;--w:600px}
+.field{position:relative;width:100%;aspect-ratio:5/3.3;margin:0 auto;border-radius:26px;overflow:hidden;
+  background:radial-gradient(120% 100% at 30% 0%,#5fae4e,#2f7a37 60%,#215c2a);box-shadow:var(--shadow),inset 0 2px 0 #ffffff33}
+.field::before{content:"";position:absolute;inset:0;opacity:.25;background:
+  radial-gradient(circle at 10% 20%,#fff3 0 2px,transparent 3px) 0 0/38px 38px,radial-gradient(circle at 60% 70%,#0003 0 2px,transparent 3px) 0 0/29px 29px}
+.field svg{position:absolute;inset:0;width:100%;height:100%}
+.field line{stroke:#f6efd6;stroke-width:.06;stroke-linecap:round;opacity:.85}
+.pt{fill:#f6efd6}
+.pt.goal{fill:#ffd23f}
+.mv{fill:#ffd23f;opacity:.9;animation:ring 1s ease-in-out infinite alternate}
+@keyframes ring{to{opacity:.45}}
+.tok{position:absolute;width:14%;aspect-ratio:1;margin:-7% 0 0 -7%;border-radius:50%;display:grid;place-items:center;font-size:clamp(24px,7.5vw,44px);
+  border:0;padding:0;background:radial-gradient(circle at 35% 30%,#fff,#e9e3cf);box-shadow:0 6px 0 #0003,0 8px 14px #0005;
+  transition:left .45s var(--ease),top .45s var(--ease),transform .2s;cursor:default;z-index:2}
+.tok.hare{background:radial-gradient(circle at 35% 30%,#fff,#ffd9e6)}
+.tok.can{cursor:pointer;box-shadow:0 6px 0 #0003,0 0 0 4px #ffd23f}
+.tok.sel{transform:translateY(-6px) scale(1.08);box-shadow:0 12px 0 #0002,0 0 0 4px #fff}
+.tgt{position:absolute;width:15%;aspect-ratio:1;margin:-7.5% 0 0 -7.5%;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;z-index:3}
+.tag2{position:absolute;font-size:11px;font-weight:800;color:#f6efd6;opacity:.85;transform:translate(-50%,0)}
+.info{white-space:nowrap;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--sub)}
+.stall{display:flex;gap:3px}.stall i{width:10px;height:10px;border-radius:3px;background:#ffffff18}.stall i.on{background:#ff8a3d}
+.tok.trap{animation:trap .6s ease-in-out infinite alternate}
+@keyframes trap{to{transform:rotate(-10deg) scale(.9)}}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>ウサギと猟犬</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>ウサギと猟犬</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><rect x="8" y="40" width="184" height="120" rx="26" fill="#3d8a3f"/><g stroke="#f6efd6" stroke-width="3" opacity=".8"><path d="M26 100L58 66M26 100L58 134M26 100H174M58 66V134M100 66V134M142 66V134M58 66H142M58 134H142M58 66L142 134M58 134L142 66M142 66L174 100M142 134L174 100"/></g><g font-size="30" text-anchor="middle"><text x="26" y="110">🐶</text><text x="58" y="76">🐶</text><text x="58" y="144">🐶</text><text x="160" y="112">🐰</text></g></svg></div>
+ <h2>ウサギと猟犬</h2><p class="tag">3匹の猟犬で追いつめるか、<br>1匹のウサギで逃げ切るか。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">ウサギは逃げ切れば勝ち、猟犬3匹はウサギを動けなくしたら勝ち。動かしたいコマ→移動先の順にタップ。</p>
 </main>
+<template id="rules">
+<p>線でつながった11個の点の上で、1匹のウサギと3匹の猟犬が戦う非対称ゲームです。猟犬が先に動きます。</p>
+<h4>動き方</h4>
+<ul><li>1回に1匹を、線でつながった<b>となりの空いている点</b>へ1つ動かします。</li><li><b>ウサギ</b>はどの方向にも動けます。</li><li><b>猟犬</b>は前（右）か上下にしか動けません。<b>後ろ（左）には戻れません</b>。</li></ul>
+<h4>勝ち負け</h4>
+<ul><li><b>猟犬の勝ち</b>：ウサギが動けなくなったら。</li><li><b>ウサギの勝ち</b>：3匹の猟犬全員より左（後ろ）へ回り込んだら。</li><li><b>ウサギの勝ち</b>：猟犬が<b>10回続けて上下</b>にしか動かなかったら（時間かせぎ禁止）。</li></ul>
+<h4>操作</h4>
+<p>動かすコマをタップ → 光った点をタップ。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-// 盤面: 11地点。座標と接続
-const PTS=[[0,2],[1,1],[1,2],[1,3],[2,0],[2,1],[2,2],[2,3],[2,4],[3,1],[3,2],[3,3],[4,2]];
-const EDGES=[[0,1],[0,2],[0,3],[1,2],[2,3],[1,5],[2,6],[3,7],[1,4],[1,6],[3,6],[3,8],[4,5],[5,6],[6,7],[7,8],[4,9],[5,9],[5,10],[6,10],[7,10],[7,11],[8,11],[9,10],[10,11],[9,12],[10,12],[11,12]];
-const ADJ=PTS.map(()=>[]);
-EDGES.forEach(([a,b])=>{ADJ[a].push(b);ADJ[b].push(a);});
-let selected=null;
+const P=[[0,1],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2],[3,0],[3,1],[3,2],[4,1]];
+const EDGES=[[0,1],[0,2],[0,3],[1,2],[2,3],[4,5],[5,6],[7,8],[8,9],[1,4],[4,7],[2,5],[5,8],[3,6],[6,9],[10,7],[10,8],[10,9],[1,5],[5,9],[3,5],[5,7]];
+const ADJ=P.map(()=>[]);EDGES.forEach(([a,b])=>{ADJ[a].push(b);ADJ[b].push(a);});
+const X=i=>P[i][0];
+function hareMoves(s){return ADJ[s.r].filter(j=>!s.h.includes(j));}
+function houndMoves(s){const r=[];s.h.forEach((h,k)=>ADJ[h].forEach(j=>{if(j!==s.r&&!s.h.includes(j)&&X(j)>=X(h))r.push([k,j]);}));return r;}
+function step(s,isHare,m){ // m: hare→to / hound→[k,to]
+  if(isHare){s.r=m;}else{const[k,j]=m;s.stall=X(j)===X(s.h[k])?s.stall+1:0;s.h[k]=j;}
+}
+function judge(s){ // 次の手番が決まったあとに判定。戻り: 'hare'|'hound'|null
+  if(X(s.r)<Math.min(...s.h.map(X)))return 'hare';
+  if(s.stall>=10)return 'hare';
+  if(s.mover==='hare'&&!hareMoves(s).length)return 'hound';
+  if(s.mover==='hound'&&!houndMoves(s).length)return 'hare';
+  return null;
+}
+/* CPU: 置換表つきミニマックス（値は猟犬視点） */
+let TT=new Map();
+function key(s){return s.r+'|'+s.h.slice().sort((a,b)=>a-b).join(',')+'|'+s.mover+'|'+s.stall;}
+function evalPos(s){
+  const hm=hareMoves(s).length,minX=Math.min(...s.h.map(X));
+  return -hm*12+(minX*6)-(X(s.r)<=minX?40:0)-s.stall*4+s.h.reduce((a,h)=>a-Math.abs(X(h)-X(s.r))*2,0);
+}
+function mm(s,d){
+  const j=judge(s);if(j)return j==='hound'?1000+d:-1000-d;
+  if(d===0)return evalPos(s);
+  const k=key(s),t=TT.get(k);if(t&&t.d>=d)return t.v;
+  let best;
+  if(s.mover==='hound'){best=-1e9;for(const m of houndMoves(s)){const c={r:s.r,h:s.h.slice(),stall:s.stall,mover:'hare'};step(c,false,m);
+      const v=mm(c,d-1);if(v>best)best=v;}}
+  else{best=1e9;for(const m of hareMoves(s)){const c={r:s.r,h:s.h.slice(),stall:s.stall,mover:'hound'};step(c,true,m);
+      const v=mm(c,d-1);if(v<best)best=v;}}
+  TT.set(k,{d,v:best});return best;
+}
+const roleText=p=>Kit.s&&p===Kit.s.hare?'ウサギ':'猟犬';
+let sel=null,built=-1;
 GameApp({
   id:'rab',
-  // player0=ウサギ(右端), player1=猟犬3匹(左側)
-  newState:()=>({rabbit:12,hounds:[0,1,3],turn:1,over:false,win:null}),
+  newState(){sel=null;
+    const o=Kit.opt('role')||'hare';const meHare=o==='hare'?true:o==='hound'?false:Kit.round%2===1;
+    const hare=meHare?0:1;
+    return{r:10,h:[0,1,3],stall:0,mover:'hound',hare,turn:1-hare,over:false,win:null,n:0,why:'',last:null};
+  },
   apply(s,p,m){
-    const[from,to]=m;
-    if(p===0){
-      if(from!==s.rabbit||!ADJ[from].includes(to)||s.hounds.includes(to))return false;
-      s.rabbit=to;
-      if(PTS[to][0]===0){s.over=true;s.win=0;return true;}
-    }else{
-      const hi=s.hounds.indexOf(from);
-      if(hi<0||!ADJ[from].includes(to)||to===s.rabbit||s.hounds.includes(to))return false;
-      if(PTS[to][0]<PTS[from][0])return false; // 猟犬は後退できない
-      s.hounds[hi]=to;
-    }
-    s.turn=1-p;
-    // ウサギが動けるか
-    const canMove=ADJ[s.rabbit].some(j=>!s.hounds.includes(j));
-    if(!canMove){s.over=true;s.win=1;return true;}
-    // 猟犬が動けるか
-    const houndCan=s.hounds.some(h=>ADJ[h].some(j=>j!==s.rabbit&&!s.hounds.includes(j)&&PTS[j][0]>=PTS[h][0]));
-    if(!houndCan){s.over=true;s.win=0;}
+    const isHare=p===s.hare;
+    if(isHare){if(!hareMoves(s).includes(m))return false;}
+    else{if(!Array.isArray(m)||!houndMoves(s).some(x=>x[0]===m[0]&&x[1]===m[1]))return false;}
+    s.last={from:isHare?s.r:s.h[m[0]],to:isHare?m:m[1]};
+    step(s,isHare,m);s.mover=isHare?'hound':'hare';s.n++;s.turn=1-p;
+    const j=judge(s);
+    if(j){s.over=true;s.win=j==='hare'?s.hare:1-s.hare;
+      s.why=j==='hound'?'ウサギが囲まれた':s.stall>=10?'猟犬が10回足ぶみした':X(s.r)<Math.min(...s.h.map(X))?'ウサギが逃げ切った':'猟犬が動けなくなった';}
     return true;
   },
   cpuMove(s,level){
-    // CPUは猟犬側（player1）。人がウサギ。
-    const ms=[];
-    for(const h of s.hounds)for(const to of ADJ[h])
-      if(to!==s.rabbit&&!s.hounds.includes(to)&&PTS[to][0]>=PTS[h][0])ms.push([h,to]);
-    if(!ms.length)return null;
+    const isHare=s.hare===1;
+    const ms=isHare?hareMoves(s):houndMoves(s);if(!ms.length)return null;
     if(level===0&&Math.random()<0.6)return ms[Math.random()*ms.length|0];
-    const score=([h,to])=>{
-      const hs=s.hounds.map(x=>x===h?to:x);
-      const escapes=ADJ[s.rabbit].filter(j=>!hs.includes(j)).length;
-      const dist=Math.abs(PTS[to][0]-PTS[s.rabbit][0])+Math.abs(PTS[to][1]-PTS[s.rabbit][1]);
-      return -escapes*10-dist+PTS[to][0]*0.5+(level===1?Math.random()*3:0);
-    };
-    return ms.map(m=>({m,v:score(m)})).sort((a,b)=>b.v-a.v)[0].m;
+    const d=level===0?2:level===1?5:18;TT=new Map();
+    let best=ms[0],bv=isHare?1e9:-1e9;
+    for(const m of Kit.shuffle(ms.slice())){
+      const c={r:s.r,h:s.h.slice(),stall:s.stall,mover:isHare?'hound':'hare'};step(c,isHare,m);
+      const v=mm(c,d-1)+(level===1?Math.random()*6-3:0);
+      if(isHare?v<bv:v>bv){bv=v;best=m;}}
+    return best;
   },
   status(s,me,mode){
-    if(s.over)return s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
-    const role=me===0?'ウサギ🐰（左端まで逃げ切れ）':'猟犬🐶（ウサギを囲め）';
-    return (s.turn===me?'あなたの番':'相手の番')+'　あなたは'+role;
+    if(s.over)return Kit.who(s.win,me,mode)+'の勝ち（'+s.why+'）';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    const r=me===s.hare?'ウサギ🐰':'猟犬🐶';
+    return s.turn===me?'あなたの番（'+r+'）：'+(sel==null?'コマをタップ':'行き先をタップ'):Kit.who(s.turn,me,mode)+'の番';
   },
-  render(el,s,me,mode,onCell){
-    const myPieces=me===0?[s.rabbit]:s.hounds;
-    const hints=selected!=null?ADJ[selected].filter(j=>j!==s.rabbit&&!s.hounds.includes(j)&&
-      (me===0||PTS[j][0]>=PTS[selected][0])):[];
-    let h='<div class="grid" style="grid-template-columns:repeat(5,1fr)">';
-    for(let y=0;y<5;y++)for(let x=0;x<5;x++){
-      const i=PTS.findIndex(p=>p[0]===x&&p[1]===y);
-      if(i<0){h+='<div></div>';continue;}
-      const icon=i===s.rabbit?'🐰':s.hounds.includes(i)?'🐶':'·';
-      h+='<button class="cell '+(selected===i?'sel':'')+(hints.includes(i)?'hint':'')+(x===0?' goal':'')+'" data-i="'+i+'">'+icon+'</button>';
+  result(s,me,mode){
+    const role=me===s.hare?'ウサギ':'猟犬';
+    return s.win===me?{kind:'win',em:me===s.hare?'🐰':'🐶',title:'あなたの勝ち！',detail:role+'で勝利：'+s.why}:{kind:'lose',em:me===s.hare?'🐶':'🐰',title:Kit.who(s.win,me,mode)+'の勝ち',detail:s.why};
+  },
+  resultDelay:1100,
+  render(el,s,me,mode,onCell,prev){
+    const my=!s.over&&s.turn===me,meHare=me===s.hare;
+    if(!my)sel=null;
+    const pos=i=>({l:(11+X(i)*19.5)+'%',t:(16+P[i][1]*34)+'%'});
+    const id=Kit.round+':'+s.hare;
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===s.hare?'ウサギ':'猟犬',on:!s.over&&s.turn===p,av:p===s.hare?'🐰':'🐶'}));
+    if(built!==id||!el.querySelector('.field')){built=id;
+      let svg='<svg viewBox="0 0 100 66" preserveAspectRatio="none">';
+      const c=i=>[11+X(i)*19.5,(16+P[i][1]*34)*0.66];
+      EDGES.forEach(([a,b])=>{const A=c(a),B=c(b);svg+='<line x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'" style="stroke-width:.7"/>';});
+      svg+='</svg>';
+      el.innerHTML='<div class="pls"></div><div class="field">'+svg+'<div class="pts"></div><div class="toks">'+
+        '<button class="tok hare" data-t="r" aria-label="ウサギ">🐰</button>'+[0,1,2].map(k=>'<button class="tok" data-t="'+k+'" aria-label="猟犬">🐶</button>').join('')+'</div><div class="tgts"></div></div>'+
+        '<div class="info"><span>← 猟犬のスタート側</span><span class="st"></span></div>';
+      el.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{const S=Kit.s;if(!S||S.over||S.turn!==Kit.me)return;
+        const T=t.dataset.t,mh=Kit.me===S.hare;
+        if(mh&&T==='r'){sel=sel==='r'?null:'r';}else if(!mh&&T!=='r'){sel=sel===+T?null:+T;}else{Kit.sfx.bad();return;}
+        Kit.sfx.tap();Kit.cfg.render(el,S,Kit.me,Kit.mode,Kit.onCell);});
     }
-    el.innerHTML=h+'</div>';
-    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{
-      const i=+c.dataset.i;
-      if(s.turn!==me||s.over)return;
-      if(myPieces.includes(i)){selected=i;render(el,s,me,mode,onCell);return;}
-      if(selected!=null&&hints.includes(i)){const from=selected;selected=null;onCell([from,i]);}
-    });
+    el.querySelector('.pls').innerHTML=Kit.players(pl);
+    // 点
+    const dest=new Set();
+    if(my&&sel!=null){if(meHare&&sel==='r')hareMoves(s).forEach(j=>dest.add(j));
+      else if(!meHare)houndMoves(s).filter(m=>m[0]===sel).forEach(m=>dest.add(m[1]));}
+    let pts='<svg viewBox="0 0 100 66" preserveAspectRatio="none" style="pointer-events:none">';
+    P.forEach((_,i)=>{const p=pos(i);pts+='<ellipse class="pt" cx="'+parseFloat(p.l)+'" cy="'+parseFloat(p.t)*0.66+'" rx="1.7" ry="1.7"/>';
+      if(dest.has(i))pts+='<ellipse class="mv" cx="'+parseFloat(p.l)+'" cy="'+parseFloat(p.t)*0.66+'" rx="5" ry="5"/>';});
+    el.querySelector('.pts').innerHTML=pts+'</svg>';
+    const movable=new Set();
+    if(my){if(meHare){if(hareMoves(s).length)movable.add('r');}else houndMoves(s).forEach(m=>movable.add(String(m[0])));}
+    el.querySelectorAll('.tok').forEach(t=>{const T=t.dataset.t,i=T==='r'?s.r:s.h[+T],p=pos(i);
+      t.style.left=p.l;t.style.top=p.t;
+      t.classList.toggle('can',movable.has(T)&&String(sel)!==T);t.classList.toggle('sel',String(sel)===T);
+      t.classList.toggle('trap',T==='r'&&s.over&&s.win!==s.hare);});
+    el.querySelector('.tgts').innerHTML=[...dest].map(i=>{const p=pos(i);return '<button class="tgt" data-i="'+i+'" style="left:'+p.l+';top:'+p.t+'" aria-label="ここへ移動"></button>';}).join('');
+    el.querySelectorAll('.tgt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,sv=sel;sel=null;Kit.buzz(8);onCell(meHare?i:[sv,i]);});
+    el.querySelector('.st').innerHTML='足ぶみ <span class="stall">'+Array.from({length:10},(_,k)=>'<i class="'+(k<s.stall?'on':'')+'"></i>').join('')+'</span> '+s.stall+'/10';
+    if(prev&&prev.n!==s.n)Kit.sfx.place();
   }
 });
-
+Kit.option('role','あなたの役',[['hare','🐰ウサギ'],['hound','🐶猟犬'],['alt','交互']],'hare');
 </script>
 </body>
 </html>
