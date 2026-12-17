@@ -3,74 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>的あて</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(520px,100%)}
-.range{position:relative;height:300px;border-radius:18px;background:linear-gradient(#87ceeb,#cfeeff 60%,#7ec850 60%);overflow:hidden}
-.target{position:absolute;width:84px;height:84px;border-radius:50%;cursor:pointer;
-background:radial-gradient(circle,#e63950 0 18%,#fff 18% 38%,#e63950 38% 58%,#fff 58% 78%,#e63950 78%);
-box-shadow:0 8px 20px #0005;transition:left .9s ease,top .9s ease;animation:pulse 1s infinite alternate}
-@keyframes pulse{from{scale:1}to{scale:1.07}}
+:root{--accent:#ff5d5d;--accent2:#d6283f;--accent-ink:#fff;--w:520px}
+.stage{position:relative;width:100%;aspect-ratio:4/4.6;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);touch-action:none;cursor:crosshair}
+.stage canvas{width:100%;height:100%;display:block}
+.stage.off{cursor:default}
+.sb{display:grid;grid-template-columns:auto repeat(4,1fr) 1.2fr;gap:4px;margin-top:10px;font-size:12px;text-align:center}
+.sb div{padding:6px 2px;border-radius:9px;background:var(--surface);font-weight:800;font-variant-numeric:tabular-nums}
+.sb .h{background:none;color:var(--sub);font-weight:700;font-size:11px}
+.sb .nm{text-align:left;padding-left:8px;color:var(--sub)}
+.sb .cur{box-shadow:inset 0 0 0 2px var(--accent)}
+.sb .t{background:#ffffff1c}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>的あて</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>的あて</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="#fff"/><circle cx="100" cy="100" r="66" fill="#d6283f"/><circle cx="100" cy="100" r="50" fill="#fff"/><circle cx="100" cy="100" r="34" fill="#d6283f"/><circle cx="100" cy="100" r="18" fill="#ffd23f"/><g transform="rotate(-35 108 92)"><rect x="104" y="40" width="8" height="58" rx="3" fill="#3b2a1a"/><path d="M108 98l-6 10h12z" fill="#999"/><path d="M100 40l8-14 8 14z" fill="#3d8bff"/></g><path d="M18 40q20-8 30 0" stroke="#fff8" stroke-width="4" fill="none"/><path d="M14 52q24-8 36 0" stroke="#fff5" stroke-width="4" fill="none"/></svg></div>
+ <h2>的あて</h2><p class="tag">動く的をねらってダーツを投げよう。<br>風と的の動きを読んで、ど真ん中を狙え！</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">動く的をタップ！中心に近いほど高得点。1人10投の合計勝負。</p>
 </main>
+<template id="rules">
+<p>4ラウンドの合計点で勝負します。1ラウンドで1人<b>3本</b>ずつ、交代でダーツを投げます。</p>
+<h4>投げ方</h4>
+<ul><li>画面をタップすると、その場所めがけてダーツが飛びます。</li><li>ダーツが届くまで少し時間がかかるので、<b>的の動きを先読み</b>しよう。</li><li>ラウンド2からは<b>風</b>がふきます。矢印の向きに少し流されます。</li></ul>
+<h4>得点</h4>
+<ul><li>まん中の金色：<b>10点</b>　赤：8点　白：6点　赤：4点　白：2点　外れ：0点</li><li>ラウンドが進むと的は速く・小さくなります。</li></ul>
+<p>合計点が高い方の勝ち。同点なら引き分けです。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-let timer=null;
-const CFG={
+const ROUNDS=4,DARTS=3,FLY=0.32;
+const RINGS=[[0.14,10],[0.36,8],[0.58,6],[0.8,4],[1,2]];
+const ptsFor=d=>{for(const[r,p]of RINGS)if(d<=r)return p;return 0;};
+function tpos(t,rd){ // 的の位置（0..1）と半径
+  const k=[[1.1,0,0.30,0,0.15],[1.5,2.1,0.32,0.08,0.14],[1.9,2.7,0.30,0.14,0.125],[2.5,3.5,0.30,0.17,0.11]][Math.min(rd,3)];
+  return{x:0.5+k[2]*Math.sin(t*k[0]),y:0.42+k[3]*Math.sin(t*k[1]+0.7),r:k[4]};
+}
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+let hideIdx=-1,hideUntil=0,cv=null,ctx=null,W=0,H=0,t0=performance.now(),raf=0,flying=[],shownN=-1,pops=[];
+function now(){return(performance.now()-t0)/1000;}
+GameApp({
   id:'tgt',
-  newState:()=>({shots:[0,0],score:[0,0],turn:0,over:false,win:null,pos:[40,35],last:null}),
+  newState(){const first=(Kit.round+1)%2;
+    return{rd:0,turn:first,first,thrown:0,sc:[Array(ROUNDS).fill(0),Array(ROUNDS).fill(0)],stuck:[],wind:0,over:false,win:null,lock:0,n:0,ev:null,turns:0};},
   apply(s,p,m){
-    if(typeof m!=='number'||m<0||m>100)return false;
-    s.score[p]+=m;s.shots[p]++;s.last=m;
-    s.pos=[Math.random()*78,Math.random()*62];
-    if(s.shots[0]>=10&&s.shots[1]>=10){
-      s.over=true;
-      s.win=s.score[0]===s.score[1]?-1:(s.score[0]>s.score[1]?0:1);
-    }else s.turn=1-p;
+    if(!m||typeof m!=='object'||s.thrown>=DARTS)return false;
+    const dx=+m.dx,dy=+m.dy;if(!isFinite(dx)||!isFinite(dy)||Math.abs(dx)>5||Math.abs(dy)>5)return false;
+    const pts=ptsFor(Math.hypot(dx,dy));
+    s.sc[p][s.rd]+=pts;s.thrown++;s.n++;s.stuck.push({dx,dy,p,pts});s.ev={n:s.n,p,dx,dy,pts,ax:+m.ax||0.5,ay:+m.ay||0.4};
+    if(s.thrown>=DARTS)s.lock=2;
+    return true;
+  },
+  tick(s){
+    if(!s.lock)return false;s.lock--;if(s.lock)return true;
+    s.thrown=0;s.stuck=[];s.turns++;
+    if(s.turns%2===0){s.rd++;if(s.rd>=ROUNDS){s.rd=ROUNDS-1;s.over=true;const a=s.sc[0].reduce((x,y)=>x+y,0),b=s.sc[1].reduce((x,y)=>x+y,0);s.win=a===b?-1:a>b?0:1;return true;}}
+    s.turn=1-s.turn;s.wind=s.rd===0?0:Math.round((Math.random()*2-1)*(0.25+s.rd*0.12)*100)/100;
     return true;
   },
   cpuMove(s,level){
-    const skill=[35,55,75][level];
-    return Math.max(0,Math.min(100,Math.round(skill+(Math.random()-0.5)*50)));
+    const sg=[0.75,0.45,0.27][level];
+    const dx=gauss()*sg,dy=gauss()*sg;
+    const T=tpos(now()+FLY,s.rd);
+    return{dx,dy,ax:T.x+dx*T.r,ay:T.y+dy*T.r*W/H};
   },
   status(s,me,mode){
-    const sc='あなた '+s.score[me]+'点（'+s.shots[me]+'/10投） - 相手 '+s.score[1-me]+'点';
-    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（'+sc+'）';
-    return (s.turn===me?'あなたの番：的をタップ！':'相手の番')+'　'+sc+(s.last!=null?'　直前 '+s.last+'点':'');
+    const tot=p=>s.sc[p].reduce((a,b)=>a+b,0);
+    if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+'　'+tot(me)+' 対 '+tot(1-me);
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    const rd='R'+(s.rd+1)+'/'+ROUNDS+'　';
+    if(s.lock)return rd+'交代！';
+    return rd+(s.turn===me?'あなたの番：あと'+(DARTS-s.thrown)+'本':Kit.who(s.turn,me,mode)+'が投げます');
   },
-  render(el,s,me,mode,onCell){
-    el.innerHTML='<div class="range"><div class="target" id="tgt" style="left:'+s.pos[0]+'%;top:'+s.pos[1]+'%"></div></div>';
-    const t=el.querySelector('#tgt');
-    clearInterval(timer);
-    if(s.turn===me&&!s.over){
-      timer=setInterval(()=>{
-        t.style.left=(Math.random()*78)+'%';
-        t.style.top=(Math.random()*62)+'%';
-      },950);
-      t.onclick=e=>{
-        const r=t.getBoundingClientRect();
-        const dx=(e.clientX-r.left)/r.width-0.5,dy=(e.clientY-r.top)/r.height-0.5;
-        const dist=Math.sqrt(dx*dx+dy*dy)*2;
-        const pts=Math.max(0,Math.round(100-dist*100));
-        clearInterval(timer);onCell(pts);
-      };
+  result(s,me,mode){
+    const tot=p=>s.sc[p].reduce((a,b)=>a+b,0),dt='<b>'+tot(me)+'</b> 点 対 <b>'+tot(1-me)+'</b> 点';
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',em:'🎯',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  onMenu(){cancelAnimationFrame(raf);raf=0;},
+  render(el,s,me,mode,onCell,prev){
+    if(!el.querySelector('.stage')){
+      el.innerHTML='<div class="pls"></div><div class="stage"><canvas></canvas></div><div class="sb"></div>';
+      cv=el.querySelector('canvas');ctx=cv.getContext('2d');resize();
+      const st=el.querySelector('.stage');
+      st.addEventListener('pointerdown',e=>{
+        const S=Kit.s;if(!S||S.over||S.turn!==Kit.me||S.lock||S.thrown>=DARTS||flying.some(f=>f.mine))return;
+        const r=cv.getBoundingClientRect(),ax=(e.clientX-r.left)/r.width,ay=(e.clientY-r.top)/r.height;
+        const land=now()+FLY,T=tpos(land,S.rd),wx=ax+S.wind*0.05;
+        const dx=(wx-T.x)/T.r,dy=(ay-T.y)*(H/W)/T.r;
+        flying.push({sx:0.5,sy:1.05,ax:wx,ay,t:now(),mine:true,send:{dx,dy,ax:wx,ay}});Kit.sfx.whoosh();Kit.buzz(6);
+      });
+      if(!raf)loop();
     }
+    if(!raf)loop();
+    const tot=p=>s.sc[p].reduce((a,b)=>a+b,0);
+    el.querySelector('.pls').innerHTML=Kit.players([me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===s.first?'先攻':'後攻',score:tot(p),on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')})));
+    el.querySelector('.stage').classList.toggle('off',!( !s.over&&s.turn===me));
+    let sb='<div class="h"></div>'+[1,2,3,4].map(r=>'<div class="h">R'+r+'</div>').join('')+'<div class="h">合計</div>';
+    [me,1-me].forEach(p=>{sb+='<div class="nm h">'+Kit.who(p,me,mode)+'</div>'+s.sc[p].map((v,r)=>'<div class="'+(r===s.rd&&s.turn===p&&!s.over?'cur':'')+'">'+(r<s.rd||(r===s.rd&&(s.turn===p||s.turns%2===1&&p===s.first))||s.over?v:'-')+'</div>').join('')+'<div class="t">'+tot(p)+'</div>';});
+    el.querySelector('.sb').innerHTML=sb;
+    if(s.ev&&s.ev.n!==shownN){const isNew=shownN!==-1||s.n===1;shownN=s.ev.n;
+      if(prev&&isNew){const e=s.ev;
+        if(e.p!==me){flying.push({sx:0.5,sy:1.05,ax:e.ax,ay:e.ay,t:now(),mine:false,fake:true});hideIdx=s.stuck.length-1;hideUntil=now()+FLY;}
+        setTimeout(()=>{pops.push({t:now(),pts:e.pts,dx:e.dx,dy:e.dy});Kit.sfx[e.pts>=10?'fanfare':e.pts?'stone':'bad']();},e.p===me?0:FLY*1000);}}
+    if(prev&&prev.rd!==s.rd&&!s.over)setTimeout(()=>Kit.toast('ラウンド '+(s.rd+1)+(s.wind?'　風 '+(s.wind>0?'→':'←'):'')),300);
+    else if(prev&&prev.turn!==s.turn&&!s.over&&s.wind&&s.turn===me)setTimeout(()=>Kit.toast('風が変わった '+(s.wind>0?'→':'←')),300);
   }
-};
-GameApp(CFG);
-
+});
+function resize(){if(!cv)return;const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);
+function drawTarget(x,y,R){
+  const cols=['#ffd23f','#d6283f','#ffffff','#d6283f','#ffffff'];
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(6,10,R,R,0,0,7);ctx.fill();
+  for(let i=RINGS.length-1;i>=0;i--){ctx.beginPath();ctx.arc(0,0,R*RINGS[i][0],0,7);ctx.fillStyle=cols[i];ctx.fill();}
+  ctx.strokeStyle='#0003';ctx.lineWidth=1;for(const[r]of RINGS){ctx.beginPath();ctx.arc(0,0,R*r,0,7);ctx.stroke();}
+  ctx.restore();
+}
+function drawDart(x,y,scale,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang||0);ctx.scale(scale,scale);
+  ctx.fillStyle='#bbb';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-3,8);ctx.lineTo(3,8);ctx.fill();
+  ctx.fillStyle='#4a3420';ctx.fillRect(-2.5,8,5,22);
+  ctx.fillStyle='#3d8bff';ctx.beginPath();ctx.moveTo(0,26);ctx.lineTo(-8,40);ctx.lineTo(0,36);ctx.lineTo(8,40);ctx.fill();
+  ctx.restore();
+}
+function loop(){
+  raf=requestAnimationFrame(loop);
+  const s=Kit.s;if(!s||!ctx){return;}
+  if(cv.getBoundingClientRect().width!==W)resize();
+  const t=now();
+  // 背景（屋台）
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a1f3d');g.addColorStop(1,'#1c1030');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let i=0;i<8;i++){ctx.fillStyle=i%2?'#ffffff06':'#00000010';ctx.fillRect(i*W/8,0,W/8,H*0.86);}const sp=ctx.createRadialGradient(W/2,H*0.4,10,W/2,H*0.4,W*0.7);sp.addColorStop(0,'#ffd27a22');sp.addColorStop(1,'#0000');ctx.fillStyle=sp;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#d6283f':'#fff3e0';ctx.beginPath();ctx.moveTo(i*W/10,0);ctx.lineTo((i+1)*W/10,0);ctx.lineTo((i+0.5)*W/10,H*0.07);ctx.fill();}
+  for(let i=0;i<12;i++){const on=(Math.floor(t*3)+i)%3===0;ctx.fillStyle=on?'#ffe066':'#ffe06655';ctx.beginPath();ctx.arc((i+0.5)*W/12,H*0.085,3.5,0,7);ctx.fill();}
+  ctx.fillStyle='#5a3a22';ctx.fillRect(0,H*0.86,W,H*0.14);ctx.fillStyle='#7a5232';ctx.fillRect(0,H*0.86,W,6);
+  const T=tpos(t,s.rd),R=T.r*W,tx=T.x*W,ty=T.y*H;
+  drawTarget(tx,ty,R);
+  s.stuck.forEach((d,i)=>{if(i===hideIdx&&t<hideUntil)return;drawDart(tx+d.dx*R,ty+d.dy*R,0.7,-0.15+d.dx*0.05);});
+  // 飛んでいるダーツ
+  flying=flying.filter(f=>{const k=(t-f.t)/FLY;
+    if(k>=1){if(f.mine&&f.send){const m=f.send;f.send=null;Kit.onCell&&Kit.onCell(m);}return false;}
+    const x=(f.sx+(f.ax-f.sx)*k)*W,y=(f.sy+(f.ay-f.sy)*k)*H-Math.sin(k*Math.PI)*H*0.12;drawDart(x,y,1.6-0.9*k,0);return true;});
+  // 得点ポップ
+  pops=pops.filter(p=>{const k=(t-p.t)/1.1;if(k>1)return false;ctx.save();ctx.globalAlpha=1-k;ctx.fillStyle=p.pts>=10?'#ffd23f':p.pts?'#fff':'#ff8a8a';
+    ctx.font='800 '+(26+(p.pts>=10?10:0))+'px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.strokeStyle='#0008';ctx.lineWidth=5;
+    const txt=p.pts>=10?'ど真ん中！10':p.pts?'+'+p.pts:'はずれ';const y=ty+p.dy*R-24-k*30;ctx.strokeText(txt,tx+p.dx*R,y);ctx.fillText(txt,tx+p.dx*R,y);ctx.restore();return true;});
+  // 風
+  if(s.wind){ctx.save();ctx.fillStyle='#ffffffcc';ctx.font='700 13px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='left';ctx.fillText('風',12,H*0.93);
+    const L=Math.abs(s.wind)*90,dir=Math.sign(s.wind);ctx.strokeStyle='#9be7ff';ctx.lineWidth=4;ctx.lineCap='round';
+    const x0=40+(dir<0?L:0),x1=40+(dir<0?0:L);ctx.beginPath();ctx.moveTo(x0,H*0.925);ctx.lineTo(x1,H*0.925);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x1,H*0.925);ctx.lineTo(x1-dir*8,H*0.925-6);ctx.moveTo(x1,H*0.925);ctx.lineTo(x1-dir*8,H*0.925+6);ctx.stroke();ctx.restore();}
+  // 残り本数
+  ctx.save();ctx.textAlign='right';ctx.fillStyle='#fff';ctx.font='700 13px "M PLUS Rounded 1c",sans-serif';ctx.fillText('のこり',W-60,H*0.93);
+  for(let i=0;i<DARTS;i++){ctx.globalAlpha=i<DARTS-s.thrown?1:0.25;drawDart(W-48+i*16,H*0.895,0.55,0);}ctx.restore();
+  if(!s.over&&s.turn===Kit.me&&!s.lock&&s.thrown===0&&!flying.length){ctx.save();ctx.globalAlpha=0.5+0.3*Math.sin(t*4);ctx.fillStyle='#fff';ctx.font='700 14px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.fillText('タップして投げる',W/2,H*0.8);ctx.restore();}
+}
 </script>
 </body>
 </html>
