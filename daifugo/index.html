@@ -111,6 +111,10 @@ body:has(.game){overflow:hidden;overscroll-behavior:none}
 @keyframes twk{from{opacity:.25}to{opacity:1}}
 @keyframes glow{to{box-shadow:0 0 0 3px var(--gold),0 0 6px var(--gold)}}
 .opp.out{filter:grayscale(.6) brightness(.8)}
+/* あがったあとに見える、ほかの人の手札（表向きの小さいカード） */
+.fanb .cd.mc{position:absolute;bottom:0;left:50%;width:23px;height:33px;aspect-ratio:auto;padding:1px 2px;border-radius:3px;font-size:10.5px;transform-origin:50% 100%;box-shadow:0 1px 2px #0008;overflow:hidden}
+.fanb .cd.mc b{display:none}.fanb .cd.mc i{line-height:1.05}.fanb .cd.mc i small{display:block}.fanb .cd.mc.jk i{font-size:6.5px}
+.fanb.open .cnt{z-index:20;left:auto;right:-4px;bottom:2px;translate:none;min-width:24px;line-height:20px;font-size:12px}
 .field{position:absolute;left:50%;top:62%;width:64%;height:42%;translate:-50% -50%}
 .grp,.flyg{display:flex}
 .grp{position:absolute;left:50%;top:50%}
@@ -482,7 +486,7 @@ const FXP=new URLSearchParams(location.search).has('fx');
 function kick(){if(FXP)return;const w=cpuActor();if(cpuT&&w===cpuW)return;clearTimeout(cpuT);cpuT=0;cpuW=w;if(w>=0)cpuT=setTimeout(()=>{cpuT=0;cpuW=-1;if(cpuActor()===w)cpuMove(w);changed()},950+Math.random()*600+evWait())}
 
 /* ---------- network ---------- */
-let NET='',room=null,roomSt='wait',troom=null,mode='menu',code='',lobbyPeers=[],peersT=[],myPeer=null,hostPeer=null,V=null,lastG=null,myHand=[],seq=0,pendSeq=0,hostGone=false,joinT=0;
+let NET='',room=null,roomSt='wait',troom=null,mode='menu',code='',lobbyPeers=[],peersT=[],myPeer=null,hostPeer=null,V=null,lastG=null,myHand=[],otherH=null,seq=0,pendSeq=0,hostGone=false,joinT=0;
 let jcv='',R=defR(),cpuN=3,sel=new Set(),rsel=new Set(),selKey='',msg='';
 let myName='';try{myName=localStorage.getItem('dfg-name')||''}catch{}
 const b64=u=>btoa(String.fromCharCode(...u)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -505,7 +509,7 @@ async function publish(){
  if(mode!=='host'||!troom)return;
  if(NET==='peer'){const m={};humans().forEach(p=>{if(okPhoto(p.presence.av))m[p.peer]=p.presence.av});const j=JSON.stringify(m);if(j!==lastAvm){lastAvm=j;troom.presence({avm:m}).catch(()=>{})}}const v=G?pubView():lobbyView(),pk=JSON.stringify(v)+(G?JSON.stringify(G.seats.map(s=>[s.hand,s.key])):'');
  if(pk===lastPub)return;lastPub=pk;const my=++pubN;
- if(G){v.h={};for(let k=0;k<G.seats.length;k++){const s=G.seats[k];if(s.cpu||!s.key||s.pid===myPeer)continue;try{v.h[k]=await enc(s.key,s.hand)}catch{}}}
+ if(G){v.h={};for(let k=0;k<G.seats.length;k++){const s=G.seats[k];if((s.cpu&&!s.away)||!s.key||s.pid===myPeer)continue;try{v.h[k]=await enc(s.key,s.hand);if(s.place)(v.o||={})[k]=await enc(s.key,G.seats.map(x=>x.place?null:x.hand))}catch{}}}
  if(my!==pubN)return;
  if(JSON.stringify(v).length>3800){v.lg=v.lg.slice(-1);v.ev=v.ev.slice(-4)}
  troom.presence({g:v}).catch(()=>{});
@@ -517,7 +521,9 @@ function onTPeers(ch){
  peersT=[...ch.peers];myPeer=peersT.find(p=>p.sameTab)?.peer||myPeer;
  if(mode==='host'){
   if(G){
-   for(const lp of ch.left){const k=G.seats.findIndex(s=>s.pid===lp.peer&&!s.cpu);if(k>=0){G.seats[k].cpu=true;G.seats[k].name+='(CPU)';log(`${G.seats[k].name}：退出したのでCPUが代打`)}}
+   for(const lp of ch.left){const k=G.seats.findIndex(s=>s.pid===lp.peer&&!s.cpu);if(k>=0){const s=G.seats[k];s.cpu=true;s.away=s.name;s.name+='(CPU)';log(`${s.name}：通信が切れたのでCPUが代打`)}}
+   /* 通信が切れていた人がもどってきたら、その席を本人に返す */
+   for(const p of peersT){const k=G.seats.findIndex(s=>s.pid===p.peer&&s.away);if(k>=0&&!p.isMe){const s=G.seats[k];s.cpu=false;s.name=s.away;delete s.away;log(`${s.name}：もどってきました`)}}
    for(const p of peersT){const k=G.seats.findIndex(s=>s.pid===p.peer&&!s.cpu),a=p.presence?.a;
     if(k>=0&&a&&a.s>(G.ack[k]||0)){G.ack[k]=a.s;const key=p.presence.k;hq=hq.then(async()=>{try{const o=await dec(key,a.x);act(k,o)}catch{}changed()})}}
   }
@@ -532,6 +538,7 @@ async function guestUpdate(){
  lastG=g;const my=g.s?g.s.findIndex(x=>x.pid===myPeer):-1;
  if(my>=0&&g.h&&g.h[my]){try{const hd=await dec(h.presence.k,g.h[my]);if(lastG!==g)return;myHand=hd}catch{}}
  else if(my<0)myHand=[];
+ let oh=null;if(my>=0&&g.o&&g.o[my]){try{oh=await dec(h.presence.k,g.o[my]);if(lastG!==g)return}catch{}}otherH=oh;
  if(lastG!==g)return;V=g;render();
 }
 function changed(){if(mode==='host'||mode==='solo')kick();publish();render()}
@@ -547,12 +554,16 @@ async function loadTurn(){
 function peerNet(){
  const ICE=()=>({config:{iceServers:[...TURN,{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
  return{join:async(name,asHost)=>{await loadTurn();return new Promise((res,rej)=>{
-  const others=new Map(),conns=new Map(),cbs=new Set();let mine={},me='',closed=false,prev=[],nt=0;
+  const others=new Map(),conns=new Map(),cbs=new Set();let mine={},me='',closed=false,prev=[],nt=0,tick=Date.now(),joined=false,rd=0;
   const hostId='dfg-sou0828-'+name,pk=asHost?new Peer(hostId,ICE()):new Peer(ICE());
   const send=m=>{for(const c of conns.values())if(c.open)try{c.send(m)}catch{}};
-  const peers=()=>[{peer:me,isMe:true,sameTab:true,presence:mine},...[...others.values()].filter(o=>Date.now()-o.seen<10000)];
+  /* 自分の端末が止まっていた（アプリ切替・画面ロック）あとは、相手の無応答とみなさない */
+  const peers=()=>{const now=Date.now();if(now-tick>6000)for(const o of others.values())o.seen=Math.max(o.seen,now);tick=now;return[{peer:me,isMe:true,sameTab:true,presence:mine},...[...others.values()].filter(o=>now-o.seen<20000)]};
   const notify=()=>{if(nt||closed)return;nt=setTimeout(()=>{nt=0;const ps=peers(),ids=new Set(ps.map(p=>p.peer)),left=prev.filter(p=>!ids.has(p.peer));prev=ps;cbs.forEach(f=>{try{f({peers:ps,left})}catch(e){console.error(e)}})},20)};
   const hb=setInterval(()=>{send({t:'h'});if(prev.length!==peers().length)notify()},2000);
+  /* ゲスト：ホストとの線が切れたら、同じIDでつなぎ直す */
+  const dial=()=>{const c=pk.connect(hostId,{reliable:true});wire(c);return c};
+  const redial=()=>{if(asHost||closed||!joined||rd)return;rd=setTimeout(()=>{rd=0;if(closed||[...conns.values()].some(c=>c.open))return;try{if(pk.disconnected)pk.reconnect()}catch{}try{dial()}catch{}redial()},3000)};
   const api={presence:async patch=>{mine={...mine,...patch};for(const k in patch)if(patch[k]===null)delete mine[k];send({t:'q',p:patch});notify()},
    peers,onPeers:f=>{cbs.add(f);notify();return()=>cbs.delete(f)},
    leave:async()=>{closed=true;clearInterval(hb);cbs.clear();try{pk.destroy()}catch{}}};
@@ -563,11 +574,11 @@ function peerNet(){
     let pr=m.t==='p'||!o?{...m.p}:{...o.presence,...m.p};for(const k in pr)if(pr[k]===null)delete pr[k];
     others.set(c.peer,{peer:c.peer,isMe:false,sameTab:false,presence:pr,seen:Date.now()});notify()});
    c.on('open',()=>{try{c.send({t:'p',p:mine})}catch{}});
-   c.on('close',()=>{conns.delete(c.peer);others.delete(c.peer);notify()});};
+   c.on('close',()=>{if(conns.get(c.peer)!==c)return;conns.delete(c.peer);others.delete(c.peer);notify();redial()});};
   pk.on('open',id=>{me=id;
    if(asHost){pk.on('connection',wire);res(api)}
-   else{const c=pk.connect(hostId,{reliable:true});wire(c);let ok=0;c.on('open',()=>{ok=1;res(api)});setTimeout(()=>{if(!ok){try{pk.destroy()}catch{}rej(Object.assign(new Error('host'),{type:'host-silent'}))}},9000)}});
-  pk.on('error',e=>{if(!me||e.type==='peer-unavailable'||e.type==='unavailable-id'){try{pk.destroy()}catch{}rej(e)}});
+   else{const c=dial();let ok=0;c.on('open',()=>{ok=1;joined=true;res(api)});setTimeout(()=>{if(!ok){try{pk.destroy()}catch{}rej(Object.assign(new Error('host'),{type:'host-silent'}))}},9000)}});
+  pk.on('error',e=>{if(joined){redial();return}if(!me||e.type==='peer-unavailable'||e.type==='unavailable-id'){try{pk.destroy()}catch{}rej(e)}});
   pk.on('disconnected',()=>{if(!closed)try{pk.reconnect()}catch{}});
   setTimeout(()=>{if(!me){try{pk.destroy()}catch{}rej(Object.assign(new Error('server'),{type:'server-timeout'}))}},9000);
  })}};
@@ -655,6 +666,8 @@ function curView(){
  if(mode==='solo')return G?pubView():lobbyView();
 }
 function seatOf(v){if(!v||!v.s)return -1;if(mode==='solo')return 0;return v.s.findIndex(x=>x.pid===myPeer)}
+/* 自分があがったら（またはラウンド終了後は）、ほかの人の手札を表で見られる。ゲストにはホストが本人の鍵で暗号化して送る */
+function othersHands(v,me){if(me<0||!v?.s?.[me]?.p)return null;if(mode==='guest')return otherH;return G?G.seats.map(s=>s.place?null:s.hand):null}
 function handOf(me){if(mode==='guest')return myHand;return G&&me>=0?G.seats[me].hand:[]}
 
 let rKey='';
@@ -706,20 +719,21 @@ function lobbyH(v){
  <div class="panel"><b>ルール</b>${host?'<span class="note">（タップで切り替え）</span>':''}${rulesH(Rv,host)}</div>`}
 
 let ovr='';
+function fanF(h){const k=h.length,st=k>1?Math.min(13,74/(k-1)):0;return h.map((c,j)=>cardH(c,'mc','span',`style="transform:translateX(calc(-50% + ${((j-(k-1)/2)*st).toFixed(1)}px)) rotate(${((j-(k-1)/2)*2).toFixed(1)}deg);z-index:${j}"`)).join('')}
 function fanB(c){const k=Math.min(c,12),st=k>1?Math.min(10,80/k):0;return Array.from({length:k},(_,j)=>`<span class="bk" style="transform:translateX(-50%) rotate(${((j-(k-1)/2)*st).toFixed(1)}deg)"></span>`).join('')}
 /* 階級ごとのアイコン枠：大富豪=金、富豪=銀、平民=銅 */
 const rkC=(t,n)=>{const m=tName(t,n);return m==='大富豪'?' rk1':m==='富豪'?' rk2':m==='平民'?' rk3':''};
-function oppH(v,k,x,y,actor,m){const s=v.s[k],n=v.s.length;
+function oppH(v,k,x,y,actor,m,oh){const s=v.s[k],n=v.s.length,op=!s.p&&oh?.[k];
  return`<div class="opp${k===actor?' on':''}${s.p?' out':''}${m>=5?' sm':''}" data-seat="${k}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">
- <div class="fanb">${s.p?`<span class="place">${s.p}位</span>`:fanB(s.c)+`<span class="cnt">${s.c}</span>`}</div>
+ <div class="fanb${op?' open':''}">${s.p?`<span class="place">${s.p}位</span>`:(op?fanF(op):fanB(s.c))+`<span class="cnt">${s.c}</span>`}</div>
  <div class="avb${rkC(s.ti,n)}"><span class="rib">${s.ti!=null?tName(s.ti,n):s.cpu?'CPU':'プレイヤー'}</span><div class="pic">${avHTML(seatAv(v,k),k)}</div><span class="np">${esc(s.n)}</span></div></div>`}
 function gameH(v){
  const n=v.s.length,me=seatOf(v),hand=handOf(me),S={field:v.f,rev:!!v.rv,back:!!v.bk,lock:v.lk,R:rFrom(v.R)};
  const key=[v.ph,v.t,v.pd?.k,v.pd?.i,hand.join()].join('|');if(key!==selKey){selKey=key;sel.clear();rsel.clear()}
  [...sel].forEach(c=>!hand.includes(c)&&sel.delete(c));
  const actor=v.ph==='play'?v.t:v.ph==='pick'?v.pd.i:-1;
- const others=[...Array(n).keys()].map(k=>me<0?k:(me+1+k)%n).filter(k=>k!==me),m=others.length;
- const opps=others.map((k,j)=>{const a=Math.PI-Math.PI*(j+1)/(m+1);return oppH(v,k,50+41*Math.cos(a),(m>=4?54:50)+(m>=5&&innerHeight<700?3:0)-(m>=4?42:38)*Math.sin(a),actor,m)}).join('');
+ const others=[...Array(n).keys()].map(k=>me<0?k:(me+1+k)%n).filter(k=>k!==me),m=others.length,oh=othersHands(v,me);
+ const opps=others.map((k,j)=>{const a=Math.PI-Math.PI*(j+1)/(m+1);return oppH(v,k,50+41*Math.cos(a),(m>=4?54:50)+(m>=5&&innerHeight<700?3:0)-(m>=4?42:38)*Math.sin(a),actor,m,oh)}).join('');
  const busy=mode==='guest'&&(v.ack?.[me]||0)<pendSeq;
  let pr='',left=`<button class="gb pass" data-a="pass" disabled>パス</button>`,right=`<button class="gb go" data-a="play" disabled>出す</button>`,extra='',mine=false;const ms=v.s[me];
  if(v.ph==='exch'){const p=v.ex.pr.find(p=>p[0]===me),q=v.ex.pr.find(p=>p[1]===me);
@@ -736,6 +750,7 @@ function gameH(v){
  else if(v.ph==='play')pr=`${esc(v.s[v.t]?.n)}の番`;
  if(ms?.p&&v.ph!=='end')pr=`${ms.p}位であがり！ 観戦中…`;
  if(me<0)pr='観戦中 — '+pr;
+ if(mode==='guest'&&ms?.cpu)pr='通信が切れたのでCPUが代打中…（つなぎ直しています）';
  if(busy)pr+='（送信中…）';
  const badges=[v.rv&&'<span class="bd">革命中</span>',v.bk&&'<span class="bd">11バック</span>',v.lk&&`<span class="bd g">しばり ${v.lk.map(s=>SU[s]).join('')}</span>`].filter(Boolean).join('');
  const pile=(v.pile||[]).slice(-3);
@@ -1307,7 +1322,7 @@ function endH(v,me){
 
 /* ---------- input ---------- */
 function doAct(a){
- if(mode==='guest'){if(!hostPeer)return;pendSeq=++seq;enc(hostPeer.presence.k,a).then(x=>troom.presence({a:{s:seq,x}})).catch(()=>{});}
+ if(mode==='guest'){if(!hostPeer)return;const s=pendSeq=++seq;enc(hostPeer.presence.k,a).then(x=>{if(s!==seq)return;lastA={s,x};troom.presence({a:lastA})}).catch(()=>{if(s===seq){pendSeq=0;render()}});}
  else{const me=seatOf(curView());act(me,a);}
  sel.clear();rsel.clear();changed();
 }
@@ -1327,8 +1342,13 @@ document.addEventListener('dragleave',()=>{if(dragN>0&&--dragN===0)dragOn(false)
 document.addEventListener('drop',e=>{dragN=0;dragOn(false);if(!avDropOK())return;const f=imgOf(e.dataTransfer?.files);if(!f)return;e.preventDefault();avFromFile(f)});
 document.addEventListener('paste',e=>{if(!avDropOK())return;const it=[...(e.clipboardData?.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(!it)return;e.preventDefault();avFromFile(it.getAsFile())});
 /* スマホで素早く2回タップしてもブラウザが拡大しないようにする（古いiOS向けの保険）。2回目のタップは自分でクリックとして届ける */
+/* 送った操作がホストに届いていないままなら、同じものを送り直す（ホスト側は番号で重複をはじく） */
+let lastA=null;setInterval(()=>{if(mode!=='guest'||!troom||!lastA||!V?.s)return;const me=seatOf(V);if(me>=0&&(V.ack?.[me]||0)<lastA.s)troom.presence({a:lastA}).catch(()=>{})},2500);
 let lastTouch=0;
-document.addEventListener('touchend',e=>{const now=Date.now(),t=e.target;if(now-lastTouch<350&&e.changedTouches.length===1&&!t.closest('input,textarea,select,label')){e.preventDefault();t.click()}lastTouch=now},{passive:false});
+document.addEventListener('touchend',e=>{const now=Date.now(),tp=e.changedTouches[0];let t=e.target;
+ /* 指を置いてから離すまでに画面が描き直されると、元の要素はもう画面にない。その位置にある今の要素を押したことにする（タップの取りこぼし対策） */
+ if(!t.isConnected&&tp&&e.changedTouches.length===1){const el=document.elementFromPoint(tp.clientX,tp.clientY);if(el&&!el.closest('input,textarea,select,label,.rfx')){e.preventDefault();el.click()}lastTouch=now;return}
+ if(now-lastTouch<350&&e.changedTouches.length===1&&!t.closest('input,textarea,select,label')){e.preventDefault();t.click()}lastTouch=now},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('input',e=>{if(e.target.id==='jc')jcv=e.target.value;if(e.target.id==='nm'){myName=e.target.value.trim().slice(0,10);try{localStorage.setItem('dfg-name',myName)}catch{}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jc')document.querySelector('[data-a=join]')?.click()});
