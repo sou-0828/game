@@ -3,73 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>戦争</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(460px,100%)}
-.versus{display:flex;gap:16px;justify-content:center;align-items:center;margin:16px 0}
-.card{width:104px;height:146px;border-radius:14px;background:#fff;color:#222;display:grid;place-items:center;font-size:34px;font-weight:900;box-shadow:0 6px 18px #0008}
-.card.back{background:linear-gradient(135deg,#2f8cff,#7b5cff);color:#fff}
-.card.red{color:#d33}
-.pile{text-align:center;color:#c9d2ea;font-size:14px}
+:root{--accent:#ff7a45;--accent2:#e8432a;--accent-ink:#fff;--w:520px}
+.table{position:relative;border-radius:28px;padding:16px 12px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;
+  background:radial-gradient(120% 90% at 50% 50%,#1c6e4b,#0e3f2b);box-shadow:var(--shadow),inset 0 0 0 5px #6b3f1d,inset 0 0 0 8px #3e230d,inset 0 0 40px #0007}
+.side{display:flex;align-items:center;gap:12px;justify-content:center}
+.deck{position:relative;width:74px;height:104px;flex:none}
+.deck .pc{position:absolute;left:0;top:0;--cw:74px}
+.deck .n{position:absolute;right:-8px;bottom:-8px;z-index:5;min-width:30px;padding:3px 7px;border-radius:10px;background:#000c;font-weight:800;font-size:14px;text-align:center}
+.deck.tap{cursor:pointer}
+.deck.tap .pc:last-of-type{animation:nudge 1.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-6px)}}
+.deck.empty{border:2px dashed #ffffff33;border-radius:10px}
+.side .nm{font-size:12px;font-weight:800;color:#ffffffcc;width:70px;text-align:center}
+.mid{display:flex;justify-content:center;align-items:center;gap:20px;min-height:150px;position:relative}
+.slot{position:relative;width:84px;height:118px}
+.slot .pc{position:absolute;--cw:84px;left:0;top:0}
+.pc.in-b{animation:inB .45s var(--ease) both}.pc.in-t{animation:inT .45s var(--ease) both}
+@keyframes inB{from{transform:translateY(150px) rotateY(180deg) scale(.8);opacity:.3}}
+@keyframes inT{from{transform:translateY(-150px) rotateY(180deg) scale(.8);opacity:.3}}
+.pc.winc{box-shadow:0 0 0 3px #ffd23f,0 0 22px #ffd23f}
+.vs{font-weight:800;font-size:20px;color:#ffffff88;width:30px;text-align:center}
+.msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(26px,8vw,36px);font-weight:800;white-space:nowrap;color:#fff;text-shadow:0 3px 0 #0006,0 0 20px #ff7a45;pointer-events:none;animation:pop .5s var(--spring)}
+.pot{text-align:center;font-size:12px;color:#ffffffaa;font-weight:700;min-height:18px}
+.ctl{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.ctl .btn{min-width:130px;min-height:50px;font-size:16px}
+.ctl .btn.on{background:#ffffff2a;border-color:#fff8}
+.bar{height:10px;border-radius:6px;background:#ff4d6d;overflow:hidden;margin:2px 0 10px}
+.bar span{display:block;height:100%;background:#3d8bff;transition:width .5s var(--ease)}
+.rd{text-align:center;font-size:11px;color:var(--sub);margin-top:-4px;margin-bottom:8px}
 </style>
 </head>
-<body>
+<body class="menu nolevel">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>戦争</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>戦争</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><g transform="rotate(-14 70 100)"><rect x="28" y="44" width="80" height="112" rx="10" fill="#fff"/><text x="40" y="70" font-size="20" font-weight="800" fill="#1d2233">K</text><text x="68" y="118" font-size="44" text-anchor="middle" fill="#1d2233">♠</text></g><g transform="rotate(12 130 100)"><rect x="92" y="44" width="80" height="112" rx="10" fill="#fff"/><text x="104" y="70" font-size="20" font-weight="800" fill="#d8283f">9</text><text x="132" y="118" font-size="44" text-anchor="middle" fill="#d8283f">♥</text></g><text x="100" y="186" font-size="26" text-anchor="middle" font-weight="800" fill="#ff7a45">VS</text></svg></div>
+ <h2>戦争</h2><p class="tag">山札を1枚ずつめくって、強いカードを出した方が総取り。<br>同じ強さなら「戦争」だ！</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">山札をめくって数字が大きい方が両方もらう。同点なら戦争！山札を全部取ったら勝ち。</p>
 </main>
+<template id="rules">
+<p>トランプ52枚を2人で半分ずつ山札にして遊びます。</p>
+<h4>遊び方</h4>
+<ol><li>おたがい山札の一番上を1枚めくって出します（どちらが「めくる」を押してもOK、交互に押します）。</li><li>強い方が、出たカードを<b>全部もらって</b>自分の山札の下に入れます。</li><li>強さは <b>2 &lt; 3 &lt; … &lt; 10 &lt; J &lt; Q &lt; K &lt; A</b>（マークは関係なし）。</li></ol>
+<h4>戦争！</h4>
+<p>同じ強さが出たら「戦争」。おたがい<b>3枚を裏向き</b>に置き、4枚目をめくって勝負。勝った方が場のカードを全部もらいます。</p>
+<h4>勝ち負け</h4>
+<ul><li>相手のカードを<b>全部取ったら</b>勝ち。</li><li>戦争の途中でカードが足りなくなった方の負け。</li><li>設定した<b>勝負数</b>になったら、カードの多い方の勝ち。</li></ul>
+<p>運だけのゲームなので、CPUの強さはありません。「オート」で自動でめくれます。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-function deck(){
-  const d=[];
-  for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});
-  for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}
-  return d;
-}
+const pw=c=>c.r===0?13:c.r; // A最強
+let auto=false,autoT=null,shown=-1;
+function finish(s,w,why){s.over=true;s.win=w;s.why=why;}
 GameApp({
   id:'war',
-  newState(){const d=deck();return{decks:[d.slice(0,26),d.slice(26)],table:[],last:[null,null],
-    turn:0,over:false,win:null,msg:'',flips:0};},
+  newState(){const d=Kit.deck();const first=(Kit.round+1)%2;const lim=+(Kit.opt('lim')||100);
+    return{decks:[d.slice(0,26),d.slice(26)],table:[[],[]],up:[null,null],turn:first,over:false,win:null,n:0,lim,res:null,war:0,why:''};},
   apply(s,p,m){
-    if(!s.decks[0].length||!s.decks[1].length)return false;
-    s.flips++;
-    const a=s.decks[0].shift(),b=s.decks[1].shift();
-    s.last=[a,b];s.table.push(a,b);
-    if(a.r===b.r){s.msg='同点！戦争だ！';return true;}
-    const w=a.r>b.r?0:1;
-    s.decks[w].push(...s.table);s.table=[];
-    s.msg=w===0?'左の勝ち':'右の勝ち';
-    if(!s.decks[0].length||!s.decks[1].length||s.flips>=200){
-      s.over=true;
-      s.win=s.decks[0].length===s.decks[1].length?-1:(s.decks[0].length>s.decks[1].length?0:1);
-    }
-    return true;
+    if(s.over)return false;
+    const[A,B]=s.decks;
+    // 場に残っている前回のカードを回収済みにして次の勝負
+    if(s.res==='war'){
+      s.war++;
+      for(const q of[0,1]){if(s.decks[q].length<2){finish(s,1-q,'戦争に必要なカードが足りない');return true;}}
+      for(const q of[0,1]){const k=Math.min(3,s.decks[q].length-1);for(let i=0;i<k;i++)s.table[q].push({...s.decks[q].shift(),down:1});}
+    }else{s.table=[[],[]];s.war=0;}
+    if(!A.length||!B.length)return false;
+    const a=A.shift(),b=B.shift();s.table[0].push(a);s.table[1].push(b);s.up=[a,b];s.n++;
+    if(pw(a)===pw(b)){s.res='war';}
+    else{const w=pw(a)>pw(b)?0:1;s.res=w;
+      const pot=K_shuffle([...s.table[0],...s.table[1]].map(c=>({s:c.s,r:c.r})));s.decks[w].push(...pot);s.gain=pot.length;}
+    if(s.res!=='war'){
+      if(!s.decks[0].length)finish(s,1,'カードを全部取った');else if(!s.decks[1].length)finish(s,0,'カードを全部取った');
+      else if(s.n>=s.lim){const x=s.decks[0].length,y=s.decks[1].length;finish(s,x===y?-1:x>y?0:1,s.lim+'回勝負で枚数が多い');}
+    }else if(s.decks[0].length<2||s.decks[1].length<2){const q=s.decks[0].length<2?0:1;finish(s,1-q,'戦争に必要なカードが足りない');}
+    s.turn=1-p;return true;
   },
   cpuMove(){return 0;},
   status(s,me,mode){
-    if(s.over)return s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
-    return '山札 あなた '+s.decks[me].length+'枚 - 相手 '+s.decks[1-me].length+'枚'+(s.table.length?'　場に'+s.table.length+'枚':'');
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    if(s.res==='war')return '⚔ 戦争！ '+(s.turn===me?'めくって決着をつけよう':Kit.who(s.turn,me,mode)+'がめくります');
+    return s.turn===me?'あなたがめくる番です':Kit.who(s.turn,me,mode)+'がめくります';
   },
-  render(el,s,me,mode,onCell){
-    const card=c=>c?'<div class="card anim-flip '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
-      :'<div class="card back">？</div>';
-    el.innerHTML='<div class="versus"><div class="pile">あなた<br>'+card(s.last[me])+'</div>'+
-      '<div style="font-size:24px;font-weight:900">VS</div>'+
-      '<div class="pile">'+(mode==='cpu'?'CPU':'相手')+'<br>'+card(s.last[1-me])+'</div></div>'+
-      (s.over?'':'<div style="text-align:center"><button class="primary" id="flipBtn">めくる</button></div>');
-    const fb=el.querySelector('#flipBtn');
-    if(fb)fb.onclick=()=>onCell(0);
+  result(s,me,mode){
+    const dt='カード <b>'+s.decks[me].length+'</b> 枚 対 <b>'+s.decks[1-me].length+'</b> 枚<br>'+s.why;
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1300,
+  onMenu(){auto=false;clearTimeout(autoT);},
+  render(el,s,me,mode,onCell,prev){
+    const fresh=prev&&prev.n!==s.n;
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:'山札',score:s.decks[p].length,on:!s.over&&s.turn===p,color:p===me?'#3d8bff':'#ff4d6d',av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+    const deck=(p,tap)=>{const n=s.decks[p].length,k=Math.min(4,Math.ceil(n/8));
+      return '<div class="deck'+(n?'':' empty')+(tap?' tap':'')+'" '+(tap?'data-flip':'')+'>'+Array.from({length:k},(_,i)=>Kit.card(null,{back:1,style:'transform:translate('+(-i*1.5)+'px,'+(-i*1.5)+'px);'+(p!==me?'--back1:#d8283f;--back2:#7a1022':'')})).join('')+'<span class="n">'+n+'</span></div>';};
+    const slot=(p,dir)=>{const T=s.table[p]||[];let h='<div class="slot">';
+      T.forEach((c,i)=>{const off=i*6,last=i===T.length-1;
+        h+=Kit.card(c.down?null:c,{back:!!c.down,cls:(fresh&&i>=T.length-(s.res==='war'||prev&&prev.res==='war'?4:1)?' in-'+dir:'')+(last&&s.res===p?' winc':''),
+          style:'left:'+off+'px;top:'+(dir==='b'?off:-off)+'px;animation-delay:'+(i*60)+'ms;'+(c.down&&p!==me?'--back1:#d8283f;--back2:#7a1022':'')});});
+      return h+'</div>';};
+    const my=!s.over&&s.turn===me;
+    let msg='';if(fresh&&s.n){msg=s.res==='war'?'⚔ 戦争！':s.res===me?'勝ち！ +'+s.gain:'負け…';}
+    const tot=s.decks[0].length+s.decks[1].length;
+    let h=Kit.players(pl)+'<div class="bar"><span style="width:'+(s.decks[me].length/tot*100)+'%"></span></div><div class="rd">'+s.n+' / '+s.lim+' 回目</div>'+
+      '<div class="table"><div class="side"><span class="nm">'+Kit.who(1-me,me,mode)+'</span>'+deck(1-me,false)+'</div>'+
+      '<div class="mid">'+slot(1-me,'t')+'<span class="vs">VS</span>'+slot(me,'b')+(msg?'<div class="msg">'+msg+'</div>':'')+'</div>'+
+      '<div class="pot">'+(s.res==='war'?'場に '+(s.table[0].length+s.table[1].length)+' 枚！':'')+'</div>'+
+      '<div class="side">'+deck(me,my)+'<span class="nm">あなた</span></div></div>';
+    h+='<div class="ctl">'+(s.over?'':'<button class="btn primary" id="flip" '+(my?'':'disabled')+'>めくる</button>')+
+      (mode!=='guest'&&!s.over?'<button class="btn'+(auto?' on':'')+'" id="auto">'+(auto?'⏸ オート中':'▶ オート')+'</button>':'')+'</div>';
+    el.innerHTML=h;
+    const go=()=>{if(Kit.s&&!Kit.s.over&&Kit.s.turn===Kit.me){Kit.buzz(6);onCell(0);}};
+    const fb=el.querySelector('#flip');if(fb)fb.onclick=go;
+    const dk=el.querySelector('[data-flip]');if(dk)dk.onclick=go;
+    const ab=el.querySelector('#auto');if(ab)ab.onclick=()=>{auto=!auto;Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell);};
+    clearTimeout(autoT);
+    if(auto&&my)autoT=setTimeout(go,s.res==='war'?1100:700);
+    if(fresh){Kit.sfx.card();if(s.res==='war'){Kit.sfx.thud();Kit.buzz(30);}else if(s.res===me)setTimeout(()=>Kit.sfx.coin(),250);}
   }
 });
-
+function K_shuffle(a){return Kit.shuffle(a);}
+Kit.option('lim','勝負数',[['50','50回'],['100','100回'],['9999','決着まで']],'100');
 </script>
 </body>
 </html>
