@@ -3,96 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>五目並べ</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(520px,100%)}
-.grid{gap:1px;background:#c89b5a;padding:5px;border-radius:12px}
-.cell{background:#e3bc7d;border:none;border-radius:2px;font-size:clamp(11px,3.4vw,20px);color:#222}
-.cell.win{background:#ffd23f}
-.stone{width:86%;height:86%;border-radius:50%;display:block;animation:drop .18s ease}
-.cell.last{box-shadow:inset 0 0 0 2px #e33}
-@keyframes drop{from{transform:scale(1.5);opacity:.4}}
-.black{background:radial-gradient(circle at 35% 30%,#666,#111)}
-.white{background:radial-gradient(circle at 35% 30%,#fff,#bbb)}
+:root{--accent:#f2c27b;--accent2:#d98b3a;--accent-ink:#2b1700;--w:600px}
+.gb{position:relative;width:min(560px,100%);margin:0 auto;aspect-ratio:1;border-radius:14px;
+  background:linear-gradient(135deg,#e9c48a,#d7a660 60%,#c8954e);box-shadow:var(--shadow),inset 0 0 0 1px #ffffff40,inset 0 -6px 0 #0002}
+.gb svg.ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gb svg.ln line{stroke:#5a3c17;stroke-width:.06}
+.gb svg.ln circle{fill:#5a3c17}
+.hit{position:absolute;inset:0;cursor:pointer;touch-action:manipulation}
+.st{position:absolute;width:6%;height:6%;margin:-3% 0 0 -3%;border-radius:50%;pointer-events:none}
+.st.b{background:radial-gradient(circle at 35% 30%,#6a6f7a,#1b1d22 55%,#050608);box-shadow:0 2px 3px #0008}
+.st.w{background:radial-gradient(circle at 35% 30%,#fff,#e8e9ee 50%,#b0b5c0);box-shadow:0 2px 3px #0006}
+.st.new{animation:put .28s var(--spring)}
+@keyframes put{from{transform:scale(1.6);opacity:0}}
+.st.ghost{opacity:.55;animation:gh 1s ease-in-out infinite alternate}
+@keyframes gh{to{opacity:.3}}
+.st.lm::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#ff4d6d}
+.st.win{box-shadow:0 0 0 3px #ffd23f,0 0 14px #ffd23f}
+.cross{position:absolute;pointer-events:none;width:8%;height:8%;margin:-4% 0 0 -4%;border:2px solid #ff4d6d;border-radius:6px}
+.conf{display:flex;justify-content:center;gap:8px;margin-top:10px;min-height:44px}
+.conf .btn{min-width:130px}
+.pl .av .mini{width:20px;height:20px;border-radius:50%}
+.hint{text-align:center;color:var(--sub);font-size:12px;margin-top:6px}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>五目並べ</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>五目並べ</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><defs><radialGradient id="gb" cx=".35" cy=".3"><stop offset="0" stop-color="#6a6f7a"/><stop offset=".6" stop-color="#16181d"/></radialGradient><radialGradient id="gw" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b8bdc8"/></radialGradient></defs><rect x="8" y="8" width="184" height="184" rx="20" fill="#dcae68"/><g stroke="#5a3c17" stroke-width="1.6"><path d="M30 30v140M58 30v140M86 30v140M114 30v140M142 30v140M170 30v140M30 30h140M30 58h140M30 86h140M30 114h140M30 142h140M30 170h140"/></g><g fill="url(#gb)"><circle cx="58" cy="142" r="12"/><circle cx="86" cy="114" r="12"/><circle cx="114" cy="86" r="12"/><circle cx="142" cy="58" r="12"/><circle cx="170" cy="30" r="12"/></g><g fill="url(#gw)"><circle cx="86" cy="142" r="12"/><circle cx="114" cy="114" r="12"/><circle cx="58" cy="86" r="12"/><circle cx="142" cy="86" r="12"/></g><path d="M44 156L180 20" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" opacity=".9"/></svg></div>
+ <h2>五目並べ</h2><p class="tag">たて・よこ・ななめに、先に5つ並べた方の勝ち。<br>攻めと守りの読み合いを楽しもう。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">先手は黒。縦・横・斜めに5つ並べたら勝ち。</p>
 </main>
+<template id="rules">
+<p>15×15の線の交点に、黒と白の石を交互に置きます。黒が先手です。</p>
+<h4>勝ち負け</h4>
+<ul><li>自分の石を<b>たて・よこ・ななめに5つ以上</b>連続で並べたら勝ち。</li><li>盤がうまっても決着しなければ引き分け。</li><li>このゲームでは禁じ手なし（自由ルール）です。</li></ul>
+<h4>置き方</h4>
+<ul><li>交点をタップすると<b>仮置き</b>になります。もう一度同じ場所をタップするか「ここに置く」で確定。</li><li>「1タップで置く」設定にすると、すぐに確定します。</li></ul>
+<h4>コツ</h4>
+<ul><li>両端があいた3つ（三）や4つ（四）は要注意。早めに止めよう。</li><li>四と三を同時に作る「四三」は止められない必勝形です。</li></ul>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-const N=15,DIRS=[[1,0],[0,1],[1,1],[1,-1]];
-function winLine(b,p,i){
+const N=15,DIRS=[[1,0],[0,1],[1,1],[1,-1]],COLN=['黒','白'];
+const colOf=(s,p)=>p===s.first?0:1;
+function winLine(b,c,i){
   const x=i%N,y=i/N|0;
-  for(const[dx,dy]of DIRS){
-    const line=[i];
-    for(const sgn of[1,-1]){let cx=x+dx*sgn,cy=y+dy*sgn;
-      while(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]===p){line.push(cy*N+cx);cx+=dx*sgn;cy+=dy*sgn;}}
-    if(line.length>=5)return line;
-  }
+  for(const[dx,dy]of DIRS){const line=[i];
+    for(const sg of[1,-1]){let cx=x+dx*sg,cy=y+dy*sg;
+      while(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]===c){line.push(cy*N+cx);cx+=dx*sg;cy+=dy*sg;}}
+    if(line.length>=5)return line;}
   return null;
 }
-function scoreAt(b,p,i){
-  if(b[i]!=null)return -1;
-  const x=i%N,y=i/N|0;let total=0;
+/* 評価: ある点に c を置いたときの各方向の形 */
+function shape(b,c,i){
+  const x=i%N,y=i/N|0;let sc=0,fours=0,threes=0;
   for(const[dx,dy]of DIRS){
-    let cnt=1,open=0;
-    for(const sgn of[1,-1]){let cx=x+dx*sgn,cy=y+dy*sgn;
-      while(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]===p){cnt++;cx+=dx*sgn;cy+=dy*sgn;}
-      if(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]==null)open++;}
-    total+=[0,1,10,100,1000,100000][Math.min(cnt,5)]*(open+1);
+    let cnt=1,open=0,gap=0;
+    for(const sg of[1,-1]){let cx=x+dx*sg,cy=y+dy*sg,k=0;
+      while(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]===c){cnt++;cx+=dx*sg;cy+=dy*sg;}
+      if(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]==null){open++;
+        const nx=cx+dx*sg,ny=cy+dy*sg;if(nx>=0&&nx<N&&ny>=0&&ny<N&&b[ny*N+nx]===c)gap++;}}
+    if(cnt>=5){sc+=1e7;continue;}
+    if(cnt===4){if(open===2){sc+=2e5;fours+=2;}else if(open===1){sc+=1.2e4;fours++;}}
+    else if(cnt===3){if(open===2){sc+=gap?9000:8000;threes++;}else if(open===1)sc+=gap?2500:600;}
+    else if(cnt===2){if(open===2)sc+=gap?1500:400;else if(open===1)sc+=60;}
+    else{if(open===2)sc+=gap?120:20;else sc+=gap?30:2;}
+    if(gap&&cnt+gap>=4&&open)fours+=cnt===3?1:0;
   }
-  return total;
+  if(fours>=2||(fours>=1&&threes>=1))sc+=1.5e5;
+  else if(threes>=2)sc+=5e4;
+  return sc;
 }
+function candidates(b){
+  const out=[];
+  for(let i=0;i<N*N;i++){if(b[i]!=null)continue;const x=i%N,y=i/N|0;let near=false;
+    for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){const cx=x+dx,cy=y+dy;
+      if(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]!=null){near=true;break;}}
+    if(near)out.push(i);}
+  return out;
+}
+function bestMoves(b,c,k,atkW,defW,noise){
+  return candidates(b).map(i=>{const a=shape(b,c,i),d=shape(b,1-c,i);
+    return{i,a,d,v:a*atkW+d*defW+Math.random()*noise};}).sort((p,q)=>q.v-p.v).slice(0,k);
+}
+let pend=null;
 GameApp({
   id:'gom',
-  newState:()=>({b:Array(N*N).fill(null),turn:0,over:false,win:null,line:null,last:null}),
+  newState(){pend=null;const first=(Kit.round+1)%2;return{b:Array(N*N).fill(null),first,turn:first,over:false,win:null,line:null,last:null,n:0};},
   apply(s,p,m){
-    if(s.b[m]!=null)return false;
-    s.b[m]=p;s.last=m;
-    const line=winLine(s.b,p,m);
+    if(typeof m!=='number'||m<0||m>=N*N||s.b[m]!=null)return false;
+    const c=colOf(s,p);s.b[m]=c;s.last=m;s.n++;
+    const line=winLine(s.b,c,m);
     if(line){s.over=true;s.win=p;s.line=line;}
-    else if(s.b.every(v=>v!=null)){s.over=true;s.win=-1;}
+    else if(s.n>=N*N){s.over=true;s.win=-1;}
     else s.turn=1-p;
     return true;
   },
   cpuMove(s,level){
-    if(s.b.every(v=>v==null))return 112;
-    let best=null,bestScore=-1;
-    for(let i=0;i<N*N;i++){
-      if(s.b[i]!=null)continue;
-      const x=i%N,y=i/N|0;let near=false;
-      for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){
-        const cx=x+dx,cy=y+dy;
-        if(cx>=0&&cx<N&&cy>=0&&cy<N&&s.b[cy*N+cx]!=null)near=true;}
-      if(!near)continue;
-      const atk=scoreAt(s.b,1,i),def=scoreAt(s.b,0,i);
-      const sc=level===0?atk+def*0.3+Math.random()*400
-        :level===1?atk*1.1+def+Math.random()*3
-        :atk*1.15+def*1.05+(atk>=1000&&def>=1000?5000:0);
-      if(sc>bestScore){bestScore=sc;best=i;}
+    const c=colOf(s,1);
+    if(s.n===0)return 112;
+    if(level===0){const t=bestMoves(s.b,c,6,1,0.35,3000);return t[Math.random()*Math.min(4,t.length)|0].i;}
+    if(level===1){const t=bestMoves(s.b,c,3,1.05,0.95,400);return t[Math.random()<0.8?0:Math.random()*t.length|0].i;}
+    // つよい: 上位候補に対して相手の最善応手を引いた2手読み
+    const top=bestMoves(s.b,c,10,1.1,1,1);
+    if(top[0].a>=1e7)return top[0].i;
+    const winNow=top.find(t=>t.d>=1e7);if(winNow)return winNow.i;
+    let best=top[0].i,bv=-Infinity;
+    for(const t of top){
+      const b=s.b.slice();b[t.i]=c;
+      const r=bestMoves(b,1-c,3,1,0.9,0)[0];
+      const v=t.a*1.1+t.d-(r?r.a*0.95:0);
+      if(v>bv){bv=v;best=t.i;}
     }
     return best;
   },
   status(s,me,mode){
-    if(s.over)return s.win===-1?'引き分け':(s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'));
-    return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+(me===0?'黒':'白')+'）';
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    return s.turn===me?'あなたの番です（'+COLN[colOf(s,me)]+'）':Kit.who(s.turn,me,mode)+'が考え中…';
   },
-  render(el,s,me,mode,onCell){
-    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(15,1fr)">'+
-      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+(s.last===i?' last':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+
-        (v==null?'':'<span class="stone '+(v===0?'black':'white')+'"></span>')+'</button>').join('')+'</div>';
-    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  result(s,me,mode){
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:'盤が埋まりました'};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:'<b>'+Math.ceil(s.n/2)+'</b>手目で五連完成'}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:'三や四は早めに止めよう'};
+  },
+  render(el,s,me,mode,onCell,prev){
+    const can=!s.over&&s.turn===me;
+    if(!can)pend=null;
+    if(!el.querySelector('.gb')){
+      let ln='<svg class="ln" viewBox="-0.5 -0.5 15 15" preserveAspectRatio="none">';
+      for(let k=0;k<N;k++)ln+='<line x1="0" y1="'+k+'" x2="14" y2="'+k+'"/><line x1="'+k+'" y1="0" x2="'+k+'" y2="14"/>';
+      for(const[x,y]of[[3,3],[11,3],[7,7],[3,11],[11,11]])ln+='<circle cx="'+x+'" cy="'+y+'" r=".13"/>';
+      el.innerHTML='<div class="pls"></div><div class="gb">'+ln+'</svg><div class="stones"></div><div class="hit"></div></div><div class="conf"></div><div class="hint"></div>';
+      el.querySelector('.hit').addEventListener('click',e=>{
+        const st=Kit.s;if(!st||st.over||st.turn!==Kit.me)return;
+        const r=e.currentTarget.getBoundingClientRect();
+        const x=Math.round((e.clientX-r.left)/r.width*N-0.5),y=Math.round((e.clientY-r.top)/r.height*N-0.5);
+        if(x<0||y<0||x>=N||y>=N)return;const i=y*N+x;if(st.b[i]!=null)return;
+        if(Kit.opt('tap')==='1'||pend===i){pend=null;Kit.buzz(10);Kit.onCell(i);}
+        else{pend=i;Kit.sfx.tap();draw(Kit.s);}
+      });
+    }
+    const pl=[me,1-me].map(p=>{const c=colOf(s,p);return{name:Kit.who(p,me,mode),sub:COLN[c]+(p===s.first?'・先手':''),
+      av:'<span class="mini st '+(c?'w':'b')+'" style="position:static;margin:0;width:20px;height:20px"></span>',on:!s.over&&s.turn===p};});
+    el.querySelector('.pls').innerHTML=Kit.players(pl);
+    draw(s,prev);
+    if(prev&&prev.n===s.n-1)Kit.sfx.stone();
   }
 });
+function draw(s,prev){
+  const el=document.getElementById('board'),me=Kit.me;
+  const pos=i=>'left:'+((i%N)+0.5)/N*100+'%;top:'+(((i/N|0)+0.5)/N*100)+'%';
+  let h='';
+  for(let i=0;i<N*N;i++){const v=s.b[i];if(v==null)continue;
+    h+='<span class="st '+(v?'w':'b')+(s.last===i?' lm':'')+(prev&&prev.b[i]==null?' new':'')+(s.line&&s.line.includes(i)?' win':'')+'" style="'+pos(i)+'"></span>';}
+  if(pend!=null)h+='<span class="st ghost '+(colOf(s,me)?'w':'b')+'" style="'+pos(pend)+'"></span><span class="cross" style="'+pos(pend)+'"></span>';
+  el.querySelector('.stones').innerHTML=h;
+  const conf=el.querySelector('.conf');
+  conf.innerHTML=pend!=null?'<button class="btn" data-x="c">やめる</button><button class="btn primary" data-x="ok">ここに置く</button>':'';
+  conf.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(b.dataset.x==='ok'){const i=pend;pend=null;Kit.onCell(i);}else{pend=null;draw(Kit.s);}});
+  el.querySelector('.hint').textContent=!s.over&&s.turn===me&&pend==null&&Kit.opt('tap')!=='1'?'置きたい交点をタップ → もう一度タップで確定':'';
+}
+Kit.option('tap','置き方',[['2','確認してから'],['1','1タップで置く']],'2');
 </script>
 </body>
 </html>
