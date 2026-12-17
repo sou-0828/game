@@ -2,58 +2,211 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="shared/gate.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ゲーム</title>
+<script src="shared/gate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 0%,#24346b,#0b1030 60%,#05071a);display:flex;align-items:center;justify-content:center;padding:24px}
-main{width:min(640px,100%)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:520px){.grid{grid-template-columns:1fr}}
-.sub{color:#c9d2ea;margin:0 0 20px;font-size:14px}
-h1{margin:0 0 20px;font-size:28px;letter-spacing:.06em}
-.g{display:flex;align-items:center;gap:14px;padding:18px;border-radius:18px;background:#ffffff12;border:1px solid #ffffff24;color:inherit;text-decoration:none;transition:transform .15s,background .15s}
-.g:hover,.g:focus-visible{background:#ffffff1f;transform:translateY(-2px)}
-.g:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-.i{flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:34px}
-.t1{background:linear-gradient(135deg,#ff8fab,#ffd166)}
-.t2{background:linear-gradient(135deg,#2ec4b6,#2f8cff)}
-.t3{background:linear-gradient(135deg,#ffd23f,#ff8c42)}
-.t4{background:linear-gradient(135deg,#128a4c,#2ec4b6)}
-.t5{background:linear-gradient(135deg,#c89b5a,#8a5a2b)}
-.t6{background:linear-gradient(135deg,#7b5cff,#ff6ec7)}
-b{display:block;font-size:20px;margin-bottom:4px}
-span{color:#c9d2ea;font-size:14px;line-height:1.5}
+:root{--bg:#efe9df;--bg2:#e4dccf;--panel:#fbfaf7;--line:#d8d0c3;--ink:#3b3b3b;--sub:#77726a;--red:#e2342b}
+*{box-sizing:border-box;margin:0}
+html,body{touch-action:manipulation}
+body{min-height:100vh;min-height:100dvh;font-family:"M PLUS Rounded 1c",system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse 120% 70% at 50% 0%,#f8f4ed,var(--bg) 55%,var(--bg2));-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+.top{display:flex;align-items:baseline;gap:14px;padding:18px 28px 0}
+.top h1{font-size:22px;font-weight:800;letter-spacing:.08em}
+.top p{font-size:13px;color:var(--sub)}
+
+/* ---------- 情報パネル（吹き出し） ---------- */
+.info{position:relative;margin:18px auto 0;width:min(980px,calc(100% - 40px));background:var(--panel);border:1.5px solid var(--line);border-radius:18px;
+  box-shadow:0 18px 40px #6b5a3f22,0 2px 0 #fff inset;padding:22px 26px;display:grid;grid-template-columns:auto 1fr;gap:6px 26px;align-items:center}
+.info::after,.info::before{content:"";position:absolute;left:50%;bottom:-17px;width:30px;height:17px;margin-left:-15px;clip-path:polygon(0 0,100% 0,50% 100%)}
+.info::before{background:var(--line);bottom:-19px;width:34px;height:19px;margin-left:-17px}
+.info::after{background:var(--panel)}
+.thumb{grid-row:1/4;width:180px;height:150px;position:relative;display:grid;place-items:center}
+.thumb .obj{width:170px;height:170px}
+.hd{display:flex;align-items:center;gap:14px;min-width:0}
+.no{flex:none;min-width:46px;height:46px;padding:0 6px;display:grid;place-items:center;background:#3b3b3b;color:#fff;font-size:22px;font-weight:700;border-radius:4px}
+.hd h2{font-size:30px;font-weight:800;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desc{font-size:16px;font-weight:700;color:#55524c;line-height:1.6}
+.ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:14px;color:var(--sub);font-weight:700}
+.ft .pl{border:1.5px solid var(--line);border-radius:99px;padding:3px 12px;color:var(--ink);background:#fff}
+.ft .go{margin-left:auto;border:0;border-radius:12px;background:var(--red);color:#fff;font:inherit;font-size:16px;font-weight:800;padding:10px 22px;cursor:pointer;
+  box-shadow:0 4px 0 #a51f18;transition:transform .1s,box-shadow .1s}
+.ft .go:active{transform:translateY(3px);box-shadow:0 1px 0 #a51f18}
+.swap{animation:swap .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes swap{from{opacity:0;transform:translateY(6px)}}
+
+/* ---------- アイコン（実物写真を床になじませる） ---------- */
+.obj{position:relative;width:110px;height:110px;display:block}
+.obj img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+/* ---------- 横一列の棚（PC） ---------- */
+.shelf{position:relative;margin-top:24px}
+.row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:40px calc(50% - 80px) 20px;cursor:grab;user-select:none;-webkit-user-select:none}
+.row::-webkit-scrollbar{display:none}
+.row.drag{cursor:grabbing;scroll-snap-type:none}
+.it{flex:none;width:160px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:26px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;
+  perspective:500px;transform:scale(var(--k,1));opacity:var(--o,1);transition:opacity .15s}
+.it .lift{position:relative;z-index:0;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.it .obj{transition:transform .25s ease}
+.it .ring{position:absolute;z-index:-1;left:50%;bottom:-26px;width:150px;height:54px;margin-left:-75px;border-radius:50%;border:4px solid var(--red);opacity:0;transform:scale(.7);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.it .lbl{font-size:14px;font-weight:800;color:#8b857b;white-space:nowrap;transition:color .2s}
+.it.sel .lift{transform:scale(1.2)}
+.it.sel .ring{opacity:1;transform:none}
+.it.sel .lbl{color:var(--ink)}
+.it:focus-visible{outline:none}.it:focus-visible .lbl{outline:2px solid var(--red);outline-offset:4px;border-radius:4px}
+.arw{position:absolute;top:50%;margin-top:-40px;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:24px;font-weight:800;cursor:pointer;z-index:2;box-shadow:0 6px 14px #6b5a3f22}
+.arw.l{left:18px}.arw.r{right:18px}
+.hint{text-align:center;font-size:13px;color:var(--sub);padding:4px 0 18px;font-weight:700}
+.hint kbd{font-family:inherit;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 6px;background:#fff;color:var(--ink);margin:0 2px}
+@media (hover:hover){.it:hover .obj{transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg))}.it:not(.sel):hover .lift{transform:scale(1.05)}}
+
+/* ---------- スマホ：縦リスト ---------- */
+@media (max-width:767px){
+  .top{padding:14px 16px 0}.top p{display:none}
+  .info{position:sticky;top:8px;z-index:5;width:calc(100% - 20px);margin-top:10px;padding:14px;grid-template-columns:auto 1fr;gap:6px 12px;border-radius:16px}
+  .info::before,.info::after{display:none}
+  .thumb{grid-row:1/3;width:84px;height:84px}
+  .thumb .obj{width:96px;height:96px}
+  .no{min-width:30px;height:30px;font-size:15px}
+  .hd{gap:9px}.hd h2{font-size:20px}
+  .desc{font-size:13px;grid-column:2}
+  .ft{grid-column:1/-1;font-size:12px;gap:6px 12px}
+  .ft .go{padding:8px 16px;font-size:14px}
+  .shelf{margin-top:8px}
+  .row{display:grid;grid-template-columns:1fr;gap:10px;overflow:visible;padding:8px 10px 24px;cursor:default;scroll-snap-type:none}
+  .it{width:auto;flex-direction:row;gap:14px;padding:10px 14px;border-radius:16px;background:#ffffffa0;border:1.5px solid transparent;transform:none;opacity:1;text-align:left;perspective:none}
+  .it .obj{width:76px;height:76px;margin:-6px 0}
+  .it .ring{display:none}
+  .it .lbl{font-size:16px;color:var(--ink)}
+  .it .sm{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-top:2px}
+  .it.sel{border-color:var(--red);background:#fff;box-shadow:0 6px 16px #6b5a3f22}
+  .it.sel .lift{transform:translateY(-3px) scale(1.06)}
+  .arw,.hint{display:none}
+}
+@media (min-width:768px){
+  .it .sm{display:none}
+  body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  .info{padding:26px 30px;gap:8px 30px}
+  .thumb{width:230px;height:180px}.thumb .obj{width:220px;height:220px}
+  .hd h2{font-size:36px}.no{min-width:54px;height:54px;font-size:26px}
+  .desc{font-size:18px}
+  .info{margin-top:auto}
+  .shelf{margin-top:clamp(8px,4vh,56px)}
+  .hint{margin-bottom:auto}
+  .top{position:absolute;left:0;top:0}
+  .row{padding:60px calc(50% - 90px) 30px}
+  .it{width:180px;gap:6px}
+  .it .obj{width:150px;height:150px}
+  .it .ring{width:170px;height:58px;margin-left:-85px;bottom:14px}
+  .hint{padding:6px 0 0}
+  body{padding:64px 0 20px}
+}
+@media (min-width:768px) and (max-height:620px){.thumb{width:170px;height:130px}.thumb .obj{width:150px;height:150px}.info{padding:16px 22px}.row{padding-top:44px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<main>
-<h1>ゲーム</h1>
-<p class="sub">身内で遊ぶゲーム集。オンライン対戦は部屋の4桁コードで参加できるよ</p>
-<div class="grid">
-<a class="g" href="nokkete-tower/"><div class="i t1" aria-hidden="true">🗼</div><div><b>のっけてタワー</b><span>交代でピースを積み上げて、落としたら負けの物理パズル対戦</span></div></a>
-<a class="g" href="daifugo/"><div class="i t2" aria-hidden="true">🃏</div><div><b>大富豪</b><span>友だちやCPUとオンラインで遊べるトランプの大富豪</span></div></a>
-<a class="g" href="tictactoe/"><div class="i t3" aria-hidden="true">⭕</div><div><b>○×ゲーム</b><span>3つ並べたら勝ちの定番</span></div></a>
-<a class="g" href="reversi/"><div class="i t4" aria-hidden="true">⚫</div><div><b>リバーシ</b><span>石をはさんでひっくり返すボードゲーム</span></div></a>
-<a class="g" href="gomoku/"><div class="i t5" aria-hidden="true">⚪</div><div><b>五目並べ</b><span>5つ並べたら勝ち</span></div></a>
-<a class="g" href="memory/"><div class="i t6" aria-hidden="true">🂠</div><div><b>神経衰弱</b><span>同じ絵のカードをそろえる記憶ゲーム</span></div></a>
+<header class="top"><h1>ゲーム</h1><p>身内で遊ぶゲーム集。オンライン対戦は部屋の4桁コードで参加できるよ</p></header>
+<section class="info" id="info" aria-live="polite"></section>
+<div class="shelf">
+  <button class="arw l" aria-label="前のゲーム">‹</button>
+  <div class="row" id="row" role="listbox" aria-label="ゲーム一覧"></div>
+  <button class="arw r" aria-label="次のゲーム">›</button>
 </div>
-<a class="card" href="mancala/"><span class="emoji">🪨</span><span><b>マンカラ</b><small>石を配って倉庫に集める</small></span></a>
-<a class="card" href="dots-boxes/"><span class="emoji">⬜</span><span><b>ドット＆ボックス</b><small>線を引いて四角を取る</small></span></a>
-<a class="card" href="connect-four/"><span class="emoji">🔴</span><span><b>コネクトフォー</b><small>コマを落として4つ並べる</small></span></a>
-<a class="card" href="hex/"><span class="emoji">⬡</span><span><b>ヘックス</b><small>自分の辺同士をつなげる</small></span></a>
-<a class="card" href="rabbit-hounds/"><span class="emoji">🐰</span><span><b>ウサギと猟犬</b><small>逃げるか、囲むか</small></span></a>
-<a class="card" href="yacht/"><span class="emoji">🎲</span><span><b>ヨット</b><small>サイコロで役を作る</small></span></a>
-<a class="card" href="hit-blow/"><span class="emoji">🔢</span><span><b>ヒット＆ブロー</b><small>4桁の数字を当てる</small></span></a>
-<a class="card" href="war/"><span class="emoji">⚔️</span><span><b>戦争</b><small>めくって大きい方が勝ち</small></span></a>
-<a class="card" href="pig-tail/"><span class="emoji">🐷</span><span><b>ぶたのしっぽ</b><small>同じマークで場を取る</small></span></a>
-<a class="card" href="takoyaki/"><span class="emoji">🐙</span><span><b>たこやき</b><small>1〜10をそろえる</small></span></a>
-<a class="card" href="slide-puzzle/"><span class="emoji">🧩</span><span><b>スライドパズル</b><small>1人用・順番に並べる</small></span></a>
-<a class="card" href="six-ball/"><span class="emoji">🔵</span><span><b>6ボールパズル</b><small>1人用・色をそろえる</small></span></a>
-<a class="card" href="target/"><span class="emoji">🎯</span><span><b>的あて</b><small>動く的を狙う</small></span></a>
-<a class="card" href="piano/"><span class="emoji">🎹</span><span><b>ピアノ</b><small>自由に弾ける</small></span></a>
-</main>
+<p class="hint"><kbd>←</kbd><kbd>→</kbd> えらぶ　<kbd>Enter</kbd> あそぶ　選んだゲームをもう一度クリックしても始まるよ</p>
+<noscript><p style="padding:20px">JavaScriptをオンにしてね</p></noscript>
+<script>
+/* ゲーム一覧：ここだけ編集すればメニューに反映される
+   id=フォルダ名 / name / desc / icon=絵文字 / col=アイコン色 / players=対応人数 */
+const GAMES=[
+  {"id": "nokkete-tower", "name": "のっけてタワー", "desc": "交代でピースを積み上げて、落としたら負けの物理パズル対戦", "icon": "🗼", "col": "#ff8fab,#ffd166", "players": "1〜2人"},
+  {"id": "daifugo", "name": "大富豪", "desc": "友だちやCPUとオンラインで遊べるトランプの大富豪", "icon": "🃏", "col": "#2ec4b6,#2f8cff", "players": "複数人"},
+  {"id": "tictactoe", "name": "○×ゲーム", "desc": "3つ並べたら勝ちの定番", "icon": "⭕", "col": "#ffd23f,#ff8c42", "players": "1〜2人"},
+  {"id": "reversi", "name": "リバーシ", "desc": "石をはさんでひっくり返すボードゲーム", "icon": "⚫", "col": "#128a4c,#2ec4b6", "players": "1〜2人"},
+  {"id": "gomoku", "name": "五目並べ", "desc": "5つ並べたら勝ち", "icon": "⚪", "col": "#c89b5a,#8a5a2b", "players": "1〜2人"},
+  {"id": "memory", "name": "神経衰弱", "desc": "同じ絵のカードをそろえる記憶ゲーム", "icon": "🂠", "col": "#7b5cff,#ff6ec7", "players": "1〜2人"},
+  {"id": "mancala", "name": "マンカラ", "desc": "石を配って自分の倉庫に多く集めた方が勝ち", "icon": "🪨", "col": "#e0a96d,#8a4f2b", "players": "1〜2人"},
+  {"id": "dots-boxes", "name": "ドット＆ボックス", "desc": "線を引いて四角を閉じたら自分の陣地", "icon": "✏️", "col": "#5ec8ff,#2f6bff", "players": "1〜2人"},
+  {"id": "connect-four", "name": "コネクトフォー", "desc": "コマを落として縦・横・ななめに4つ並べる", "icon": "🔴", "col": "#ff5f6d,#ffc371", "players": "1〜2人"},
+  {"id": "hex", "name": "ヘックス", "desc": "自分の色の辺どうしをつないだら勝ち", "icon": "🔷", "col": "#4facfe,#e94e77", "players": "1〜2人"},
+  {"id": "rabbit-hounds", "name": "ウサギと猟犬", "desc": "逃げきるか、追いつめるかの頭脳戦", "icon": "🐰", "col": "#a8e063,#56ab2f", "players": "1〜2人"},
+  {"id": "yacht", "name": "ヨット", "desc": "サイコロを振って役をそろえ、得点を競う", "icon": "🎲", "col": "#f7971e,#ffd200", "players": "1〜2人"},
+  {"id": "hit-blow", "name": "ヒット＆ブロー", "desc": "相手のひみつの数字をヒントから当てる", "icon": "🔢", "col": "#00c6ff,#0072ff", "players": "1〜2人"},
+  {"id": "war", "name": "戦争", "desc": "カードをめくって大きい方が勝ち", "icon": "⚔️", "col": "#cb356b,#bd3f32", "players": "1〜2人"},
+  {"id": "pig-tail", "name": "ぶたのしっぽ", "desc": "同じマークや数字を出したら場札を引き取り", "icon": "🐷", "col": "#ff9a9e,#fad0c4", "players": "1〜2人"},
+  {"id": "takoyaki", "name": "たこやき", "desc": "カードを並べて1〜10を先にそろえる", "icon": "🐙", "col": "#f46b45,#eea849", "players": "1〜2人"},
+  {"id": "slide-puzzle", "name": "スライドパズル", "desc": "1人用・タイルをすべらせて元どおりに", "icon": "🧩", "col": "#43cea2,#185a9d", "players": "1人用"},
+  {"id": "six-ball", "name": "6ボールパズル", "desc": "1人用・同じ色を6つつなげて消す", "icon": "🔵", "col": "#8e2de2,#4a00e0", "players": "1人用"},
+  {"id": "target", "name": "的あて", "desc": "動く的と風を読んで高得点をねらう", "icon": "🎯", "col": "#ff512f,#f09819", "players": "1〜2人"},
+  {"id": "piano", "name": "ピアノ", "desc": "自由に弾いたり、曲のレッスンをしたり", "icon": "🎹", "col": "#3a3d5c,#8e9eff", "players": "1人用"}
+];
+(function(){
+const $=s=>document.querySelector(s),row=$('#row'),info=$('#info');
+const wide=matchMedia('(min-width:768px)');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const obj=g=>'<span class="obj"><img src="icons/'+g.id+'.webp" alt="" draggable="false"></span>';
+row.innerHTML=GAMES.map((g,i)=>'<button class="it" role="option" data-i="'+i+'"><span class="lift">'+obj(g)+'<span class="ring"></span></span><span><span class="lbl">'+esc(g.name)+'</span><span class="sm">'+esc(g.players)+'</span></span></button>').join('');
+const its=[...row.children];
+let cur=Math.min(GAMES.length-1,Math.max(0,+(localStorage.getItem('menu-sel')||0)||0));
+const open=i=>{location.href=GAMES[i].id+'/';};
+function panel(){
+  const g=GAMES[cur];
+  info.innerHTML='<div class="thumb swap">'+obj(g)+'</div>'+
+    '<div class="hd swap"><span class="no">'+(cur+1)+'</span><h2>'+esc(g.name)+'</h2></div>'+
+    '<p class="desc swap">'+esc(g.desc)+'</p>'+
+    '<div class="ft swap"><span class="pl">👥 '+esc(g.players)+'</span><button class="go">▶ あそぶ</button></div>';
+  info.querySelector('.go').onclick=()=>open(cur);
+}
+function select(i,how){
+  i=Math.max(0,Math.min(GAMES.length-1,i));
+  const ch=i!==cur;cur=i;localStorage.setItem('menu-sel',cur);
+  its.forEach((e,k)=>{e.classList.toggle('sel',k===cur);e.setAttribute('aria-selected',k===cur)});
+  if(ch||how==='init')panel();
+  if(how!=='scroll'){
+    if(wide.matches)row.scrollTo({left:its[cur].offsetLeft+its[cur].offsetWidth/2-row.clientWidth/2,behavior:how==='init'?'auto':'smooth'});
+    else if(how!=='init'&&how!=='tap')its[cur].scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+}
+/* 遠近感：中央から離れるほど小さく薄く */
+function persp(){
+  if(!wide.matches){its.forEach(e=>{e.style.removeProperty('--k');e.style.removeProperty('--o')});return;}
+  const c=row.scrollLeft+row.clientWidth/2;
+  its.forEach(e=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c)/e.offsetWidth;
+    e.style.setProperty('--k',(1-Math.min(d,4)*.09).toFixed(3));e.style.setProperty('--o',(1-Math.min(d,5)*.14).toFixed(3));});
+}
+let raf=0,st=0;
+row.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;persp();});
+  if(!wide.matches)return;clearTimeout(st);st=setTimeout(()=>{if(dragging)return;
+    const c=row.scrollLeft+row.clientWidth/2;let b=0,bd=1e9;its.forEach((e,k)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<bd){bd=d;b=k}});
+    if(b!==cur)select(b,'scroll');},90);},{passive:true});
+/* タップ：選択中ならひらく、そうでなければ選ぶ */
+let moved=false;
+its.forEach((e,k)=>e.addEventListener('click',()=>{if(moved)return;if(k===cur)open(k);else select(k,'tap');}));
+/* ドラッグ（マウス） */
+let dragging=false,sx=0,sl=0;
+row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!wide.matches)return;dragging=true;moved=false;sx=e.clientX;sl=row.scrollLeft;});
+addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-sx;if(Math.abs(dx)>5&&!moved){moved=true;row.classList.add('drag');}if(moved)row.scrollLeft=sl-dx;});
+addEventListener('pointerup',()=>{if(!dragging)return;dragging=false;
+  if(moved){row.classList.remove('drag');const c=row.scrollLeft+row.clientWidth/2;let b=0,bd=1e9;its.forEach((e,k)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<bd){bd=d;b=k}});
+    select(b,'snap');setTimeout(()=>moved=false,0);}});
+/* ホイール：1目盛りで1つ */
+let wl=0;row.addEventListener('wheel',e=>{if(!wide.matches)return;e.preventDefault();const v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+  const t=Date.now();if(Math.abs(v)<3||t-wl<160)return;wl=t;select(cur+(v>0?1:-1));},{passive:false});
+/* キー */
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||(!wide.matches&&e.key==='ArrowDown')){e.preventDefault();select(cur+1);}
+  else if(e.key==='ArrowLeft'||(!wide.matches&&e.key==='ArrowUp')){e.preventDefault();select(cur-1);}
+  else if(e.key==='Enter'){e.preventDefault();open(cur);}});
+$('.arw.l').onclick=()=>select(cur-1);$('.arw.r').onclick=()=>select(cur+1);
+/* マウスを乗せると少し傾く */
+its.forEach(e=>{e.addEventListener('mousemove',ev=>{const r=e.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
+  e.style.setProperty('--ry',(x*36).toFixed(1)+'deg');e.style.setProperty('--rx',(-y*28).toFixed(1)+'deg');});
+  e.addEventListener('mouseleave',()=>{e.style.setProperty('--ry','0deg');e.style.setProperty('--rx','0deg');});});
+wide.addEventListener('change',()=>{persp();select(cur,'init');});
+addEventListener('resize',persp);
+select(cur,'init');persp();
+})();
+</script>
 </body>
 </html>
