@@ -33,7 +33,7 @@
 .sheet td.n{text-align:center;width:64px;font-weight:800;font-variant-numeric:tabular-nums}
 .sheet td.nm small{color:var(--mute);font-size:10px;margin-left:4px}
 .sheet td.me{background:#ffffff08}
-.sheet tr.opt{cursor:pointer}
+.sheet tr.opt{cursor:pointer;display:table-row} /* kit.cssの.opt(flex)と衝突回避 */
 .sheet tr.opt td.me{color:#ffd23f99}
 .sheet tr.opt td.me.z{color:#ffffff40}
 @media(hover:hover){.sheet tr.opt:hover td{background:#ffffff12}}
@@ -49,6 +49,42 @@
 .c3{position:relative;width:100%;height:min(300px,calc((100vw - 28px)*0.6),44vh);touch-action:manipulation}
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .c3wrap .rollrow{margin-top:4px}
+
+/* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
+@media (min-width:768px){
+  :root{--w:1540px}
+  main,.top{width:min(1540px,100%)}
+  .hero .art{width:330px}
+  #status{font-size:16px;padding:8px 26px}
+
+  body{padding:10px 28px 12px}
+  .top{height:46px}
+  #status{min-height:40px;margin:2px auto 8px}
+  .panel{margin-top:10px}.panel button{min-height:44px}
+  .scorebar{margin-top:8px}.scorebar div{padding:4px}.scorebar b{font-size:16px}
+  #board{display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);
+    grid-template-areas:"players tray" "sheet tray" "sheet hint";column-gap:30px;align-items:start}
+  .players{grid-area:players;margin:0 0 14px}
+  .pl{padding:12px 16px}.pl .sc{font-size:28px}.pl .nm{font-size:14px}
+  .c3wrap,.tray{grid-area:tray;width:100%;margin:0}
+  .c3{height:auto;aspect-ratio:1.74;max-height:calc(100dvh - 255px)}
+  .tray{padding:34px 22px 26px}
+  .die{--sz:104px}.dice{min-height:128px;gap:22px}
+  .rollrow{margin-top:14px;gap:14px}
+  .rollrow .btn{min-width:240px;min-height:60px;font-size:19px;border-radius:16px}
+  .pips b{width:13px;height:13px}
+  .hint{grid-area:hint;font-size:14px;margin:8px 0 0;min-height:22px}
+  .sheet{grid-area:sheet;height:100%;font-size:17px;border-radius:20px;table-layout:fixed}
+  .sheet td.nm{white-space:nowrap;overflow:hidden}
+  .sheet td{height:42px;padding:0 18px}
+  .sheet td.n{width:88px}
+  .sheet td.nm small{font-size:12px}
+  .sheet .hd td{height:34px;font-size:14px}
+  .sheet tr.sub td{height:32px;font-size:13px;white-space:nowrap}
+  .sheet tr.tot td{height:48px;font-size:20px}
+  .sheet tr.sel td.me{font-size:21px}
+  .panel button{min-height:44px;font-size:15px;padding:0 22px}
+}
 </style>
 </head>
 <body class="menu">

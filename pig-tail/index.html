@@ -47,6 +47,73 @@
 
 .cnt3{position:absolute;left:2%;bottom:2%;font-size:12px;font-weight:800;color:#5a2236;white-space:nowrap;background:#fffb;padding:2px 10px;border-radius:10px;pointer-events:none;z-index:3}
 .opp3 .hand.opp{justify-content:center}.opp3 .hand.opp .hc:first-child{margin-left:0}.opp3 .hand.opp .hc:last-child{margin-right:0}
+
+/* ===== PC横長レイアウト（PC前提・768px以上。スマホは従来の縦積み） =====
+   盤面を画面高さいっぱいに大きくし、status/対戦者/ボタン/スコアは右サイドパネルへ。
+   #board を display:contents にして、renderが #board 内に描く要素も
+   main のグリッドに直接配置する（DOM・ロジックは無変更）。 */
+@media (min-width:768px){
+  body{padding:10px 18px 14px}
+  .top{width:min(1560px,100%)}
+  /* メニュー：左にヒーロー、右に操作パネル */
+  body.menu .top{width:min(1180px,100%)}
+  body.menu main{width:min(1180px,100%);min-height:calc(100dvh - 86px);
+    display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:56px;align-items:center}
+  body.menu .hero{grid-column:1;grid-row:1;padding:0}
+  body.menu .hero .art{width:min(340px,36vw)}
+  body.menu .hero h2{font-size:48px}
+  body.menu .hero p.tag{font-size:16px}
+  body.menu .panel{grid-column:2;grid-row:1;width:100%}
+  /* プレイ中：左=盤面（高さいっぱい）、右=サイドパネル */
+  body:not(.menu) main{width:min(1560px,100%);min-height:calc(100dvh - 76px);
+    display:grid;grid-template-columns:minmax(0,1fr) 350px;column-gap:26px;row-gap:12px;align-content:start}
+  body:not(.menu) #board{display:contents}
+  #status{grid-area:status;margin:0;width:100%;min-height:48px;font-size:16px;padding:10px 18px}
+  .pls{grid-area:pls}
+  .pls .players,#board>.players{flex-direction:column;margin:0;width:100%}
+  .pl{padding:13px 16px;border-radius:18px}
+  .pl.r{flex-direction:row;text-align:left}
+  .pl .av{width:40px;height:40px;font-size:21px}
+  .pl .nm{font-size:15px}.pl .nm small{font-size:12px}
+  .pl .sc{font-size:30px}
+  body:not(.menu) .panel{grid-area:panel;margin:0;width:100%}
+  body:not(.menu) .panel button{flex:1 1 42%;min-height:52px;font-size:15px}
+  .scorebar{grid-area:score;margin:0;width:100%}
+  .scorebar div{padding:10px;font-size:12px}.scorebar b{font-size:23px}
+  .c3wrap{grid-area:board;justify-self:center;margin:0;height:calc(100dvh - 76px)}
+  .c3{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+}
+
+@media (min-width:768px){
+  body:not(.menu) main{grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"board status" "board pls" "board opp" "board hl" "board hand" "board act" "board tip" "board ." "board panel" "board score"}
+  /* 丸テーブル：高さいっぱいの正方形近くまで */
+  .c3wrap{width:min(100%,calc((100dvh - 76px)*0.98))}
+  .opp3{grid-area:opp}.hl3{grid-area:hl}.hand3{grid-area:hand}
+  .act3{grid-area:act}.tip3{grid-area:tip}
+  #board>.hand.opp{grid-area:opp}
+  #board>.hl{grid-area:hl}
+  #board>.hand:not(.opp){grid-area:hand}
+  #board>.act{grid-area:act}
+  #board>.tip{grid-area:tip}
+  .hl{font-size:13px;padding:0 2px}.hl b{font-size:20px}
+  /* 手札はサイドパネル内で折り返して全部見せる */
+  .hand{flex-wrap:wrap;justify-content:center;overflow:visible;min-height:0;
+    padding:12px 4px 4px;row-gap:8px}
+  .hand .hc,.hand.tight .hc:not(:first-child){margin:0 -13px}
+  .hand .hc:first-child{margin-left:-13px}.hand .hc:last-child{margin-right:-13px}
+  .hand .hc .pc{--cw:64px}
+  .hand.opp{min-height:0;padding-top:8px}
+  .opp3 .hand.opp .hc:first-child{margin-left:-11px}
+  .opp3 .hand.opp .hc:last-child{margin-right:-11px}
+  .hand.opp .hc{margin:0 -11px}.hand.opp .hc .pc{--cw:50px}
+  .act{margin:0;min-height:52px}.act .btn{flex:1;min-height:52px;font-size:16px}
+  .tip{font-size:13px}
+  .cnt3{font-size:14px;padding:4px 14px}
+  /* 3Dが使えない時のCSS版も大きく */
+  .tbl{grid-area:board;justify-self:center;align-self:center;margin:0;
+    width:min(100%,calc((100dvh - 76px)*0.98))}
+}
 </style>
 </head>
 <body class="menu">

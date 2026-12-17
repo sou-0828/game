@@ -36,6 +36,51 @@
 .c3wrap{position:relative;width:min(560px,100%);margin:0 auto}
 .c3{position:relative;width:100%;height:min(calc(min(560px,100vw - 28px)*.94),68vh);touch-action:manipulation}
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+
+/* ===== PC横長レイアウト（768px以上。スマホは従来の縦積みのまま） ===== */
+@media (min-width:768px){
+  body{padding:8px 16px 12px}
+  .top{width:min(1568px,100%);height:46px}
+  main{width:min(1568px,100%);height:calc(100dvh - 66px)}
+  /* メニュー: 左ヒーロー・右パネルの2カラム */
+  body.menu main{display:grid;grid-template-columns:minmax(0,1fr) min(420px,44vw);
+    grid-template-areas:"hero panel";align-items:center;column-gap:32px}
+  body.menu .hero{grid-area:hero;padding:0}
+  body.menu .hero .art{width:min(400px,38vw)}
+  body.menu .hero h2{font-size:52px}
+  body.menu .hero p.tag{font-size:16px}
+  body.menu .opts{width:min(440px,100%)}
+  body.menu .panel{grid-area:panel;width:min(420px,100%);justify-self:end}
+  /* 対戦中: 左に盤面、右サイドにstatus/ボタン/score */
+  body:not(.menu) main{display:grid;gap:12px 16px;
+    grid-template-columns:minmax(0,1fr) clamp(240px,24vw,300px);
+    grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"board status" "board panel" "board score"}
+  body:not(.menu) #board{grid-area:board;height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center}
+  body:not(.menu) #status{grid-area:status;margin:0;width:100%;align-self:start;
+    font-size:16px;padding:14px 16px;border-radius:18px}
+  body:not(.menu) #panel{grid-area:panel;margin:0;justify-content:flex-start}
+  body:not(.menu) #panel button{flex:1 1 40%;min-height:52px;font-size:15px}
+  body:not(.menu) .scorebar{grid-area:score;margin:0;width:100%;align-self:start}
+  body:not(.menu) .scorebar div{padding:10px 6px;font-size:12px}
+  body:not(.menu) .scorebar b{font-size:24px}
+  /* 盤面キャンバスを残り全部に広げる（fitは実サイズ追従済み） */
+  .c3wrap{width:100%;flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+  .c3{height:auto;min-height:0}
+  .players{margin:0 0 8px;justify-content:space-between}
+  .pl{padding:7px 14px;flex:0 1 480px}
+  .pl .av{width:34px;height:34px;font-size:18px}
+  .pl .nm{font-size:13px}
+  .pl .sc{font-size:26px}
+}
+
+@media (min-width:768px){
+  /* 確認ボタンは盤面下部に重ねて、紙の高さを削らない */
+  .conf{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;margin:0;min-height:0}
+  .conf .btn{min-height:50px;padding:0 26px;font-size:15px;box-shadow:var(--shadow)}
+  .conf .btn:not(.primary){background:#141a33ee;color:#fff}
+  .paper{width:min(100%,calc(100dvh - 220px))} /* DOMフォールバック */
+}
 </style>
 </head>
 <body class="menu">

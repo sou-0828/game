@@ -47,8 +47,66 @@
 .pot3{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);font-size:12px;color:#fff;font-weight:800;background:#0009;padding:2px 10px;border-radius:10px;pointer-events:none;z-index:3;white-space:nowrap}
 .pot3:empty{display:none}
 .chip3{position:absolute;background:#0007;color:#fff;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:800;pointer-events:none;z-index:3;white-space:nowrap}
-.chip3.top{top:2.5%;left:2.5%}
+.chip3.top{top:2.5%;left:2.5%;display:block;width:auto;height:auto;margin:0}
 .chip3.bot{bottom:2.5%;right:2.5%}
+
+/* ===== PC横長レイアウト（PC前提・768px以上。スマホは従来の縦積み） =====
+   盤面を画面高さいっぱいに大きくし、status/対戦者/ボタン/スコアは右サイドパネルへ。
+   #board を display:contents にして、renderが #board 内に描く要素も
+   main のグリッドに直接配置する（DOM・ロジックは無変更）。 */
+@media (min-width:768px){
+  body{padding:10px 18px 14px}
+  .top{width:min(1560px,100%)}
+  /* メニュー：左にヒーロー、右に操作パネル */
+  body.menu .top{width:min(1180px,100%)}
+  body.menu main{width:min(1180px,100%);min-height:calc(100dvh - 86px);
+    display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:56px;align-items:center}
+  body.menu .hero{grid-column:1;grid-row:1;padding:0}
+  body.menu .hero .art{width:min(340px,36vw)}
+  body.menu .hero h2{font-size:48px}
+  body.menu .hero p.tag{font-size:16px}
+  body.menu .panel{grid-column:2;grid-row:1;width:100%}
+  /* プレイ中：左=盤面（高さいっぱい）、右=サイドパネル */
+  body:not(.menu) main{width:min(1560px,100%);min-height:calc(100dvh - 76px);
+    display:grid;grid-template-columns:minmax(0,1fr) 350px;column-gap:26px;row-gap:12px;align-content:start}
+  body:not(.menu) #board{display:contents}
+  #status{grid-area:status;margin:0;width:100%;min-height:48px;font-size:16px;padding:10px 18px}
+  .pls{grid-area:pls}
+  .pls .players,#board>.players{flex-direction:column;margin:0;width:100%}
+  .pl{padding:13px 16px;border-radius:18px}
+  .pl.r{flex-direction:row;text-align:left}
+  .pl .av{width:40px;height:40px;font-size:21px}
+  .pl .nm{font-size:15px}.pl .nm small{font-size:12px}
+  .pl .sc{font-size:30px}
+  body:not(.menu) .panel{grid-area:panel;margin:0;width:100%}
+  body:not(.menu) .panel button{flex:1 1 42%;min-height:52px;font-size:15px}
+  .scorebar{grid-area:score;margin:0;width:100%}
+  .scorebar div{padding:10px;font-size:12px}.scorebar b{font-size:23px}
+  .c3wrap{grid-area:board;justify-self:center;margin:0;height:calc(100dvh - 76px)}
+  .c3{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+}
+
+@media (min-width:768px){
+  body:not(.menu) main{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"board status" "board pls" "board bar" "board rd" "board ctl" "board ." "board panel" "board score"}
+  /* カードテーブル：縦長の卓を高さいっぱいに */
+  .c3wrap{width:min(100%,calc((100dvh - 76px)*0.9))}
+  .bar3{grid-area:bar}.rd3{grid-area:rd}.ctl3{grid-area:ctl}
+  #board>.bar{grid-area:bar;margin:0}.bar{height:12px;margin:0}
+  #board>.rd{grid-area:rd;margin:0}.rd{font-size:13px;margin:0}
+  #board>.ctl{grid-area:ctl}.ctl{margin:0}
+  .ctl .btn{flex:1;min-height:58px;font-size:18px}
+  .msg3{font-size:clamp(34px,4vw,50px)}
+  .pot3{font-size:14px;padding:4px 14px}
+  .chip3{font-size:13px;padding:4px 12px}
+  /* 3Dが使えない時のCSS版も大きく */
+  .table{grid-area:board;justify-self:center;margin:0;min-height:0;
+    width:min(100%,calc((100dvh - 76px)*0.88));height:calc(100dvh - 76px);padding:26px 20px}
+  .deck{width:112px;height:157px}.deck .pc{--cw:112px}
+  .slot{width:128px;height:180px}.slot .pc{--cw:128px}
+  .side .nm{font-size:15px;width:90px}
+  .vs{font-size:26px}.pot{font-size:14px}
+}
 </style>
 </head>
 <body class="menu nolevel">

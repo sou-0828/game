@@ -33,6 +33,47 @@
 .c3wrap{position:relative;width:min(600px,100%);margin:0 auto}
 .c3{position:relative;width:100%;height:min(calc(min(600px,100vw - 28px)*0.87),68vh);touch-action:manipulation;cursor:pointer}
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+
+/* ===== PC横長レイアウト（PC前提。左:画面高さいっぱいの盤面 / 右:サイドパネル）=====
+   #board/.c3wrap を display:contents にして、盤面と対戦者バー等を main の grid アイテム化する。
+   スマホ幅(<768px)は従来の縦積みのまま。 */
+@media (min-width:768px){
+ body{padding:14px 28px 20px}
+ .top{width:min(1500px,100%);height:56px}
+ .top h1{font-size:24px}
+ .ib{width:46px;height:46px;border-radius:15px}
+ /* メニュー画面もPC幅で中央に大きく */
+ body.menu main{width:min(880px,100%)}
+ .hero .art{width:min(310px,34dvh)}
+ .hero h2{font-size:48px}
+ .hero p.tag{font-size:16px}
+ .opts{width:min(460px,100%)}
+ body.menu .panel{width:min(460px,100%)}
+ /* プレイ画面: 左に大きな盤面、右にサイドパネル */
+ body:not(.menu) main{width:min(1500px,100%);min-height:calc(100dvh - 90px);display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(300px,27vw,420px);
+  column-gap:32px;row-gap:14px;align-items:start}
+ #board,.c3wrap{display:contents}
+ body:not(.menu) #status{grid-area:status;margin:0;width:100%;min-height:56px;font-size:17px;padding:10px 18px}
+ body:not(.menu) #panel{grid-area:panel;margin:0;width:100%}
+ body:not(.menu) #panel button{flex:1 1 30%;min-height:54px;font-size:16px;border-radius:16px}
+ body:not(.menu) .scorebar{grid-area:score;margin:0;width:100%}
+ .scorebar div{padding:10px;font-size:12px}
+ .scorebar b{font-size:24px}
+ body:not(.menu) main{grid-template-areas:"board status" "board pls" "board conf" "board hint" "board ." "board panel" "board score";grid-template-rows:auto auto auto auto 1fr auto auto}
+ .c3{grid-area:board;justify-self:center;align-self:center;width:min(100%,calc((100dvh - 104px)/.87));height:auto;aspect-ratio:100/87}
+ .gb{grid-area:board;justify-self:center;align-self:center;width:min(100%,calc(100dvh - 104px))}
+ .pls,.players{grid-area:pls;margin:0;width:100%}
+ .pls .players{margin:0}
+ .players{gap:12px}
+ .pl{padding:15px 17px;border-radius:18px}
+ .pl .av{width:42px;height:42px;font-size:21px}
+ .pl .nm{font-size:14px}.pl .nm small{font-size:11px}
+ .pl .sc{font-size:32px}
+ .conf{grid-area:conf;margin:0;width:100%}
+ .conf .btn{flex:1;min-height:54px;font-size:16px}
+ .hint{grid-area:hint;margin:0;min-height:18px;font-size:13px;text-align:center}
+}
 </style>
 </head>
 <body class="menu">
