@@ -78,7 +78,7 @@ GameApp({
       s.boards[q].forEach((n,i)=>{
         const open=s.open[q][i];
         const can=q===me&&s.turn===me&&s.drawn===n&&!open;
-        h+='<button class="slot '+(open?'open':'')+(can?' drawn':'')+'" data-i="'+i+'" '+(can?'':'disabled')+'>'+(open?n:'🐙')+'</button>';
+        h+='<button class="slot '+(open?'open anim-flip':'')+(can?' drawn':'')+'" data-i="'+i+'" '+(can?'':'disabled')+'>'+(open?n:'🐙')+'</button>';
       });
       return h+'</div>';
     };

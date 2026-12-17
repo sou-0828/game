@@ -10,6 +10,7 @@
 .cell{font-size:34px;border-radius:50%;background:#ffffff0d}
 .cell.sel{box-shadow:inset 0 0 0 3px #ffd23f}
 .cell.hint{background:#3ddc8433}
+.cell.goal{background:#ffd23f33}
 </style>
 </head>
 <body>
@@ -85,7 +86,7 @@ GameApp({
       const i=PTS.findIndex(p=>p[0]===x&&p[1]===y);
       if(i<0){h+='<div></div>';continue;}
       const icon=i===s.rabbit?'🐰':s.hounds.includes(i)?'🐶':'·';
-      h+='<button class="cell '+(selected===i?'sel':'')+(hints.includes(i)?'hint':'')+'" data-i="'+i+'">'+icon+'</button>';
+      h+='<button class="cell '+(selected===i?'sel':'')+(hints.includes(i)?'hint':'')+(x===0?' goal':'')+'" data-i="'+i+'">'+icon+'</button>';
     }
     el.innerHTML=h+'</div>';
     el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{

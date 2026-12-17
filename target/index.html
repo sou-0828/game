@@ -10,7 +10,8 @@
 .range{position:relative;height:300px;border-radius:18px;background:linear-gradient(#87ceeb,#cfeeff 60%,#7ec850 60%);overflow:hidden}
 .target{position:absolute;width:84px;height:84px;border-radius:50%;cursor:pointer;
 background:radial-gradient(circle,#e63950 0 18%,#fff 18% 38%,#e63950 38% 58%,#fff 58% 78%,#e63950 78%);
-box-shadow:0 8px 20px #0005;transition:left .9s ease,top .9s ease}
+box-shadow:0 8px 20px #0005;transition:left .9s ease,top .9s ease;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{scale:1}to{scale:1.07}}
 </style>
 </head>
 <body>

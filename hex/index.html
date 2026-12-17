@@ -73,10 +73,10 @@ function dist(b,p){
 }
 GameApp({
   id:'hex',
-  newState:()=>({b:Array(N*N).fill(null),turn:0,over:false,win:null}),
+  newState:()=>({last:null,b:Array(N*N).fill(null),turn:0,over:false,win:null}),
   apply(s,p,m){
     if(s.b[m]!=null)return false;
-    s.b[m]=p;
+    s.b[m]=p;s.last=m;
     if(connected(s.b,p)){s.over=true;s.win=p;}
     else s.turn=1-p;
     return true;
@@ -100,7 +100,7 @@ GameApp({
       h+='<div class="hexgrid" style="grid-template-columns:repeat(7,1fr);margin-left:'+(y*7)+'%">'+
         s.b.slice(y*N,y*N+N).map((v,x)=>{
           const i=y*N+x;
-          return '<button class="cell '+(v!=null?'p'+v:'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+(v==null?'':'●')+'</button>';
+          return '<button class="cell '+(v!=null?'p'+v:'')+(s.last===i?' lastmove anim-pop':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+(v==null?'':'●')+'</button>';
         }).join('')+'</div>';
     }
     el.innerHTML=h;

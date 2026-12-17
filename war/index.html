@@ -59,7 +59,7 @@ GameApp({
     return '山札 あなた '+s.decks[me].length+'枚 - 相手 '+s.decks[1-me].length+'枚'+(s.table.length?'　場に'+s.table.length+'枚':'');
   },
   render(el,s,me,mode,onCell){
-    const card=c=>c?'<div class="card '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
+    const card=c=>c?'<div class="card anim-flip '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
       :'<div class="card back">？</div>';
     el.innerHTML='<div class="versus"><div class="pile">あなた<br>'+card(s.last[me])+'</div>'+
       '<div style="font-size:24px;font-weight:900">VS</div>'+

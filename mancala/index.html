@@ -30,11 +30,11 @@
 
 const CFG={
   id:'man',
-  newState:()=>({pits:[4,4,4,4,4,4,0,4,4,4,4,4,4,0],turn:0,over:false,win:null}),
+  newState:()=>({last:null,pits:[4,4,4,4,4,4,0,4,4,4,4,4,4,0],turn:0,over:false,win:null}),
   apply(s,p,m){
     const base=p*7;
     if(m<base||m>base+5||s.pits[m]===0)return false;
-    let stones=s.pits[m];s.pits[m]=0;let i=m;
+    let stones=s.pits[m];s.pits[m]=0;let i=m;s.last=m;
     while(stones>0){i=(i+1)%14;if(i===(1-p)*7+6)continue;s.pits[i]++;stones--;}
     const myStore=base+6;
     if(i!==myStore){
@@ -71,7 +71,7 @@ const CFG={
   render(el,s,me,mode,onCell){
     const pit=(i,label)=>{
       const mine=i>=me*7&&i<me*7+6;
-      return '<button class="pit '+(i%7===6?'store':'')+(mine?' mine':'')+'" data-i="'+i+'" '+
+      return '<button class="pit '+(i%7===6?'store':'')+(mine?' mine':'')+(s.last===i?' lastmove':'')+'" data-i="'+i+'" '+
         (mine&&s.turn===me&&!s.over&&s.pits[i]>0?'':'disabled')+'><small>'+label+'</small>'+s.pits[i]+'</button>';
     };
     const top=[13,12,11,10,9,8,7],bottom=[6,0,1,2,3,4,5];

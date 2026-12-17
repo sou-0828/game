@@ -49,7 +49,7 @@ GameApp({
   status(s){return s.over?s.moves+'手でクリア！':s.moves+'手目';},
   render(el,s,me,mode,onCell){
     el.innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+
-      s.b.map((v,i)=>'<button class="cell '+(v===0?'empty':'')+'" data-i="'+i+'">'+(v===0?'':v)+'</button>').join('')+'</div>';
+      s.b.map((v,i)=>'<button class="cell anim-pop '+(v===0?'empty':'')+'" data-i="'+i+'">'+(v===0?'':v)+'</button>').join('')+'</div>';
     el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
   }
 });

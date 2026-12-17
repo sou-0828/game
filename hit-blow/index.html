@@ -12,6 +12,7 @@
 .guess{font-size:34px;letter-spacing:.35em;text-align:center;min-height:48px;font-weight:900}
 .log{font-size:15px;line-height:1.9}
 .log b{color:#ffd23f}
+.chip{display:inline-block;background:#ffffff14;border-radius:8px;padding:2px 10px;margin:2px}
 </style>
 </head>
 <body>
@@ -75,7 +76,7 @@ const CFG={
         '<button id="clearBtn">消す</button>'+
         '<button class="primary" id="goBtn" '+(input.length===4?'':'disabled')+'>決定</button></div>';
     }
-    const fmt=log=>log.map(e=>e.g.join('')+' → <b>'+e.hit+'ヒット '+e.blow+'ブロー</b>').join('<br>')||'まだなし';
+    const fmt=log=>log.map(e=>'<span class="chip">'+e.g.join('')+' <b>'+e.hit+'H '+e.blow+'B</b></span>').join('')||'まだなし';
     h+='<div class="log"><p>あなたの予想<br>'+fmt(s.log[me])+'</p><p>相手の予想<br>'+fmt(s.log[1-me])+'</p></div>';
     el.innerHTML=h;
     el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{

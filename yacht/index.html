@@ -96,7 +96,7 @@ const CFG={
   render(el,s,me,mode,onCell){
     const myTurn=s.turn===me&&!s.over;
     let h='<div class="dice">'+s.dice.map((d,i)=>
-      '<button class="die '+(s.keep[i]?'keep':'')+'" data-die="'+i+'" '+(myTurn&&s.rolls>0?'':'disabled')+'>'+FACES[d-1]+'</button>').join('')+'</div>';
+      '<button class="die '+(s.keep[i]?'keep':'anim-shake')+'" data-die="'+i+'" '+(myTurn&&s.rolls>0?'':'disabled')+'>'+FACES[d-1]+'</button>').join('')+'</div>';
     if(myTurn)h+='<div style="text-align:center;margin-bottom:14px"><button class="primary" id="rollBtn" '+(s.rolls>=3?'disabled':'')+'>🎲 振る（残り'+(3-s.rolls)+'回）</button></div>';
     h+='<table><tr><th>役</th><th class="n">あなた</th><th class="n">'+(mode==='cpu'?'CPU':'相手')+'</th></tr>';
     CATS.forEach((name,cat)=>{

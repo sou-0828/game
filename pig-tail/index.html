@@ -55,7 +55,7 @@ GameApp({
   render(el,s,me,mode,onCell){
     const c=s.last;
     el.innerHTML='<div class="center">'+
-      (c?'<div class="card '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
+      (c?'<div class="card anim-flip '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
         :'<div class="card back">🐷</div>')+'</div>'+
       (!s.over&&s.turn===me?'<div style="text-align:center"><button class="primary" id="flipBtn">めくる</button></div>':'');
     const fb=el.querySelector('#flipBtn');

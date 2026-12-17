@@ -7,10 +7,12 @@
 <link rel="stylesheet" href="../shared/ui.css">
 <style>
 #board{width:min(560px,100%)}
-.keys{display:flex;height:240px;border-radius:14px;overflow:hidden;border:2px solid #222}
+.keys{position:relative;display:flex;height:240px;border-radius:14px;overflow:hidden;border:2px solid #222}
 .key{flex:1;background:linear-gradient(#fff,#e8e8e8);border-right:1px solid #bbb;color:#888;
 display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font-weight:700;cursor:pointer;user-select:none}
 .key:active,.key.on{background:#ffd23f}
+.black{position:absolute;top:0;width:7.5%;height:58%;background:linear-gradient(#444,#111);border-radius:0 0 6px 6px;z-index:2;cursor:pointer;transform:translateX(-50%)}
+.black:active,.black.on{background:#ffd23f}
 </style>
 </head>
 <body>
@@ -47,9 +49,11 @@ GameApp({
   cpuMove(){return null;},
   status(){return '自由に弾いてね 🎹';},
   render(el){
+    const BLACKS=[[0,277.18],[1,311.13],[3,369.99],[4,415.3],[5,466.16]];
     el.innerHTML='<div class="keys">'+NOTES.map(([n,f],i)=>
-      '<div class="key" data-f="'+f+'">'+n+'</div>').join('')+'</div>';
-    el.querySelectorAll('.key').forEach(k=>{
+      '<div class="key" data-f="'+f+'">'+n+'</div>').join('')+
+      BLACKS.map(([i,f])=>'<div class="black" data-f="'+f+'" style="left:'+((i+1)*12.5)+'%"></div>').join('')+'</div>';
+    el.querySelectorAll('.key,.black').forEach(k=>{
       const hit=e=>{e.preventDefault();play(+k.dataset.f);
         k.classList.add('on');setTimeout(()=>k.classList.remove('on'),180);};
       k.addEventListener('pointerdown',hit);
