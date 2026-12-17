@@ -3,66 +3,172 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>ぶたのしっぽ</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(460px,100%)}
-.center{text-align:center;margin:16px 0}
-.card{width:104px;height:146px;border-radius:14px;background:#fff;color:#222;display:inline-grid;place-items:center;font-size:34px;font-weight:900;box-shadow:0 6px 18px #0008}
-.card.back{background:linear-gradient(135deg,#ff8fab,#ff6ec7);color:#fff}
-.card.red{color:#d33}
+:root{--accent:#ff8fb1;--accent2:#ff5c8a;--accent-ink:#3a0016;--w:540px}
+.tbl{position:relative;width:min(480px,100%);aspect-ratio:1;margin:0 auto;border-radius:50%;
+  background:radial-gradient(circle,#ffd7e4 0 30%,#f7a8c2 31% 33%,#2d6b4f 34%,#1e533c 70%,#163f2e);box-shadow:var(--shadow),inset 0 0 0 6px #6b3f1d,inset 0 0 30px #0008}
+.rc{position:absolute;width:7.6%;aspect-ratio:5/7;margin:-5.3% 0 0 -3.8%;border:0;padding:0;background:none;cursor:default}
+.rc{container-type:inline-size}.rc .pc{--cw:100cqw;border-width:2px;box-shadow:0 2px 3px #0006}
+.rc.ok{cursor:pointer}
+@media(hover:hover){.rc.ok:hover .pc{transform:translateY(-4px);box-shadow:0 0 0 2px #ffd23f}}
+.rc .pc{transition:transform .15s}
+.pile{position:absolute;left:50%;top:50%;width:22%;aspect-ratio:5/7;transform:translate(-50%,-50%)}
+.pile{container-type:inline-size}.pile .pc{position:absolute;left:0;top:0;--cw:100cqw}
+.pile .cnt{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);font-size:12px;font-weight:800;color:#5a2236;white-space:nowrap;background:#fff9;padding:1px 8px;border-radius:9px}
+.pile .empty{position:absolute;inset:0;border-radius:10px;border:2px dashed #5a223655;display:grid;place-items:center;font-size:28px}
+.fly{animation:fly .45s var(--ease) both}
+@keyframes fly{from{transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(.4)}}
+.take{animation:take .7s var(--ease) both}
+@keyframes take{to{transform:translate(0,var(--ty)) scale(.3);opacity:0}}
+.hand{display:flex;justify-content:flex-start;min-height:86px;padding:8px 10px 4px;overflow-x:auto;scrollbar-width:none}
+.hand::-webkit-scrollbar{display:none}
+.hand .hc{border:0;padding:0;background:none;margin-left:-26px;transition:transform .15s var(--ease);cursor:pointer;position:relative;flex:none}
+.hand .hc:first-child{margin-left:auto}.hand .hc:last-child{margin-right:auto}.hand.tight .hc:not(:first-child){margin-left:-36px}
+.hand .hc .pc{--cw:56px}
+.hand .hc.sel{transform:translateY(-14px)}
+.hand .hc.danger::after{content:"!";position:absolute;right:-2px;top:-6px;width:18px;height:18px;border-radius:50%;background:#ff4d6d;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px #0b1030}
+.hand .hc:disabled{cursor:default}
+.hand.opp .hc{margin-left:-36px}.hand.opp .hc .pc{--cw:44px}
+.hand.opp{min-height:66px}
+.hl{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);font-weight:700;padding:0 4px}
+.hl b{font-size:18px;color:#fff}
+.act{display:flex;justify-content:center;gap:8px;min-height:48px;margin-top:4px}
+.act .btn{min-width:140px}
+.tip{text-align:center;font-size:12px;color:var(--sub);min-height:18px}
+.nohand{color:var(--mute);font-size:12px;align-self:center}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>ぶたのしっぽ</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>ぶたのしっぽ</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="#1e533c"/><g fill="#3b4bd8" stroke="#fff" stroke-width="2">
+ <rect x="92" y="18" width="16" height="22" rx="3"/><rect x="140" y="34" width="16" height="22" rx="3" transform="rotate(45 148 45)"/><rect x="160" y="88" width="16" height="22" rx="3" transform="rotate(90 168 99)"/><rect x="140" y="142" width="16" height="22" rx="3" transform="rotate(135 148 153)"/><rect x="92" y="160" width="16" height="22" rx="3"/><rect x="44" y="142" width="16" height="22" rx="3" transform="rotate(45 52 153)"/><rect x="24" y="88" width="16" height="22" rx="3" transform="rotate(90 32 99)"/><rect x="44" y="34" width="16" height="22" rx="3" transform="rotate(135 52 45)"/></g><circle cx="100" cy="100" r="40" fill="#ffd7e4"/><text x="100" y="116" font-size="46" text-anchor="middle">🐷</text><path d="M130 82q14-6 8 6q-6 10 6 6" stroke="#ff5c8a" stroke-width="4" fill="none" stroke-linecap="round"/></svg></div>
+ <h2>ぶたのしっぽ</h2><p class="tag">輪になったカードを1枚ずつめくって真ん中へ。<br>前のカードとマークか数字がそろったら…全部引き取り！</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">山札から1枚めくって場に置く。前のカードと同じマークが出たら場のカード全部もらう。最後に手持ちが少ない方の勝ち。</p>
 </main>
+<template id="rules">
+<p>52枚のカードを裏向きにして、輪（ぶたのしっぽ）の形に並べて遊びます。</p>
+<h4>自分の番にできること（どちらか1つ）</h4>
+<ol><li>輪から好きなカードを1枚めくって、真ん中の場に出す。</li><li><b>手札</b>があれば、手札から1枚選んで場に出す。</li></ol>
+<h4>そろったら引き取り</h4>
+<ul><li>出したカードが、場の一番上のカードと<b>同じマーク</b>か<b>同じ数字</b>なら、場のカードを<b>全部手札に引き取り</b>ます。</li><li>手札は全員に見えています。</li></ul>
+<h4>勝ち負け</h4>
+<ul><li>輪のカードがなくなったら終了。<b>手札が少ない方の勝ち</b>。</li></ul>
+<h4>コツ</h4>
+<ul><li>手札から、場とそろわないカードを出せば安全に1枚減らせます。</li><li>そろってしまう危ないカードには <b style="color:#ff4d6d">!</b> マークがつきます。</li></ul>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const match=(a,b)=>!!a&&!!b&&(a.s===b.s||a.r===b.r);
+const topCard=s=>s.pile[s.pile.length-1]||null;
+let sel=null;
+function ringPos(i,n){const a=-Math.PI/2+i/n*Math.PI*2;return{x:50+Math.cos(a)*41,y:50+Math.sin(a)*41,r:a*180/Math.PI+90};}
 GameApp({
   id:'pig',
-  newState(){
-    const d=[];
-    for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});
-    for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}
-    return{deck:d,pile:[],hands:[0,0],turn:0,over:false,win:null,last:null};
-  },
+  newState(){sel=null;const d=Kit.deck();const first=(Kit.round+1)%2;
+    return{ring:d,left:52,pile:[],hands:[[],[]],turn:first,first,over:false,win:null,n:0,ev:null};},
   apply(s,p,m){
-    if(!s.deck.length)return false;
-    const c=s.deck.pop();s.last=c;
-    const prev=s.pile[s.pile.length-1];
-    s.pile.push(c);
-    if(prev&&prev.s===c.s){s.hands[p]+=s.pile.length;s.pile=[];}
-    if(!s.deck.length){
-      s.over=true;
-      s.win=s.hands[0]===s.hands[1]?-1:(s.hands[0]<s.hands[1]?0:1);
-    }else s.turn=1-p;
+    if(!m||typeof m!=='object')return false;
+    let c,from;
+    if(m.a==='draw'){if(!(m.i>=0&&m.i<52)||!s.ring[m.i])return false;c=s.ring[m.i];s.ring[m.i]=null;s.left--;from={ring:m.i};}
+    else if(m.a==='play'){const h=s.hands[p];if(!(m.i>=0&&m.i<h.length))return false;c=h.splice(m.i,1)[0];from={hand:p};}
+    else return false;
+    const hit=match(topCard(s),c);
+    s.pile.push(c);s.n++;
+    s.ev={n:s.n,p,c,from,take:hit?s.pile.length:0};
+    if(hit){s.hands[p].push(...s.pile);s.hands[p].sort((a,b)=>a.s-b.s||a.r-b.r);s.pile=[];}
+    if(s.left===0||s.n>=400){s.over=true;const a=s.hands[0].length,b=s.hands[1].length;s.win=a===b?-1:(a<b?0:1);}
+    else s.turn=1-p;
     return true;
   },
-  cpuMove(){return 0;},
-  status(s,me,mode){
-    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（手持ち あなた '+s.hands[me]+' - 相手 '+s.hands[1-me]+'）';
-    return (s.turn===me?'あなたの番':'相手の番')+'　山札'+s.deck.length+'枚 場'+s.pile.length+'枚 手持ち あなた '+s.hands[me]+' - 相手 '+s.hands[1-me];
+  cpuMove(s,level){
+    const ringIdx=s.ring.map((c,i)=>c?i:-1).filter(i=>i>=0);
+    const draw={a:'draw',i:ringIdx[Math.random()*ringIdx.length|0]};
+    const h=s.hands[1],t=topCard(s);
+    const safe=h.map((c,i)=>({c,i})).filter(x=>!match(t,x.c));
+    if(!h.length)return draw;
+    if(level===0)return Math.random()<0.35&&safe.length?{a:'play',i:safe[0].i}:(Math.random()<0.15?{a:'play',i:Math.random()*h.length|0}:draw);
+    if(!safe.length){ // 全部そろってしまう→輪から引く方が安全か
+      const ring=ringIdx.map(i=>s.ring[i]);const pm=ring.filter(c=>match(t,c)).length/Math.max(1,ring.length);
+      return pm<0.95||!s.pile.length?draw:{a:'play',i:0};}
+    if(level===1)return Math.random()<0.8?{a:'play',i:safe[Math.random()*safe.length|0].i}:draw;
+    // つよい: 相手が安全に出しにくいカードを選ぶ
+    const opp=s.hands[0],ring=ringIdx.map(i=>s.ring[i]);
+    let best=safe[0],bv=-1e9;
+    for(const x of safe){
+      const oppSafe=opp.filter(c=>!match(x.c,c)).length;
+      const ringRisk=ring.filter(c=>match(x.c,c)).length/Math.max(1,ring.length);
+      const v=(oppSafe?0:ringRisk*(s.pile.length+1))*10-oppSafe;
+      if(v>bv){bv=v;best=x;}}
+    return{a:'play',i:best.i};
   },
-  render(el,s,me,mode,onCell){
-    const c=s.last;
-    el.innerHTML='<div class="center">'+
-      (c?'<div class="card anim-flip '+(c.s===1||c.s===2?'red':'')+'">'+RANKS[c.r]+SUITS[c.s]+'</div>'
-        :'<div class="card back">🐷</div>')+'</div>'+
-      (!s.over&&s.turn===me?'<div style="text-align:center"><button class="primary" id="flipBtn">めくる</button></div>':'');
-    const fb=el.querySelector('#flipBtn');
-    if(fb)fb.onclick=()=>onCell(0);
+  status(s,me,mode){
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    if(s.turn!==me)return Kit.who(s.turn,me,mode)+'の番';
+    return s.hands[me].length?'輪からめくるか、手札から1枚出そう':'輪のカードを1枚めくろう';
+  },
+  result(s,me,mode){
+    const dt='手札 <b>'+s.hands[me].length+'</b> 枚 対 <b>'+s.hands[1-me].length+'</b> 枚';
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',em:'🐷',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1500,
+  render(el,s,me,mode,onCell,prev){
+    const my=!s.over&&s.turn===me,t=topCard(s);
+    if(!my)sel=null;
+    if(sel!=null&&sel>=s.hands[me].length)sel=null;
+    const fresh=prev&&prev.n!==s.n&&s.ev;
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:'手札',score:s.hands[p].length,on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+    let h=Kit.players(pl);
+    const opp=s.hands[1-me];
+    h+='<div class="hand opp">'+(opp.length?opp.map(c=>'<span class="hc">'+Kit.card(c)+'</span>').join(''):'<span class="nohand">'+Kit.who(1-me,me,mode)+'の手札なし</span>')+'</div>';
+    h+='<div class="tbl">';
+    s.ring.forEach((c,i)=>{if(!c)return;const p=ringPos(i,52);
+      h+='<button class="rc'+(my?' ok':'')+'" data-i="'+i+'" style="left:'+p.x+'%;top:'+p.y+'%;transform:rotate('+p.r+'deg)" '+(my?'':'disabled')+' aria-label="輪のカード">'+Kit.card(null,{back:1})+'</button>';});
+    // 場
+    h+='<div class="pile">';
+    let shown=s.pile.slice(-3);
+    if(fresh&&s.ev.take){shown=[]; }
+    if(!shown.length&&!(fresh&&s.ev.take))h+='<div class="empty">🐷</div>';
+    shown.forEach((c,k)=>{const last=k===shown.length-1;let st='transform:rotate('+((k-1)*6)+'deg)';
+      let cls='';
+      if(last&&fresh){cls='fly';const f=s.ev.from;let fx='0px',fy='0px',fr='0deg';
+        if(f.ring!=null){const p=ringPos(f.ring,52);fx=(p.x-50)*4+'px';fy=(p.y-50)*4+'px';fr=p.r+'deg';}
+        else fy=(f.hand===me?260:-260)+'px';
+        st='--fx:'+fx+';--fy:'+fy+';--fr:'+fr;}
+      h+=Kit.card(c,{cls,style:st});});
+    if(fresh&&s.ev.take){ // 引き取りアニメ
+      const ty=(s.ev.p===me?280:-280)+'px';
+      h+='<div class="take" style="position:absolute;inset:0;--ty:'+ty+';animation-delay:.5s">'+Kit.card(s.ev.c,{style:'position:absolute;inset:0'})+'</div>';}
+    h+='<span class="cnt">場 '+s.pile.length+' 枚 ／ 輪 '+s.left+' 枚</span></div></div>';
+    // 自分の手札
+    h+='<div class="hl"><span>あなたの手札</span><span>'+(t?'場の一番上: '+Kit.RANKS[t.r]+Kit.SUITS[t.s]:'')+'</span></div><div class="hand'+(s.hands[me].length>9?' tight':'')+'">';
+    const mine=s.hands[me];
+    h+=mine.length?mine.map((c,i)=>'<button class="hc'+(sel===i?' sel':'')+(Kit.opt('warn')!=='0'&&match(t,c)?' danger':'')+'" data-h="'+i+'" '+(my?'':'disabled')+'>'+Kit.card(c)+'</button>').join(''):'<span class="nohand">手札はありません</span>';
+    h+='</div><div class="act">'+(sel!=null&&my?'<button class="btn" data-x="c">やめる</button><button class="btn primary" data-x="play">このカードを出す</button>':'')+'</div>';
+    h+='<div class="tip">'+(my?'輪のカードをタップでめくる'+(mine.length?'／手札をタップで選ぶ':''):'')+'</div>';
+    el.innerHTML=h;
+    el.querySelectorAll('.rc.ok').forEach(b=>b.onclick=()=>{sel=null;Kit.buzz(6);onCell({a:'draw',i:+b.dataset.i});});
+    el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const i=+b.dataset.h;if(sel===i){sel=null;onCell({a:'play',i});return;}sel=i;Kit.sfx.tap();Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell);});
+    el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(b.dataset.x==='play'&&sel!=null){const i=sel;sel=null;onCell({a:'play',i});}else{sel=null;Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell);}});
+    if(fresh){Kit.sfx.card();
+      if(s.ev.take){setTimeout(()=>{Kit.sfx.whoosh();Kit.buzz(40);Kit.toast('🐷 そろった！ '+Kit.who(s.ev.p,me,mode)+'が'+s.ev.take+'枚引き取り');},450);}}
   }
 });
-
+Kit.option('warn','危ないカード',[['1','!で教える'],['0','教えない']],'1');
 </script>
 </body>
 </html>

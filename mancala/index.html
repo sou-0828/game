@@ -3,88 +3,173 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>マンカラ</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(560px,100%)}
-.row{display:grid;grid-template-columns:52px repeat(6,minmax(0,1fr)) 52px;gap:5px;align-items:stretch}
-.pit{min-width:0;padding:4px 0;min-height:74px;border-radius:16px;background:#ffffff12;border:1px solid #ffffff26;color:#fff;font-size:24px;font-weight:800}
-.pit small{display:block;font-size:11px;color:#c9d2ea;font-weight:400}
-.pit.store{background:#ffd23f26;border-color:#ffd23f66}
-.pit.mine:not(:disabled):hover{background:#ffffff26}
-.pit:disabled{opacity:1}
+:root{--accent:#ffb347;--accent2:#e2762b;--accent-ink:#2e1500;--w:640px}
+.mb{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) repeat(6,minmax(0,1fr)) minmax(0,1.1fr);grid-template-rows:auto auto;gap:clamp(4px,1.4vw,9px);
+  padding:clamp(8px,2.4vw,16px);border-radius:clamp(22px,6vw,40px);margin:0 auto;width:100%;
+  background:radial-gradient(120% 140% at 30% 20%,#b8773f,#8a4f22 55%,#5e3211);box-shadow:var(--shadow),inset 0 2px 0 #ffffff33,inset 0 -5px 0 #0003}
+.mb::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.18;
+  background:repeating-linear-gradient(95deg,#0000 0 9px,#3b1e08 9px 11px,#0000 11px 23px)}
+.pit{position:relative;aspect-ratio:1;min-width:0;align-self:center;border-radius:50%;border:0;padding:0;cursor:default;
+  background:radial-gradient(circle at 50% 38%,#3d200c,#5a3214 70%,#7a4520);box-shadow:inset 0 5px 10px #0009,0 1px 0 #ffffff30}
+.store{grid-row:1/3;aspect-ratio:auto;border-radius:999px;height:100%;width:100%;align-self:stretch}
+.pit.can{cursor:pointer;box-shadow:inset 0 5px 10px #0009,0 0 0 2px #ffd36e,0 0 14px #ffb34788}
+@media(hover:hover){.pit.can:hover{transform:translateY(-2px)}}
+.pit.hot{box-shadow:inset 0 5px 10px #0009,0 0 0 3px #fff,0 0 18px #fff8}
+.pit .n{position:absolute;left:50%;transform:translateX(-50%);bottom:-2px;font-size:11px;font-weight:800;min-width:20px;padding:1px 5px;border-radius:8px;background:#000a;color:#fff;z-index:3;pointer-events:none}
+.pit.tp .n{bottom:auto;top:-2px}
+.store .n{font-size:15px;padding:2px 8px;bottom:auto;top:8px}
+.pit.mine .n{background:#ffcf6ecc;color:#2e1500}
+.gem{position:absolute;width:30%;height:30%;margin:-15% 0 0 -15%;border-radius:50%;pointer-events:none;box-shadow:inset -2px -2px 3px #0005,inset 2px 2px 3px #fff8,0 1px 2px #0007;transition:left .25s,top .25s}
+.store .gem{width:min(24px,30%);height:auto;aspect-ratio:1;margin:-12px 0 0 -12px}
+.gem.in{animation:gin .3s var(--spring)}
+@keyframes gin{from{transform:translateY(-14px) scale(1.4);opacity:0}}
+.lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:6px 6px 0;font-weight:700}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>マンカラ</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>マンカラ</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><rect x="10" y="50" width="180" height="100" rx="50" fill="#9a5a28"/><rect x="18" y="62" width="30" height="76" rx="15" fill="#4a280f"/><rect x="152" y="62" width="30" height="76" rx="15" fill="#4a280f"/><g fill="#4a280f"><circle cx="70" cy="80" r="13"/><circle cx="100" cy="80" r="13"/><circle cx="130" cy="80" r="13"/><circle cx="70" cy="120" r="13"/><circle cx="100" cy="120" r="13"/><circle cx="130" cy="120" r="13"/></g><g><circle cx="66" cy="78" r="5" fill="#5ee6ff"/><circle cx="74" cy="83" r="5" fill="#ff6b9a"/><circle cx="96" cy="117" r="5" fill="#ffd23f"/><circle cx="104" cy="122" r="5" fill="#3ddc97"/><circle cx="132" cy="80" r="5" fill="#b18cff"/><circle cx="30" cy="90" r="5" fill="#ffd23f"/><circle cx="36" cy="102" r="5" fill="#5ee6ff"/><circle cx="168" cy="110" r="5" fill="#ff6b9a"/></g><circle cx="160" cy="40" r="7" fill="#3ddc97"/><path d="M140 30q14-18 26 2" stroke="#fff8" stroke-width="3" fill="none" stroke-dasharray="4 5"/></svg></div>
+ <h2>マンカラ</h2><p class="tag">石を1つずつ配って、自分の倉庫に集めよう。<br>世界最古級のボードゲーム。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">自分の穴を選ぶと石を1つずつ配る。自分の倉庫で止まればもう一回、空の穴で止まれば向かいの石を取れる。倉庫の石が多い方の勝ち。</p>
 </main>
+<template id="rules">
+<p>手前の6つの穴と、右の大きな<b>倉庫</b>があなたのもの。最初は各穴に石が4つずつ入っています。</p>
+<h4>遊び方</h4>
+<ol><li>自分の穴を1つ選ぶと、中の石を全部取り出し、<b>反時計回り</b>に1つずつ配ります。</li><li>自分の倉庫にも入れますが、相手の倉庫はとばします。</li></ol>
+<h4>特別なルール</h4>
+<ul><li><b>もう1回：</b>最後の石が自分の倉庫に入ったら、続けてもう1回。</li><li><b>横取り：</b>最後の石が自分側の<b>空っぽの穴</b>に入り、向かいの穴に石があれば、両方の石を自分の倉庫へ。</li></ul>
+<h4>終わり</h4>
+<ul><li>どちらかの6つの穴が全部空になったら終了。残りの石はそれぞれの持ち主の倉庫へ入ります。</li><li>倉庫の石が多い方の勝ち。</li></ul>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-const CFG={
+const STEP=170;
+const GC=['#5ee6ff','#ff6b9a','#ffd23f','#3ddc97','#b18cff','#ff9f43','#f5f5f5'];
+function move(pits,p,m){
+  const store=p*7+6,skip=(1-p)*7+6,path=[];
+  let st=pits[m];pits[m]=0;let i=m;
+  while(st>0){i=(i+1)%14;if(i===skip)continue;pits[i]++;st--;path.push(i);}
+  let cap=null,again=false;
+  if(i===store)again=true;
+  else if(i>=p*7&&i<p*7+6&&pits[i]===1&&pits[12-i]>0){cap={at:i,opp:12-i,n:pits[12-i]+1};pits[store]+=pits[12-i]+1;pits[12-i]=0;pits[i]=0;}
+  let end=null;
+  const s0=pits.slice(0,6).reduce((a,b)=>a+b,0),s1=pits.slice(7,13).reduce((a,b)=>a+b,0);
+  if(s0===0||s1===0){end=[s0,s1];pits[6]+=s0;pits[13]+=s1;for(let j=0;j<6;j++){pits[j]=0;pits[7+j]=0;}}
+  return{path,cap,again,end};
+}
+const legal=(pits,p)=>[0,1,2,3,4,5].map(k=>p*7+k).filter(i=>pits[i]>0);
+function search(pits,p,depth,a,b){ // p=手番、値はCPU(1)視点
+  const ms=legal(pits,p);
+  if(depth===0||!ms.length)return pits[13]-pits[6];
+  let best=p===1?-1e9:1e9;
+  for(const m of ms){const q=pits.slice();const r=move(q,p,m);
+    const over=r.end!=null;
+    const v=over?(q[13]-q[6])*100:search(q,r.again?p:1-p,r.again?depth:depth-1,a,b);
+    if(p===1){if(v>best)best=v;if(v>a)a=v;}else{if(v<best)best=v;if(v<b)b=v;}
+    if(a>=b)break;}
+  return best;
+}
+let anim=null,view=null,shownId=-1;
+GameApp({
   id:'man',
-  newState:()=>({last:null,pits:[4,4,4,4,4,4,0,4,4,4,4,4,4,0],turn:0,over:false,win:null}),
+  newState(){anim=null;const first=(Kit.round+1)%2;
+    return{pits:[4,4,4,4,4,4,0,4,4,4,4,4,4,0],turn:first,over:false,win:null,last:null,mv:null,n:0,lock:0};},
   apply(s,p,m){
-    const base=p*7;
-    if(m<base||m>base+5||s.pits[m]===0)return false;
-    let stones=s.pits[m];s.pits[m]=0;let i=m;s.last=m;
-    while(stones>0){i=(i+1)%14;if(i===(1-p)*7+6)continue;s.pits[i]++;stones--;}
-    const myStore=base+6;
-    if(i!==myStore){
-      if(i>=base&&i<base+6&&s.pits[i]===1){
-        const opp=12-i;
-        if(s.pits[opp]>0){s.pits[myStore]+=s.pits[opp]+1;s.pits[opp]=0;s.pits[i]=0;}
-      }
-      s.turn=1-p;
-    }
-    const side0=s.pits.slice(0,6).reduce((a,b)=>a+b,0);
-    const side1=s.pits.slice(7,13).reduce((a,b)=>a+b,0);
-    if(side0===0||side1===0){
-      s.pits[6]+=side0;s.pits[13]+=side1;
-      for(let j=0;j<6;j++){s.pits[j]=0;s.pits[7+j]=0;}
-      s.over=true;s.win=s.pits[6]===s.pits[13]?-1:(s.pits[6]>s.pits[13]?0:1);
-    }
+    if(typeof m!=='number'||m<p*7||m>p*7+5||s.pits[m]===0)return false;
+    const r=move(s.pits,p,m);s.n++;
+    s.mv={id:s.n,p,from:m,path:r.path,cap:r.cap,again:r.again,end:r.end};
+    s.lock=Math.ceil((r.path.length*STEP+(r.cap?700:0)+(r.end?700:0)+300)/1000);
+    if(r.end){s.over=true;s.win=s.pits[6]===s.pits[13]?-1:(s.pits[6]>s.pits[13]?0:1);}
+    else if(!r.again)s.turn=1-p;
     return true;
   },
+  tick(s){if(!s.lock)return false;s.lock--;return true;},
   cpuMove(s,level){
-    const ms=[7,8,9,10,11,12].filter(i=>s.pits[i]>0);
-    if(level===0&&Math.random()<0.7)return ms[Math.random()*ms.length|0];
-    const score=m=>{
-      const c={pits:[...s.pits],turn:1,over:false,win:null};
-      // applyを直接呼ぶ
-      CFG.apply(c,1,m);
-      return c.pits[13]*2-c.pits[6]+(c.turn===1?3:0)+Math.random()*(level===1?4:0.5);
-    };
-    return ms.map(m=>({m,v:score(m)})).sort((a,b)=>b.v-a.v)[0].m;
+    const ms=legal(s.pits,1);if(!ms.length)return null;
+    if(level===0&&Math.random()<0.6)return ms[Math.random()*ms.length|0];
+    const d=level===0?1:level===1?3:7;
+    return ms.map(m=>{const q=s.pits.slice();const r=move(q,1,m);
+      const v=r.end?(q[13]-q[6])*100:search(q,r.again?1:0,r.again?d:d-1,-1e9,1e9);
+      return{m,v:v+Math.random()*(level===1?1.5:0.1)};}).sort((a,b)=>b.v-a.v)[0].m;
   },
   status(s,me,mode){
-    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（倉庫 '+s.pits[me*7+6]+' - '+s.pits[(1-me)*7+6]+'）';
-    return (s.turn===me?'あなたの番':'相手の番')+'　倉庫 あなた '+s.pits[me*7+6]+' - 相手 '+s.pits[(1-me)*7+6];
+    const sc=' '+s.pits[me*7+6]+' 対 '+s.pits[(1-me)*7+6];
+    if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+sc;
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    return s.turn===me?'あなたの番：手前の穴を選ぼう':Kit.who(s.turn,me,mode)+'の番';
   },
-  render(el,s,me,mode,onCell){
-    const pit=(i,label)=>{
-      const mine=i>=me*7&&i<me*7+6;
-      return '<button class="pit '+(i%7===6?'store':'')+(mine?' mine':'')+(s.last===i?' lastmove':'')+'" data-i="'+i+'" '+
-        (mine&&s.turn===me&&!s.over&&s.pits[i]>0?'':'disabled')+'><small>'+label+'</small>'+s.pits[i]+'</button>';
-    };
-    const top=[13,12,11,10,9,8,7],bottom=[6,0,1,2,3,4,5];
-    // 相手側を上、自分側を下に表示（me=1のときは入れ替え）
-    const oppRow=me===0?[13,12,11,10,9,8,7]:[6,5,4,3,2,1,0];
-    const myRow=me===0?[6,0,1,2,3,4,5]:[13,7,8,9,10,11,12];
-    const label=i=>i%7===6?(i===me*7+6?'あなたの倉庫':'相手の倉庫'):'';
-    el.innerHTML='<div class="row">'+oppRow.map(i=>pit(i,label(i))).join('')+'</div>'+
-      '<div class="row" style="margin-top:6px">'+myRow.map(i=>pit(i,label(i))).join('')+'</div>';
-    el.querySelectorAll('.pit').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  result(s,me,mode){
+    const dt='倉庫 <b>'+s.pits[me*7+6]+'</b> 対 <b>'+s.pits[(1-me)*7+6]+'</b>';
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1500,
+  render(el,s,me,mode,onCell,prev){
+    if(s.mv&&s.mv.id!==shownId&&prev&&prev.n===s.n-1){shownId=s.mv.id;startAnim(prev.pits,s);}
+    else if(!anim){shownId=s.mv?s.mv.id:-1;view=s.pits.slice();}
+    paint();
   }
-};
-GameApp(CFG);
+});
+function startAnim(from,s){
+  const mv=s.mv,me=Kit.me,mode=Kit.mode;view=from.slice();
+  const tok={};anim=tok;let k=0;const hot={i:mv.from};
+  view[mv.from]=0;paint(hot);Kit.sfx.pop();
+  const stepF=()=>{
+    if(anim!==tok)return;
+    if(k<mv.path.length){const i=mv.path[k++];view[i]++;hot.i=i;hot.add=i;paint(hot);Kit.sfx.stone();setTimeout(stepF,STEP);return;}
+    if(mv.cap){const c=mv.cap,st=mv.p*7+6;
+      setTimeout(()=>{if(anim!==tok)return;view[st]+=view[c.at]+view[c.opp];view[c.at]=0;view[c.opp]=0;hot.i=st;hot.add=st;paint(hot);Kit.sfx.coin();
+        Kit.toast((mv.p===me?'あなた':Kit.who(mv.p,me,mode))+'が横取り！ +'+c.n);},200);}
+    else if(mv.again&&!s.over){Kit.toast((mv.p===me?'もう1回！':Kit.who(mv.p,me,mode)+'はもう1回'));Kit.sfx.good();}
+    setTimeout(()=>{if(anim!==tok)return;anim=null;view=Kit.s?Kit.s.pits.slice():s.pits.slice();paint();
+      if(mv.end)Kit.sfx.whoosh();},mv.cap?750:250);
+  };
+  setTimeout(stepF,STEP);
+}
+function layout(){const me=Kit.me;
+  return me===0?{top:[12,11,10,9,8,7],bot:[0,1,2,3,4,5],l:13,r:6}:{top:[5,4,3,2,1,0],bot:[7,8,9,10,11,12],l:6,r:13};}
+function gems(n,i,big){
+  let h='';const shown=Math.min(n,big?40:14);
+  for(let k=0;k<shown;k++){
+    let x,y;
+    if(big){x=28+(k%3)*22+((k/3|0)%2)*8;y=84-(k/3|0)*6.2;}
+    else{const a=(k*137.5+i*31)%360*Math.PI/180,rad=Math.min(0.26,0.06*Math.sqrt(k));x=50+Math.cos(a)*rad*100;y=50+Math.sin(a)*rad*100;}
+    h+='<i class="gem" style="left:'+x+'%;top:'+y+'%;background:radial-gradient(circle at 35% 30%,#fff9,'+GC[(k+i)%GC.length]+' 60%)"></i>';
+  }
+  return h;
+}
+function paint(hot){
+  const s=Kit.s,me=Kit.me,mode=Kit.mode,el=document.getElementById('board');if(!s||!view)return;
+  const L=layout(),can=!s.over&&s.turn===me&&!anim&&!s.lock;
+  const pit=(i,cls)=>{const mine=i>=me*7&&i<=me*7+6,store=i%7===6,ok=can&&mine&&!store&&view[i]>0;
+    return '<button class="pit '+cls+(store?' store':'')+(mine?' mine':'')+(ok?' can':'')+(hot&&hot.i===i?' hot':'')+'" data-i="'+i+'" '+(ok?'':'disabled')+' aria-label="'+(store?'倉庫':'穴')+' '+view[i]+'個">'+gems(view[i],i,store)+'<span class="n">'+view[i]+'</span></button>';};
+  const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===me?'倉庫は右':'倉庫は左',score:view[p*7+6],on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+  let h=Kit.players(pl)+'<div class="mb">'+pit(L.l,'l tp');
+  L.top.forEach(i=>h+=pit(i,'tp'));h+=pit(L.r,'r');
+  L.bot.forEach(i=>h+=pit(i,'bot'));
+  el.innerHTML=h+'</div><div class="lbl"><span>← '+Kit.who(1-me,me,mode)+'の倉庫</span><span>あなたの倉庫 →</span></div>';
+  // 倉庫は2行にまたがる: 右倉庫を8列目に
+  const r=el.querySelector('.pit.r');if(r)r.style.gridColumn='8';const l=el.querySelector('.pit.l');if(l)l.style.gridColumn='1';
+  el.querySelectorAll('.pit').forEach(b=>{b.style.gridRow=b.classList.contains('store')?'1 / 3':b.classList.contains('tp')?'1':'2';});
+  el.querySelectorAll('.pit.bot').forEach((b,k)=>b.style.gridColumn=String(k+2));
+  el.querySelectorAll('.pit.tp:not(.store)').forEach((b,k)=>b.style.gridColumn=String(k+2));
+  if(hot&&hot.add!=null){const g=el.querySelector('.pit[data-i="'+hot.add+'"] .gem:last-of-type');if(g)g.classList.add('in');}
+  el.querySelectorAll('.pit.can').forEach(b=>b.onclick=()=>{Kit.buzz(8);Kit.onCell(+b.dataset.i);});
+}
 </script>
 </body>
 </html>

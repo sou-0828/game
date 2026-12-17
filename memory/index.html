@@ -3,91 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>神経衰弱</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(440px,100%)}
-.cell{font-size:clamp(26px,8vw,42px);background:transparent;border:none;perspective:400px}
-.flip{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .45s}
-.cell.open .flip,.cell.got .flip{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;display:grid;place-items:center;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.front{background:linear-gradient(135deg,#2f8cff,#7b5cff);border:1px solid #ffffff33;color:#ffffffcc}
-.back{background:#ffffff22;border:1px solid #ffffff33;transform:rotateY(180deg)}
-.cell.got .back{background:#ffd23f33}
-.cell.got{opacity:.6}
+:root{--accent:#b18cff;--accent2:#7b5cff;--accent-ink:#1a0b3d;--w:560px}
+.mg{display:grid;gap:clamp(6px,1.8vw,10px);margin:0 auto;width:min(520px,100%);perspective:900px}
+.cd{position:relative;border:0;padding:0;background:none;aspect-ratio:3/4;cursor:pointer;transform-style:preserve-3d;transition:transform .2s var(--ease)}
+.cd:disabled{cursor:default}
+.cd .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s var(--ease)}
+.cd.up .in{transform:rotateY(180deg)}
+.cd .f{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.cd .bk{background:
+  radial-gradient(circle at 50% 50%,#ffffff22 0 18%,transparent 19%),
+  repeating-linear-gradient(45deg,#ffffff12 0 5px,transparent 5px 10px),
+  linear-gradient(150deg,#6d4dff,#3a1f9e);border:2px solid #ffffff30;box-shadow:0 4px 10px #0006}
+.cd .bk::after{content:"?";font-weight:800;font-size:clamp(16px,5vw,26px);color:#ffffff70}
+.cd .fr{transform:rotateY(180deg);background:linear-gradient(160deg,#fff,#eef0f7);box-shadow:0 4px 10px #0006;font-size:clamp(24px,8.5vw,44px)}
+.cd .fr::before{content:"";position:absolute;inset:10%;border-radius:50%;background:var(--h);opacity:.25}
+.cd .fr span{position:relative}
+@media(hover:hover){.cd:not(:disabled):not(.up):hover{transform:translateY(-3px)}}
+.cd.got{transform:scale(.9);transition:transform .5s var(--ease) .5s}
+.cd.got .fr{box-shadow:0 0 0 3px var(--oc),0 0 18px var(--oc);transition:box-shadow .3s .3s}
+.cd.got.old{opacity:.38}
+.cd.miss .fr{animation:miss .4s ease .45s}
+@keyframes miss{25%{transform:rotateY(180deg) translateX(-5px)}75%{transform:rotateY(180deg) translateX(5px)}}
+.cd.deal{animation:deal .5s var(--ease) both}
+@keyframes deal{from{opacity:0;transform:translateY(-40px) rotate(-8deg) scale(.7)}}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>神経衰弱</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>神経衰弱</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><defs><linearGradient id="bk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d4dff"/><stop offset="1" stop-color="#3a1f9e"/></linearGradient></defs><g transform="rotate(-12 70 110)"><rect x="30" y="50" width="80" height="108" rx="12" fill="url(#bk)" stroke="#fff6" stroke-width="3"/><text x="70" y="118" font-size="40" text-anchor="middle" fill="#fff8" font-weight="800">?</text></g><g transform="rotate(10 130 100)"><rect x="90" y="40" width="80" height="108" rx="12" fill="#fff"/><circle cx="130" cy="94" r="30" fill="#ff6b9a" opacity=".25"/><text x="130" y="110" font-size="44" text-anchor="middle">🍓</text></g></svg></div>
+ <h2>神経衰弱</h2><p class="tag">2枚めくって同じ絵ならゲット！<br>めくられたカードの場所を覚えておこう。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">2枚めくって同じ絵ならゲット＆もう一回。多く取った方の勝ち。</p>
 </main>
+<template id="rules">
+<p>裏向きに並んだカードの中から、同じ絵のペアを探すゲームです。</p>
+<h4>遊び方</h4>
+<ol><li>自分の番にカードを<b>2枚</b>めくります。</li><li>同じ絵なら2枚とも自分のもの。<b>続けてもう1回</b>めくれます。</li><li>ちがう絵なら裏に戻して相手の番です。</li></ol>
+<h4>勝ち負け</h4>
+<ul><li>全部のペアが取られたら終了。<b>ペアを多く取った方</b>の勝ち。</li></ul>
+<h4>コツ</h4>
+<ul><li>相手がめくったカードもよく見て覚えよう。</li><li>CPUは強さによって記憶力がちがいます。</li></ul>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-const FACES=['🍎','🍌','🍇','🍓','🍑','🍋','🥝','🍒'];
-let cpuMemory={},cpuRate=0.75;
+const FACES=[['🍎',0],['🍌',50],['🍇',280],['🍓',340],['🍑',20],['🍋',55],['🥝',100],['🍒',350],['🍉',130],['🍍',45],['🥕',25],['🍄',0],['🌻',48],['🐟',210],['🦋',200],['⭐',50],['🌙',240],['🎈',350]];
+const COL=['var(--p0)','var(--p1)'];
+let mem={},lvl=+(localStorage.getItem('game-level')||1),dealt=-1;
+const RATE=[0.3,0.65,0.97];
+function remember(i,f){if(Math.random()<RATE[lvl])mem[i]=f;}
 GameApp({
   id:'mem',
   newState(){
-    cpuMemory={};
-    const cards=[...FACES,...FACES].map((f,i)=>({f,got:null}));
-    for(let i=cards.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cards[i],cards[j]]=[cards[j],cards[i]];}
-    return{cards,open:[],turn:0,over:false,win:null,score:[0,0],lock:false};
+    mem={};const n=+(Kit.opt('size')||20)/2;
+    const pick=Kit.shuffle(FACES.map((_,i)=>i)).slice(0,n);
+    const cards=Kit.shuffle([...pick,...pick]).map(f=>({f,got:null}));
+    const first=(Kit.round+1)%2;
+    return{cards,open:[],turn:first,over:false,win:null,score:[0,0],lock:false,last:null,id:Kit.round,miss:false};
   },
   apply(s,p,m){
     const c=s.cards[m];
-    if(!c||c.got!=null||s.open.includes(m)||s.open.length>=2)return false;
-    s.open.push(m);
-    if(p===0&&Math.random()<cpuRate)cpuMemory[m]=c.f;
+    if(typeof m!=='number'||!c||c.got!=null||s.open.includes(m)||s.open.length>=2)return false;
+    s.open.push(m);s.miss=false;remember(m,c.f);
     if(s.open.length===2){
       const[a,b]=s.open;
       if(s.cards[a].f===s.cards[b].f){
-        s.cards[a].got=p;s.cards[b].got=p;s.score[p]++;s.open=[];
-        if(s.cards.every(x=>x.got!=null)){s.over=true;
-          s.win=s.score[0]===s.score[1]?-1:(s.score[0]>s.score[1]?0:1);}
-      }else s.lock=true;
+        s.cards[a].got=p;s.cards[b].got=p;s.score[p]++;s.open=[];s.last=[a,b];delete mem[a];delete mem[b];
+        if(s.cards.every(x=>x.got!=null)){s.over=true;s.win=s.score[0]===s.score[1]?-1:(s.score[0]>s.score[1]?0:1);}
+      }else{s.lock=true;s.miss=true;}
     }
     return true;
   },
-  tick(s){
-    if(!s.lock)return false;
-    s.open=[];s.lock=false;s.turn=1-s.turn;return true;
-  },
-  cpuMove(s,level){cpuRate=[0.35,0.75,1][level];
+  tick(s){if(!s.lock)return false;s.open=[];s.lock=false;s.miss=false;s.turn=1-s.turn;return true;},
+  cpuMove(s,level){
+    lvl=level;
     const closed=s.cards.map((c,i)=>c.got==null&&!s.open.includes(i)?i:-1).filter(i=>i>=0);
     if(!closed.length)return null;
     if(s.open.length===1){
-      const f=s.cards[s.open[0]].f;
-      const known=closed.find(i=>cpuMemory[i]===f);
-      if(known!=null)return known;
+      const f=s.cards[s.open[0]].f,k=closed.find(i=>mem[i]===f);
+      if(k!=null&&Math.random()<[0.6,0.92,1][level])return k;
     }else{
-      for(const i of closed)for(const j of closed)
-        if(i<j&&cpuMemory[i]&&cpuMemory[i]===cpuMemory[j])return i;
+      for(const i of closed)for(const j of closed)if(i<j&&mem[i]!=null&&mem[i]===mem[j]&&Math.random()<[0.6,0.92,1][level])return i;
     }
-    const unknown=closed.filter(i=>!(i in cpuMemory));
-    const pick=(unknown.length?unknown:closed)[Math.random()*(unknown.length?unknown.length:closed.length)|0];
-    cpuMemory[pick]=s.cards[pick].f;
-    return pick;
+    const unk=closed.filter(i=>!(i in mem)&&!(s.open.length===1&&false));
+    const pool=unk.length?unk:closed;
+    return pool[Math.random()*pool.length|0];
   },
   status(s,me,mode){
-    const score='あなた '+s.score[me]+' - '+(mode==='cpu'?'CPU':'相手')+' '+s.score[1-me];
-    if(s.over)return (s.win===-1?'引き分け':(s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち')))+'（'+score+'）';
-    return (s.turn===me?'あなたの番':'相手の番')+'　'+score;
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.turn===1&&!s.score[0]&&!s.score[1]&&!s.open.length)return '相手の参加を待っています…';
+    if(s.miss)return '残念、ちがう絵…';
+    if(s.turn===me)return s.open.length===1?'もう1枚めくろう':'あなたの番：カードを2枚めくろう';
+    return Kit.who(s.turn,me,mode)+'の番';
   },
-  render(el,s,me,mode,onCell){
-    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(4,1fr)">'+
-      s.cards.map((c,i)=>{
-        const open=s.open.includes(i)||c.got!=null;
-        return '<button class="cell '+(c.got!=null?'got':open?'open':'')+'" data-i="'+i+'" '+(open||s.over?'disabled':'')+'><span class="flip"><span class="face front">？</span><span class="face back">'+c.f+'</span></span></button>';
-      }).join('')+'</div>';
-    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  result(s,me,mode){
+    const dt='<b>'+s.score[me]+'</b> ペア 対 <b>'+s.score[1-me]+'</b> ペア';
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  render(el,s,me,mode,onCell,prev){
+    const n=s.cards.length,cols=n<=16?4:n<=20?5:6;
+    const can=!s.over&&s.turn===me&&!s.lock;
+    const left=s.cards.filter(c=>c.got==null).length/2;
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:'のこり '+left+' ペア',score:s.score[p],on:!s.over&&s.turn===p,color:COL[p],av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+    const deal=dealt!==s.id;dealt=s.id;
+    let h=Kit.players(pl)+'<div class="mg" style="grid-template-columns:repeat('+cols+',1fr)">';
+    s.cards.forEach((c,i)=>{
+      const up=c.got!=null||s.open.includes(i);
+      const justGot=c.got!=null&&s.last&&s.last.includes(i)&&prev&&prev.cards[i].got==null;
+      const cls='cd'+(up?' up':'')+(c.got!=null?' got'+(justGot?'':' old'):'')+(s.miss&&s.open.includes(i)?' miss':'')+(deal?' deal':'');
+      const[em,hue]=FACES[c.f];
+      h+='<button class="'+cls+'" data-i="'+i+'" style="--h:hsl('+hue+' 90% 60%);--oc:'+(c.got!=null?COL[c.got]:'transparent')+(deal?';animation-delay:'+i*25+'ms':'')+'" '+(up||!can?'disabled':'')+' aria-label="'+(up?em:'裏向きのカード')+'">'+
+        '<span class="in"><span class="f bk"></span><span class="f fr"><span>'+em+'</span></span></span></button>';
+    });
+    el.innerHTML=h+'</div>';
+    el.querySelectorAll('.cd').forEach(b=>b.onclick=()=>{Kit.buzz(6);onCell(+b.dataset.i);});
+    if(prev&&prev.id===s.id){
+      if(s.open.length>prev.open.length||(s.last&&JSON.stringify(s.last)!==JSON.stringify(prev.last)))Kit.sfx.flip();
+      if(s.score[0]+s.score[1]>prev.score[0]+prev.score[1]){setTimeout(()=>{Kit.sfx.good();if(!s.over)Kit.toast((s.turn===me?'ゲット！もう1回':Kit.who(s.turn,me,mode)+'がゲット'));},350);}
+      if(s.miss&&!prev.miss)setTimeout(()=>Kit.sfx.bad(),450);
+    }else if(deal)Kit.sfx.card();
   }
 });
+Kit.option('size','カードの数',[['16','16枚'],['20','20枚'],['30','30枚']],'20');
 </script>
 </body>
 </html>

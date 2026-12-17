@@ -3,111 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>ヘックス</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(480px,100%)}
-.hexgrid{display:grid;gap:4px}
-.cell{border-radius:8px;font-size:20px;transform:skewX(-12deg)}
-.cell.p0{background:#f5b301;color:#222}
-.cell.p1{background:#e63950;color:#fff}
-.side0{color:#f5b301}.side1{color:#ff8fa3}
+:root{--accent:#7aa2ff;--accent2:#4c6fff;--accent-ink:#0a1440;--w:720px;--b:#3d8bff;--r:#ff4d6d}
+.hx{width:100%;margin:0 auto}
+.hx svg{width:100%;height:auto;display:block;overflow:visible}
+.cell{fill:#e9edf7;stroke:#9aa5c3;stroke-width:.06;transition:fill .15s}
+.cell.ok{cursor:pointer}
+@media(hover:hover){.cell.ok:hover{fill:#fff}}
+.cell.p0{fill:var(--b)}.cell.p1{fill:var(--r)}
+.cell.new{animation:hp .35s var(--spring)}
+@keyframes hp{from{opacity:.2}}
+.cell.path{stroke:#fff;stroke-width:.14}
+.cell.pend{fill:#ffd23f}
+.lm{fill:#fff;opacity:.85;pointer-events:none}
+.edge0{fill:var(--b)}.edge1{fill:var(--r)}
+.leg{display:flex;justify-content:center;gap:18px;margin-top:8px;font-size:12px;color:var(--sub)}
+.leg b{display:inline-block;width:14px;height:8px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.conf{display:flex;justify-content:center;gap:8px;margin-top:8px;min-height:44px}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>ヘックス</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>ヘックス</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><g transform="translate(18 40)"><path d="M0 0h110l55 95H55z" fill="#e9edf7"/><path d="M0 0l55 95" stroke="#3d8bff" stroke-width="8"/><path d="M110 0l55 95" stroke="#3d8bff" stroke-width="8"/><path d="M0 0h110" stroke="#ff4d6d" stroke-width="8"/><path d="M55 95h110" stroke="#ff4d6d" stroke-width="8"/><g fill="#3d8bff"><circle cx="34" cy="30" r="10"/><circle cx="56" cy="30" r="10"/><circle cx="78" cy="30" r="10"/><circle cx="100" cy="48" r="10"/><circle cx="122" cy="48" r="10"/></g><g fill="#ff4d6d"><circle cx="64" cy="12" r="10"/><circle cx="88" cy="66" r="10"/><circle cx="110" cy="84" r="10"/></g></g></svg></div>
+ <h2>ヘックス</h2><p class="tag">六角形のマスを取り合って、<br>自分の色の両岸を1本の道でつなごう。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">黄色は左右、赤は上下をつなげたら勝ち。マスを1つずつ取り合う陣取りゲーム。</p>
 </main>
+<template id="rules">
+<p>ひし形に並んだ六角形のマスに、交互に自分の色を置いていきます。</p>
+<h4>勝ち負け</h4>
+<ul><li><b style="color:#7fb0ff">青</b>は<b>左右</b>の青い辺どうしを、<b style="color:#ff8095">赤</b>は<b>上下</b>の赤い辺どうしを、自分の色のマスでつなげたら勝ち。</li><li>ヘックスには<b>引き分けがありません</b>。盤が埋まる前に必ずどちらかがつながります。</li></ul>
+<h4>コツ</h4>
+<ul><li>1マスあけて斜めに置く「ブリッジ」は、2つの道のどちらかを必ず確保できる強い形。</li><li>相手の進路の少し先に置いて、じゃまをしよう。</li></ul>
+<p>先手は1回ごとに交代します。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-const N=7;
-const NB=[[-1,0],[1,0],[0,-1],[0,1],[-1,1],[1,-1]];
-function connected(b,p){
-  const seen=new Set(),stack=[];
-  for(let i=0;i<N;i++){
-    const idx=p===0?i*N:i; // p0: left column x=0 ; p1: top row y=0
-    if(b[idx]===p){stack.push(idx);seen.add(idx);}
-  }
-  while(stack.length){
-    const i=stack.pop(),x=i%N,y=i/N|0;
-    if(p===0&&x===N-1)return true;
-    if(p===1&&y===N-1)return true;
-    for(const[dx,dy]of NB){
-      const cx=x+dx,cy=y+dy;
-      if(cx<0||cx>=N||cy<0||cy>=N)continue;
-      const j=cy*N+cx;
-      if(b[j]===p&&!seen.has(j)){seen.add(j);stack.push(j);}
-    }
-  }
-  return false;
+const COLN=['青','赤'],CC=['var(--b)','var(--r)'];
+const NB=[[-1,0],[1,0],[0,-1],[0,1],[1,-1],[-1,1]];
+let NBR=[],NN=0;
+function setup(n){if(NN===n)return;NN=n;NBR=[];for(let i=0;i<n*n;i++){const x=i%n,y=i/n|0;NBR.push(NB.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>a>=0&&a<n&&b>=0&&b<n).map(([a,b])=>b*n+a));}}
+function pathOf(b,p,n){ // p0: 左右, p1: 上下。つながっていれば経路
+  const prev=new Map(),q=[];
+  for(let k=0;k<n;k++){const i=p===0?k*n:k;if(b[i]===p){prev.set(i,-1);q.push(i);}}
+  while(q.length){const i=q.shift(),x=i%n,y=i/n|0;
+    if(p===0?x===n-1:y===n-1){const path=[];let c=i;while(c!==-1){path.push(c);c=prev.get(c);}return path;}
+    for(const j of NBR[i])if(b[j]===p&&!prev.has(j)){prev.set(j,i);q.push(j);}}
+  return null;
 }
-function dist(b,p){
-  // 自分の辺から反対側までの最短コスト（自分の石0、空き1、相手∞）
-  const INF=1e9,d=Array(N*N).fill(INF),q=[];
-  for(let i=0;i<N;i++){
-    const idx=p===0?i*N:i;
-    if(b[idx]!==1-p){d[idx]=b[idx]===p?0:1;q.push(idx);}
+function fullWinner(b,n,stack,seen){ // 埋まった盤: 青が左右つながれば0
+  seen.fill(0);let t=0;
+  for(let k=0;k<n;k++){const i=k*n;if(b[i]===0){seen[i]=1;stack[t++]=i;}}
+  while(t){const i=stack[--t];if(i%n===n-1)return 0;const nb=NBR[i];for(let k=0;k<nb.length;k++){const j=nb[k];if(!seen[j]&&b[j]===0){seen[j]=1;stack[t++]=j;}}}
+  return 1;
+}
+function mcMove(s,me,K){
+  const n=s.n,N=n*n,empty=[];for(let i=0;i<N;i++)if(s.b[i]==null)empty.push(i);
+  const win=new Float64Array(N),cnt=new Float64Array(N),b=new Int8Array(N),stack=new Int32Array(N),seen=new Uint8Array(N);
+  const mine=Math.ceil(empty.length/2),arr=empty.slice();
+  for(let k=0;k<K;k++){
+    for(let i=0;i<N;i++)b[i]=s.b[i]==null?-1:s.b[i];
+    for(let i=arr.length-1;i>0;i--){const j=Math.random()*(i+1)|0;const t=arr[i];arr[i]=arr[j];arr[j]=t;}
+    for(let i=0;i<arr.length;i++)b[arr[i]]=i<mine?me:1-me;
+    const w=fullWinner(b,n,stack,seen);
+    for(let i=0;i<mine;i++){const c=arr[i];cnt[c]++;if(w===me)win[c]++;}
   }
-  while(q.length){
-    q.sort((a,b2)=>d[a]-d[b2]);
-    const i=q.shift(),x=i%N,y=i/N|0;
-    for(const[dx,dy]of NB){
-      const cx=x+dx,cy=y+dy;
-      if(cx<0||cx>=N||cy<0||cy>=N)continue;
-      const j=cy*N+cx;
-      if(b[j]===1-p)continue;
-      const nd=d[i]+(b[j]===p?0:1);
-      if(nd<d[j]){d[j]=nd;q.push(j);}
-    }
-  }
-  let best=INF;
-  for(let i=0;i<N;i++){const idx=p===0?i*N+N-1:(N-1)*N+i;best=Math.min(best,d[idx]);}
+  let best=empty[0],bv=-1;for(const i of empty){const v=cnt[i]?win[i]/cnt[i]:0;if(v>bv){bv=v;best=i;}}
   return best;
 }
+function tactical(s,me){ // 1手勝ち・1手負け防止・ブリッジ保護
+  const n=s.n,empty=[];for(let i=0;i<n*n;i++)if(s.b[i]==null)empty.push(i);
+  for(const p of[me,1-me])for(const i of empty){s.b[i]=p;const w=pathOf(s.b,p,n);s.b[i]=null;if(w)return i;}
+  if(s.last!=null&&s.b[s.last]===1-me){ // 相手がブリッジの間に入ったら、もう片方を取る
+    const L=s.last;
+    for(const a of NBR[L])for(const c of NBR[L]){if(a>=c||s.b[a]!==me||s.b[c]!==me)continue;
+      if(NBR[a].includes(c))continue;
+      const common=NBR[a].filter(x=>NBR[c].includes(x));
+      if(common.length===2&&common.includes(L)){const o=common.find(x=>x!==L);if(s.b[o]==null)return o;}}
+  }
+  return null;
+}
+let pend=null;
 GameApp({
   id:'hex',
-  newState:()=>({last:null,b:Array(N*N).fill(null),turn:0,over:false,win:null}),
+  newState(){pend=null;const n=+(Kit.opt('size')||9);setup(n);const first=(Kit.round+1)%2;
+    return{n,b:Array(n*n).fill(null),turn:first,first,over:false,win:null,last:null,path:null,k:0};},
   apply(s,p,m){
-    if(s.b[m]!=null)return false;
-    s.b[m]=p;s.last=m;
-    if(connected(s.b,p)){s.over=true;s.win=p;}
-    else s.turn=1-p;
+    setup(s.n);
+    if(typeof m!=='number'||m<0||m>=s.n*s.n||s.b[m]!=null)return false;
+    s.b[m]=p;s.last=m;s.k++;
+    const path=pathOf(s.b,p,s.n);
+    if(path){s.over=true;s.win=p;s.path=path;}else s.turn=1-p;
     return true;
   },
   cpuMove(s,level){
-    const free=s.b.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
-    if(level===0&&Math.random()<0.6)return free[Math.random()*free.length|0];
-    return free.map(i=>{
-      const b=[...s.b];b[i]=1;
-      const v=dist(b,0)-dist(b,1)+(level===1?Math.random()*1.5:0);
-      return{i,v};
-    }).sort((a,b)=>b.v-a.v)[0].i;
+    setup(s.n);const n=s.n;
+    const empty=s.b.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
+    if(level===0){const t=Math.random()<0.5?tactical(s,1):null;if(t!=null)return t;
+      return Math.random()<0.5?empty[Math.random()*empty.length|0]:mcMove(s,1,150);}
+    if(s.k===0&&level===2)return ((n>>1)*n+(n>>1));
+    const t=tactical(s,1);if(t!=null&&(level===2||Math.random()<0.8))return t;
+    return mcMove(s,1,level===1?2500:Math.round(2400000/(n*n)));
   },
   status(s,me,mode){
-    if(s.over)return s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち');
-    return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+(me===0?'黄色・左右':'赤・上下')+'）';
+    if(s.over)return Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.k===0&&s.turn===1)return '相手の参加を待っています…';
+    return s.turn===me?'あなたの番（'+COLN[me]+'：'+(me===0?'左右':'上下')+'をつなぐ）':Kit.who(s.turn,me,mode)+'が考え中…';
   },
-  render(el,s,me,mode,onCell){
-    let h='';
-    for(let y=0;y<N;y++){
-      h+='<div class="hexgrid" style="grid-template-columns:repeat(7,1fr);margin-left:'+(y*7)+'%">'+
-        s.b.slice(y*N,y*N+N).map((v,x)=>{
-          const i=y*N+x;
-          return '<button class="cell '+(v!=null?'p'+v:'')+(s.last===i?' lastmove anim-pop':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+(v==null?'':'●')+'</button>';
-        }).join('')+'</div>';
-    }
-    el.innerHTML=h;
-    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  result(s,me,mode){
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:(me===0?'左右':'上下')+'がつながりました（'+Math.ceil(s.k/2)+'手）'}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:'ブリッジを使って道を守ろう'};
+  },
+  resultDelay:1200,
+  render(el,s,me,mode,onCell,prev){
+    setup(s.n);const n=s.n,can=!s.over&&s.turn===me;if(!can)pend=null;
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:COLN[p]+(p===0?'・左右':'・上下')+(p===s.first?'・先手':''),on:!s.over&&s.turn===p,color:CC[p],
+      av:'<svg viewBox="-1 -1 2 2" width="22" height="22"><polygon points="0,-1 .87,-.5 .87,.5 0,1 -.87,.5 -.87,-.5" fill="'+(p?'#ff4d6d':'#3d8bff')+'"/></svg>'}));
+    const R=1,W=Math.sqrt(3)*R;
+    const cx=(x,y)=>W*(x+y/2),cy=y=>1.5*R*y;
+    const hexPts=(X,Y,r)=>[0,1,2,3,4,5].map(k=>{const a=Math.PI/180*(60*k-30);return (X+r*Math.cos(a)).toFixed(3)+','+(Y+r*Math.sin(a)).toFixed(3);}).join(' ');
+    const minX=-W/2-1,maxX=cx(n-1,n-1)+W/2+1,minY=-R-1,maxY=cy(n-1)+R+1;
+    let svg='<svg viewBox="'+minX+' '+minY+' '+(maxX-minX)+' '+(maxY-minY)+'">';
+    // 辺の色
+    const A=[cx(0,0)-W/2-.35,cy(0)-R*.9],B=[cx(n-1,0)+W/2+.35,cy(0)-R*.9],C=[cx(n-1,n-1)+W/2+.35,cy(n-1)+R*.9],D=[cx(0,n-1)-W/2-.35,cy(n-1)+R*.9];
+    const M=[(A[0]+C[0])/2,(A[1]+C[1])/2];
+    const tri=(P,Q,cls)=>'<polygon class="'+cls+'" points="'+P.join(',')+' '+Q.join(',')+' '+M.join(',')+'"/>';
+    svg+=tri(A,B,'edge1')+tri(D,C,'edge1')+tri(A,D,'edge0')+tri(B,C,'edge0');
+    const pathSet=new Set(s.path||[]);
+    for(let i=0;i<n*n;i++){const x=i%n,y=i/n|0,v=s.b[i];
+      const nw=prev&&prev.k===s.k-1&&s.last===i;
+      svg+='<polygon class="cell'+(v!=null?' p'+v:'')+(can&&v==null?' ok':'')+(nw?' new':'')+(pathSet.has(i)?' path':'')+(pend===i?' pend':'')+'" data-i="'+i+'" points="'+hexPts(cx(x,y),cy(y),R)+'"/>';}
+    if(s.last!=null&&!s.over){const x=s.last%n,y=s.last/n|0;svg+='<circle class="lm" cx="'+cx(x,y)+'" cy="'+cy(y)+'" r=".22"/>';}
+    el.innerHTML=Kit.players(pl)+'<div class="hx">'+svg+'</svg></div><div class="leg"><span><b style="background:var(--b)"></b>青：左右をつなぐ</span><span><b style="background:var(--r)"></b>赤：上下をつなぐ</span></div><div class="conf"></div>';
+    if(pend!=null){const cf=el.querySelector('.conf');cf.innerHTML='<button class="btn" data-x="c">やめる</button><button class="btn primary" data-x="ok">ここに置く</button>';
+      cf.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const m=pend;pend=null;if(b.dataset.x==='ok')onCell(m);else Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell);});}
+    el.querySelectorAll('.cell.ok').forEach(c=>c.addEventListener('click',()=>{const i=+c.dataset.i;
+      if(Kit.opt('tap')!=='2'||pend===i){pend=null;Kit.buzz(8);onCell(i);}else{pend=i;Kit.sfx.tap();Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell);}}));
+    if(prev&&prev.k===s.k-1)Kit.sfx.place();
   }
 });
-
+Kit.option('size','盤の大きさ',[['7','7×7'],['9','9×9'],['11','11×11']],'9');
+Kit.option('tap','置き方',[['1','1タップ'],['2','確認してから']],'1');
 </script>
 </body>
 </html>

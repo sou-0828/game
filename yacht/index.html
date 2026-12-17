@@ -3,118 +3,207 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>ヨット</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(520px,100%)}
-.dice{display:flex;gap:10px;justify-content:center;margin:8px 0 16px}
-.die{width:58px;height:58px;font-size:52px;line-height:1;border-radius:14px;background:#fff;color:#222;border:3px solid transparent;display:grid;place-items:center}
-.die.keep{border-color:#ffd23f;background:#fff3c4}
-table{width:100%;border-collapse:collapse;font-size:15px}
-td,th{padding:7px 10px;border-bottom:1px solid #ffffff1a;text-align:left}
-td.n,th.n{text-align:right;width:70px}
-tr.pick{cursor:pointer}tr.pick:hover{background:#ffffff14}
-tr.pick td.n{color:#ffd23f;font-weight:800}
+:root{--accent:#ff6b6b;--accent2:#e8364f;--accent-ink:#fff;--w:560px}
+.tray{position:relative;border-radius:22px;padding:14px 10px 12px;margin-bottom:10px;
+  background:radial-gradient(130% 120% at 50% 0%,#1b7a55,#0d4a33);box-shadow:var(--shadow),inset 0 0 0 4px #5b3a1e,inset 0 0 0 7px #3b240f,inset 0 10px 24px #0006}
+.dice{display:flex;justify-content:center;gap:clamp(6px,2.4vw,14px);min-height:74px;align-items:flex-end}
+.die{--sz:clamp(48px,14vw,62px);width:var(--sz);height:var(--sz);border:0;padding:9%;border-radius:22%;cursor:pointer;position:relative;
+  background:linear-gradient(145deg,#fff,#e9ebf2);box-shadow:inset 0 -4px 0 #c7cbd8,0 6px 10px #0006;transition:transform .25s var(--spring)}
+.die i{position:absolute;width:19%;height:19%;margin:-9.5% 0 0 -9.5%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#555,#111)}
+.die.one i{background:radial-gradient(circle at 40% 35%,#ff7a7a,#c4122b);width:28%;height:28%;margin:-14% 0 0 -14%}
+.die:disabled{cursor:default}
+.die.keep{transform:translateY(-10px);box-shadow:inset 0 -4px 0 #c7cbd8,0 0 0 3px #ffd23f,0 12px 16px #0007}
+.die.keep::after{content:"キープ";position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:10px;font-weight:800;color:#ffd23f;white-space:nowrap}
+.die.roll{animation:tumble .6s cubic-bezier(.3,.7,.4,1)}
+@keyframes tumble{0%{transform:translateY(-40px) rotate(-200deg) scale(.8)}50%{transform:translateY(4px) rotate(20deg)}75%{transform:translateY(-6px) rotate(-6deg)}100%{transform:none}}
+.die.blank{background:#ffffff22;box-shadow:inset 0 0 0 2px #ffffff33}
+.die.blank i{display:none}
+.rollrow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:24px}
+.rollrow .btn{min-width:150px;min-height:48px;font-size:16px}
+.pips{display:flex;gap:4px}.pips b{width:9px;height:9px;border-radius:50%;background:#ffffff33}.pips b.on{background:#ffd23f}
+.sheet{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border-radius:16px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.sheet td{padding:0 10px;height:33px;border-bottom:1px solid #ffffff0e}
+.sheet tr:last-child td{border-bottom:0}
+.sheet td.n{text-align:center;width:64px;font-weight:800;font-variant-numeric:tabular-nums}
+.sheet td.nm small{color:var(--mute);font-size:10px;margin-left:4px}
+.sheet td.me{background:#ffffff08}
+.sheet tr.opt{cursor:pointer}
+.sheet tr.opt td.me{color:#ffd23f99}
+.sheet tr.opt td.me.z{color:#ffffff40}
+@media(hover:hover){.sheet tr.opt:hover td{background:#ffffff12}}
+.sheet tr.sel td{background:#ffd23f26!important}
+.sheet tr.sel td.me{color:#ffd23f!important;font-size:17px}
+.sheet tr.sub td{font-size:12px;color:var(--sub);height:28px;background:#0002}
+.sheet tr.tot td{font-size:16px;height:40px;background:#0003}
+.sheet td.fill{animation:fl .6s ease}
+@keyframes fl{0%{background:#ffd23f66}}
+.sheet .hd td{height:30px;font-size:12px;color:var(--sub);background:#0003}
+.hint{min-height:20px;text-align:center;color:var(--sub);font-size:12px;margin:2px 0 8px}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>ヨット</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>ヨット</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><ellipse cx="100" cy="160" rx="80" ry="16" fill="#0004"/><g transform="rotate(-14 70 100)"><rect x="30" y="60" width="80" height="80" rx="18" fill="#fff"/><g fill="#222"><circle cx="50" cy="80" r="8"/><circle cx="90" cy="80" r="8"/><circle cx="70" cy="100" r="8"/><circle cx="50" cy="120" r="8"/><circle cx="90" cy="120" r="8"/></g></g><g transform="rotate(12 135 115)"><rect x="98" y="78" width="74" height="74" rx="17" fill="#fff"/><circle cx="135" cy="115" r="13" fill="#e8364f"/></g><g transform="rotate(30 150 50)"><rect x="125" y="25" width="50" height="50" rx="12" fill="#fff" opacity=".9"/><g fill="#222"><circle cx="138" cy="38" r="5"/><circle cx="162" cy="62" r="5"/><circle cx="150" cy="50" r="5"/></g></g></svg></div>
+ <h2>ヨット</h2><p class="tag">5つのサイコロで役を作る、得点勝負のダイスゲーム。<br>どの役に記入するかの判断がカギ。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">サイコロを3回まで振って役を選ぶ。12ラウンドの合計点勝負。残したいサイコロをタップして固定。</p>
 </main>
+<template id="rules">
+<p>12ラウンドで、得点表の12個の役を1つずつ埋めていきます。合計点が高い方の勝ち。</p>
+<h4>自分の番</h4>
+<ol><li>サイコロ5つを振ります。</li><li>残したいサイコロをタップして<b>キープ</b>し、残りを振り直せます（<b>最大3回</b>まで振れる）。</li><li>得点表の役を1つ選んで記入（2回タップで確定）。合わない役に記入すると0点。</li></ol>
+<h4>役と得点</h4>
+<ul>
+<li><b>1〜6</b>：その目の合計（例：4が3つで12点）</li>
+<li><b>チョイス</b>：5つの目の合計</li>
+<li><b>フォーダイス</b>：同じ目が4つ以上 → 5つの合計</li>
+<li><b>フルハウス</b>：同じ目3つ＋2つ → 5つの合計</li>
+<li><b>S.ストレート</b>：4つ連続（1234など）→ 15点</li>
+<li><b>L.ストレート</b>：5つ連続 → 30点</li>
+<li><b>ヨット</b>：5つ全部同じ → 50点</li>
+</ul>
+<h4>ボーナス</h4>
+<p>1〜6の合計が<b>63点以上</b>なら、ボーナス<b>+35点</b>。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-const FACES=['⚀','⚁','⚂','⚃','⚄','⚅'];
-const CATS=['1の目','2の目','3の目','4の目','5の目','6の目','チョイス','フォーダイス','フルハウス','スモールストレート','ラージストレート','ヨット'];
-function catScore(dice,cat){
-  const cnt=[0,0,0,0,0,0,0];dice.forEach(d=>cnt[d]++);
-  const sum=dice.reduce((a,b)=>a+b,0);
-  if(cat<6)return cnt[cat+1]*(cat+1);
-  if(cat===6)return sum;
-  if(cat===7)return cnt.some(c=>c>=4)?sum:0;
-  if(cat===8)return (cnt.includes(3)&&cnt.includes(2))||cnt.includes(5)?sum:0;
-  if(cat===9){const s=new Set(dice);
-    return ([1,2,3,4].every(x=>s.has(x))||[2,3,4,5].every(x=>s.has(x))||[3,4,5,6].every(x=>s.has(x)))?15:0;}
-  if(cat===10){const s=[...new Set(dice)].sort().join('');
-    return (s==='12345'||s==='23456')?30:0;}
-  if(cat===11)return cnt.includes(5)?50:0;
-  return 0;
+const CATS=[['1','エース'],['2','デュース'],['3','トレイ'],['4','フォー'],['5','ファイブ'],['6','シックス'],['チョイス',''],['フォーダイス',''],['フルハウス',''],['S.ストレート',''],['L.ストレート',''],['ヨット','']];
+const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function score(d,c){
+  const cnt=[0,0,0,0,0,0,0];d.forEach(x=>cnt[x]++);const sum=d.reduce((a,b)=>a+b,0);
+  if(c<6)return cnt[c+1]*(c+1);
+  if(c===6)return sum;
+  if(c===7)return cnt.some(x=>x>=4)?sum:0;
+  if(c===8)return (cnt.includes(3)&&cnt.includes(2))||cnt.includes(5)?sum:0;
+  const st=new Set(d);
+  if(c===9)return [[1,2,3,4],[2,3,4,5],[3,4,5,6]].some(r=>r.every(x=>st.has(x)))?15:0;
+  if(c===10)return [[1,2,3,4,5],[2,3,4,5,6]].some(r=>r.every(x=>st.has(x)))?30:0;
+  if(c===11)return cnt.includes(5)?50:0;
 }
-const CFG={
+const upper=sc=>sc.slice(0,6).reduce((a,b)=>a+(b||0),0);
+const total=sc=>sc.reduce((a,b)=>a+(b||0),0)+(upper(sc)>=63?35:0);
+/* CPU 評価 */
+const PAR=[2,5,8,11,14,17,22,14,15,9,13,9];
+function catVal(d,c,sc){
+  let v=score(d,c);
+  if(c<6){const need=(c+1)*3;v=v+(v>=need?6:0)-(upper(sc)<63&&v<need?(need-v)*0.6:0);}
+  if(c===6)v-=8; // チョイスは保険
+  if(c===11&&v===0)v=-6;
+  return v-PAR[c]*0.5;
+}
+function bestCat(d,sc){let b=-1,bv=-1e9;for(let c=0;c<12;c++)if(sc[c]==null){const v=catVal(d,c,sc);if(v>bv){bv=v;b=c;}}return{c:b,v:bv};}
+function bestKeep(d,sc,sims){
+  let best=[false,false,false,false,false],bv=-1e9;
+  for(let mask=0;mask<32;mask++){
+    const keep=[0,1,2,3,4].map(i=>!!(mask>>i&1));
+    // 同じ目の組合せを重複評価しない程度の簡略化はせず、そのまま
+    let t=0;for(let k=0;k<sims;k++){const nd=d.map((x,i)=>keep[i]?x:1+(Math.random()*6|0));t+=bestCat(nd,sc).v;}
+    const v=t/sims;if(v>bv){bv=v;best=keep;}
+  }
+  return{keep:best,v:bv};
+}
+let sel=null,rolledId=-1;
+GameApp({
   id:'yac',
-  newState:()=>({dice:[1,1,1,1,1],keep:[false,false,false,false,false],rolls:0,
-    scores:[Array(12).fill(null),Array(12).fill(null)],turn:0,over:false,win:null}),
+  newState(){sel=null;const first=(Kit.round+1)%2;
+    return{dice:[1,1,1,1,1],keep:[false,false,false,false,false],rolls:0,rid:0,sc:[Array(12).fill(null),Array(12).fill(null)],turn:first,first,over:false,win:null,lastCat:null,n:0};},
   apply(s,p,m){
-    if(m.a==='roll'){
-      if(s.rolls>=3)return false;
-      s.dice=s.dice.map((d,i)=>s.keep[i]?d:1+(Math.random()*6|0));
-      s.rolls++;return true;
-    }
-    if(m.a==='toggle'){
-      if(s.rolls===0)return false;
-      s.keep[m.i]=!s.keep[m.i];return true;
-    }
-    if(m.a==='score'){
-      if(s.rolls===0||s.scores[p][m.cat]!=null)return false;
-      s.scores[p][m.cat]=catScore(s.dice,m.cat);
+    if(!m||typeof m!=='object')return false;
+    if(m.a==='roll'){if(s.rolls>=3)return false;
+      s.dice=s.dice.map((d,i)=>s.keep[i]&&s.rolls>0?d:1+(Math.random()*6|0));s.rolls++;s.rid++;return true;}
+    if(m.a==='keep'){if(s.rolls===0||s.rolls>=3)return false;
+      if(Array.isArray(m.k)&&m.k.length===5)s.keep=m.k.map(Boolean);else if(m.i>=0&&m.i<5)s.keep[m.i]=!s.keep[m.i];else return false;return true;}
+    if(m.a==='score'){if(s.rolls===0||!(m.c>=0&&m.c<12)||s.sc[p][m.c]!=null)return false;
+      s.sc[p][m.c]=score(s.dice,m.c);s.lastCat={p,c:m.c,n:s.n};s.n++;
       s.rolls=0;s.keep=[false,false,false,false,false];
-      if(s.scores[0].every(v=>v!=null)&&s.scores[1].every(v=>v!=null)){
-        s.over=true;
-        const t=[0,1].map(q=>s.scores[q].reduce((a,b)=>a+b,0));
-        s.win=t[0]===t[1]?-1:(t[0]>t[1]?0:1);
-      }else s.turn=1-p;
-      return true;
-    }
+      if(s.sc.every(x=>x.every(v=>v!=null))){s.over=true;const t=s.sc.map(total);s.win=t[0]===t[1]?-1:(t[0]>t[1]?0:1);}
+      else s.turn=1-p;return true;}
     return false;
   },
   cpuMove(s,level){
+    const sc=s.sc[1];
     if(s.rolls===0)return{a:'roll'};
-    const open=CATS.map((_,i)=>i).filter(i=>s.scores[1][i]==null);
-    const best=open.map(cat=>({cat,v:catScore(s.dice,cat)})).sort((a,b)=>b.v-a.v)[0];
-    if(s.rolls>=3||best.v>=25||(level===0&&Math.random()<0.4))return{a:'score',cat:best.cat};
-    // 残す目を決める: 最も多い目を固定
-    const cnt={};s.dice.forEach(d=>cnt[d]=(cnt[d]||0)+1);
-    const top=+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];
-    for(let i=0;i<5;i++){
-      const want=s.dice[i]===top;
-      if(s.keep[i]!==want)return{a:'toggle',i};
+    if(level===0){
+      if(s.rolls<3&&Math.random()<0.6){
+        const cnt={};s.dice.forEach(d=>cnt[d]=(cnt[d]||0)+1);const top=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+        const k=s.dice.map(d=>d===top);if(k.join()!==s.keep.join())return{a:'keep',k};return{a:'roll'};}
+      const open=sc.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
+      const bestRaw=open.sort((a,b)=>score(s.dice,b)-score(s.dice,a))[0];
+      return{a:'score',c:Math.random()<0.8?bestRaw:open[Math.random()*open.length|0]};
     }
-    return{a:'roll'};
+    const now=bestCat(s.dice,sc);
+    if(s.rolls<3){
+      const r=bestKeep(s.dice,sc,level===2?140:40);
+      if(r.keep.every(Boolean)||r.v<=now.v+0.3)return{a:'score',c:now.c};
+      if(r.keep.join()!==s.keep.join())return{a:'keep',k:r.keep};
+      return{a:'roll'};
+    }
+    return{a:'score',c:now.c};
   },
   status(s,me,mode){
-    const t=[0,1].map(q=>s.scores[q].reduce((a,b)=>a+(b||0),0));
-    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（'+t[me]+' - '+t[1-me]+'）';
-    if(s.turn!==me)return '相手の番　合計 あなた '+t[me]+' - 相手 '+t[1-me];
-    return s.rolls===0?'あなたの番：サイコロを振ろう':'あと'+(3-s.rolls)+'回振れる／役を選んで確定';
+    const t=s.sc.map(total);
+    if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+'　'+t[me]+' 対 '+t[1-me];
+    if(mode==='host'&&s.n===0&&s.turn===1&&s.rolls===0)return '相手の参加を待っています…';
+    const rd='ラウンド '+(Math.min(12,(s.sc[s.turn].filter(v=>v!=null).length+1)))+'/12　';
+    if(s.turn!==me)return rd+Kit.who(s.turn,me,mode)+'の番';
+    return rd+(s.rolls===0?'サイコロを振ろう':s.rolls<3?'キープを選んで振り直すか、役に記入':'役を選んで記入しよう');
   },
-  render(el,s,me,mode,onCell){
-    const myTurn=s.turn===me&&!s.over;
-    let h='<div class="dice">'+s.dice.map((d,i)=>
-      '<button class="die '+(s.keep[i]?'keep':'anim-shake')+'" data-die="'+i+'" '+(myTurn&&s.rolls>0?'':'disabled')+'>'+FACES[d-1]+'</button>').join('')+'</div>';
-    if(myTurn)h+='<div style="text-align:center;margin-bottom:14px"><button class="primary" id="rollBtn" '+(s.rolls>=3?'disabled':'')+'>🎲 振る（残り'+(3-s.rolls)+'回）</button></div>';
-    h+='<table><tr><th>役</th><th class="n">あなた</th><th class="n">'+(mode==='cpu'?'CPU':'相手')+'</th></tr>';
-    CATS.forEach((name,cat)=>{
-      const mine=s.scores[me][cat],opp=s.scores[1-me][cat];
-      const pick=myTurn&&s.rolls>0&&mine==null;
-      h+='<tr class="'+(pick?'pick':'')+'" data-cat="'+cat+'"><td>'+name+'</td><td class="n">'+
-        (mine!=null?mine:pick?catScore(s.dice,cat):'-')+'</td><td class="n">'+(opp!=null?opp:'-')+'</td></tr>';
+  result(s,me,mode){
+    const t=s.sc.map(total),dt='<b>'+t[me]+'</b> 点 対 <b>'+t[1-me]+'</b> 点'+(upper(s.sc[me])>=63?'<br>ボーナス獲得！':'');
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1400,
+  render(el,s,me,mode,onCell,prev){
+    const my=!s.over&&s.turn===me,t=s.sc.map(total);
+    if(!my||s.rolls===0)sel=null;
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===s.first?'先手':'後手',score:t[p],on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+    const rolling=prev&&prev.rid!==s.rid&&s.rolls>0;
+    let h=Kit.players(pl)+'<div class="tray"><div class="dice">';
+    s.dice.forEach((d,i)=>{
+      const blank=s.rolls===0;const kp=s.keep[i]&&!blank;
+      const roll=rolling&&!(prev.keep[i]&&prev.rolls>0);
+      h+='<button class="die'+(blank?' blank':'')+(kp?' keep':'')+(roll?' roll':'')+(d===1?' one':'')+'" data-i="'+i+'" style="animation-delay:'+(i*50)+'ms" '+(my&&s.rolls>0&&s.rolls<3?'':'disabled')+' aria-label="'+(blank?'まだ振っていない':d+'の目'+(kp?' キープ中':''))+'">'+
+        (blank?'':PIPS[d].map(k=>'<i style="left:'+(23+(k%3)*27)+'%;top:'+(23+(k/3|0)*27)+'%"></i>').join(''))+'</button>';
     });
-    const t=[0,1].map(q=>s.scores[q].reduce((a,b)=>a+(b||0),0));
-    h+='<tr><td><b>合計</b></td><td class="n"><b>'+t[me]+'</b></td><td class="n"><b>'+t[1-me]+'</b></td></tr></table>';
+    h+='</div><div class="rollrow">';
+    if(my&&s.rolls<3)h+='<button class="btn primary" id="roll">🎲 '+(s.rolls===0?'振る':'振り直す')+'</button>';
+    h+='<span class="pips" aria-label="のこり'+(3-s.rolls)+'回">'+[0,1,2].map(k=>'<b class="'+(k<3-s.rolls?'on':'')+'"></b>').join('')+'</span></div></div>';
+    h+='<div class="hint">'+(my&&s.rolls>0&&s.rolls<3?'サイコロをタップでキープ／記入する役をタップ':my&&s.rolls===3?'記入する役を選ぼう':'')+'</div>';
+    h+='<table class="sheet"><tr class="hd"><td>役</td><td class="n">'+Kit.who(me,me,mode)+'</td><td class="n">'+Kit.who(1-me,me,mode)+'</td></tr>';
+    const row=(c)=>{const mine=s.sc[me][c],opp=s.sc[1-me][c],opt=my&&s.rolls>0&&mine==null;
+      const pot=opt?score(s.dice,c):null;const fill=s.lastCat&&prev&&prev.n!==s.n&&s.lastCat.c===c;
+      return '<tr class="'+(opt?'opt':'')+(sel===c?' sel':'')+'" data-c="'+c+'"><td class="nm">'+CATS[c][0]+(CATS[c][1]?'<small>'+CATS[c][1]+'</small>':'')+'</td>'+
+        '<td class="n me'+(opt&&pot===0?' z':'')+(fill&&s.lastCat.p===me?' fill':'')+'">'+(mine!=null?mine:opt?pot:'')+'</td><td class="n'+(fill&&s.lastCat.p!==me?' fill':'')+'">'+(opp!=null?opp:'')+'</td></tr>';};
+    for(let c=0;c<6;c++)h+=row(c);
+    const u=[upper(s.sc[me]),upper(s.sc[1-me])];
+    h+='<tr class="sub"><td>ボーナス（63点以上で+35）</td><td class="n me">'+(u[0]>=63?'+35':u[0]+'/63')+'</td><td class="n">'+(u[1]>=63?'+35':u[1]+'/63')+'</td></tr>';
+    for(let c=6;c<12;c++)h+=row(c);
+    h+='<tr class="tot"><td>合計</td><td class="n me">'+t[me]+'</td><td class="n">'+t[1-me]+'</td></tr></table>';
     el.innerHTML=h;
-    el.querySelectorAll('[data-die]').forEach(b=>b.onclick=()=>onCell({a:'toggle',i:+b.dataset.die}));
-    const rb=el.querySelector('#rollBtn');if(rb)rb.onclick=()=>onCell({a:'roll'});
-    el.querySelectorAll('tr.pick').forEach(r=>r.onclick=()=>onCell({a:'score',cat:+r.dataset.cat}));
+    const rb=el.querySelector('#roll');if(rb)rb.onclick=()=>{sel=null;onCell({a:'roll'});};
+    el.querySelectorAll('.die').forEach(b=>b.onclick=()=>{Kit.sfx.tap();onCell({a:'keep',i:+b.dataset.i});});
+    el.querySelectorAll('tr.opt').forEach(r=>r.onclick=()=>{const c=+r.dataset.c;
+      if(sel===c){sel=null;Kit.buzz(10);onCell({a:'score',c});}else{sel=c;Kit.sfx.tap();Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell);}});
+    if(rolling){Kit.sfx.dice();
+      const d=s.dice,cnt=[0,0,0,0,0,0,0];d.forEach(x=>cnt[x]++);
+      setTimeout(()=>{if(cnt.includes(5))Kit.toast('🎉 ヨット！');else if(score(d,10))Kit.toast('L.ストレート！');else if(cnt.some(x=>x>=4))Kit.toast('フォーダイス！');},650);}
+    if(prev&&prev.n!==s.n&&s.lastCat){Kit.sfx.coin();}
   }
-};
-GameApp(CFG);
-
+});
 </script>
 </body>
 </html>

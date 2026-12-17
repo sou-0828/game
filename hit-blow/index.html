@@ -3,92 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>ヒット＆ブロー</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(460px,100%)}
-.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
-.pad button{font-size:22px;padding:14px 0}
-.guess{font-size:34px;letter-spacing:.35em;text-align:center;min-height:48px;font-weight:900}
-.log{font-size:15px;line-height:1.9}
-.log b{color:#ffd23f}
-.chip{display:inline-block;background:#ffffff14;border-radius:8px;padding:2px 10px;margin:2px}
+:root{--accent:#2ee6b6;--accent2:#12b48c;--accent-ink:#00281e;--w:520px;--hit:#ff5d73;--blow:#ffd23f}
+.secret{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-bottom:10px}
+.secret .lb{font-size:11px;color:var(--sub);font-weight:700;line-height:1.3}
+.digs{display:flex;gap:5px}
+.dg{width:clamp(34px,10vw,42px);height:clamp(42px,12vw,50px);border-radius:11px;display:grid;place-items:center;font-size:clamp(20px,6vw,26px);font-weight:800;font-variant-numeric:tabular-nums;
+  background:#0006;border:1px solid #ffffff22}
+.dg.q{color:#ffffff40}
+.dg.rv{background:linear-gradient(180deg,#fff,#dfe3ee);color:#1d2233;animation:rv .5s var(--spring) both}
+@keyframes rv{from{transform:rotateX(90deg)}}
+.dg.sm{width:24px;height:30px;font-size:16px;border-radius:7px}
+.inp{display:flex;justify-content:center;gap:8px;margin:4px 0 10px}
+.inp .dg{width:clamp(48px,14vw,58px);height:clamp(58px,17vw,70px);font-size:clamp(28px,9vw,36px);background:#0005;border:2px solid #ffffff22}
+.inp .dg.cur{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.inp .dg.f{background:#ffffff14;animation:pop .2s var(--spring)}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.pad button{min-height:50px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,#ffffff1c,#ffffff0c);font-size:22px;font-weight:800;cursor:pointer;transition:transform .1s}
+.pad button:active{transform:scale(.93)}
+.pad button:disabled{opacity:.25}
+.pad button.x{color:#ffffff40;text-decoration:line-through}
+.acts{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:7px;margin-top:7px}
+.acts .btn{min-height:50px}
+.tabs{display:flex;gap:6px;margin:14px 0 8px}
+.tabs button{flex:1;min-height:38px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--sub);font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--surface2);color:#fff}
+.log{display:flex;flex-direction:column;gap:6px;min-height:60px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.row.nw{animation:rise .35s var(--ease)}
+.row .no{width:20px;color:var(--mute);font-size:12px;font-weight:800}
+.row .digs .dg{width:30px;height:36px;font-size:19px;background:#0004}
+.row .res{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.pegs{display:grid;grid-template-columns:repeat(2,12px);gap:3px}
+.pegs i{width:12px;height:12px;border-radius:50%;background:#ffffff14}
+.pegs i.h{background:var(--hit);box-shadow:0 0 6px var(--hit)}.pegs i.b{background:var(--blow)}
+.res .h{color:var(--hit)}.res .b{color:var(--blow)}
+.row.win{border-color:var(--hit);background:#ff5d7322}
+.empty{color:var(--mute);font-size:13px;text-align:center;padding:14px}
+.memo{display:flex;gap:4px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.memo span{font-size:11px;color:var(--mute);width:100%;text-align:center}
+.memo button{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:none;font-weight:800;cursor:pointer;color:var(--ink)}
+.memo button.m1{background:#ff5d7333;border-color:#ff5d73;color:#ff9dab;text-decoration:line-through}
+.memo button.m2{background:#2ee6b633;border-color:#2ee6b6}
+.setup h3{text-align:center;margin:6px 0 2px;font-size:17px}
+.setup p{text-align:center;color:var(--sub);font-size:12px;margin:0 0 10px}
+.wait{text-align:center;color:var(--sub);padding:30px 0}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>ヒット＆ブロー</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>ヒット＆ブロー</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><rect x="14" y="40" width="172" height="120" rx="22" fill="#14263a"/><g font-size="40" font-weight="800" text-anchor="middle" font-family="sans-serif"><rect x="28" y="62" width="32" height="44" rx="8" fill="#fff"/><text x="44" y="98" fill="#1d2233">3</text><rect x="66" y="62" width="32" height="44" rx="8" fill="#fff"/><text x="82" y="98" fill="#1d2233">7</text><rect x="104" y="62" width="32" height="44" rx="8" fill="#ffffff22"/><text x="120" y="98" fill="#ffffff66">?</text><rect x="142" y="62" width="32" height="44" rx="8" fill="#ffffff22"/><text x="158" y="98" fill="#ffffff66">?</text></g><circle cx="70" cy="132" r="9" fill="#ff5d73"/><circle cx="94" cy="132" r="9" fill="#ff5d73"/><circle cx="118" cy="132" r="9" fill="#ffd23f"/><circle cx="142" cy="132" r="9" fill="#ffffff22"/></svg></div>
+ <h2>ヒット＆ブロー</h2><p class="tag">相手が決めたひみつの数字を推理しよう。<br>ヒントは「ヒット」と「ブロー」の数だけ。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">重複なしの4桁の数字を当てる。数字と位置が合えばヒット、数字だけ合えばブロー。先に当てた方の勝ち。</p>
 </main>
+<template id="rules">
+<p>おたがいに<b>ひみつの数字</b>（0〜9、同じ数字は使わない）を決めて、相手の数字を先に当てた方の勝ち。</p>
+<h4>ヒントの見方</h4>
+<ul><li><b style="color:#ff5d73">ヒット</b>：数字も場所も合っている数</li><li><b style="color:#ffd23f">ブロー</b>：数字は合っているが場所がちがう数</li></ul>
+<p>例）答えが <b>1234</b> で <b>1352</b> と予想 → 1がヒット、3と2がブロー → <b>1ヒット2ブロー</b></p>
+<h4>流れ</h4>
+<ol><li>最初に自分のひみつの数字を決めます（おまかせもOK）。</li><li>交互に相手の数字を予想して、ヒントをもらいます。</li><li>先手が当てたら、後手にも<b>最後のチャンス</b>が1回。後手も当てたら引き分けです。</li></ol>
+<h4>メモ機能</h4>
+<p>画面下の0〜9をタップすると「✕ ない」→「○ ある」→「なし」の順にメモできます。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-function judge(secret,guess){
-  let hit=0,blow=0;
-  guess.forEach((d,i)=>{if(secret[i]===d)hit++;else if(secret.includes(d))blow++;});
-  return{hit,blow};
-}
-function randomSecret(){
-  const ds=[0,1,2,3,4,5,6,7,8,9];
-  for(let i=ds.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[ds[i],ds[j]]=[ds[j],ds[i]];}
-  return ds.slice(0,4);
-}
-let input=[];
-const CFG={
+function judge(sec,g){let h=0,b=0;g.forEach((d,i)=>{if(sec[i]===d)h++;else if(sec.includes(d))b++;});return{h,b};}
+const rndSecret=n=>Kit.shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,n);
+const ALL={};
+function allCodes(n){if(ALL[n])return ALL[n];const r=[];
+  const rec=(a)=>{if(a.length===n){r.push(a.slice());return;}for(let d=0;d<10;d++)if(!a.includes(d)){a.push(d);rec(a);a.pop();}};rec([]);return ALL[n]=r;}
+const valid=(g,n)=>Array.isArray(g)&&g.length===n&&g.every(d=>Number.isInteger(d)&&d>=0&&d<=9)&&new Set(g).size===n;
+let input=[],tab=0,memo=Array(10).fill(0),seenRound=-1,lastLogLen=0;
+GameApp({
   id:'hb',
-  newState:()=>({secret:randomSecret(),log:[[],[]],turn:0,over:false,win:null}),
+  newState(){
+    const n=+(Kit.opt('len')||4),first=(Kit.round+1)%2;
+    return{n,phase:'setup',sec:[null,null],log:[[],[]],turn:0,first,over:false,win:null,last:false,k:0};
+  },
   apply(s,p,m){
-    if(!Array.isArray(m)||m.length!==4||new Set(m).size!==4)return false;
-    const r=judge(s.secret,m);
-    s.log[p].push({g:m,...r});
-    if(r.hit===4){s.over=true;s.win=p;}
-    else s.turn=1-p;
-    return true;
+    if(!m||typeof m!=='object')return false;
+    if(s.phase==='setup'){
+      if(m.a!=='set'||!valid(m.g,s.n)||s.sec[p])return false;
+      s.sec[p]=m.g;s.k++;
+      if(!s.sec[1-p])s.turn=1-p;else{s.phase='play';s.turn=s.first;}
+      return true;
+    }
+    if(m.a!=='guess'||!valid(m.g,s.n))return false;
+    const o=1-p,r=judge(s.sec[o],m.g);s.log[p].push({g:m.g,...r});s.k++;
+    const done=r.h===s.n;
+    if(s.last){s.over=true;s.win=done?-1:o;return true;}
+    if(done){
+      if(p===s.first){s.last=true;s.turn=o;}
+      else{s.over=true;s.win=p;}
+      return true;
+    }
+    s.turn=o;return true;
   },
   cpuMove(s,level){
-    // 候補を絞り込む
-    let cand=[];
-    for(let n=0;n<10000;n++){
-      const g=String(n).padStart(4,'0').split('').map(Number);
-      if(new Set(g).size!==4)continue;
-      if(s.log[1].every(e=>{const r=judge(g,e.g);return r.hit===e.hit&&r.blow===e.blow;}))cand.push(g);
-    }
-    if(!cand.length)return[0,1,2,3];
-    if(level===0&&Math.random()<0.5)return cand[Math.random()*cand.length|0];
-    return cand[0];
+    if(s.phase==='setup')return{a:'set',g:rndSecret(s.n)};
+    const n=s.n,log=s.log[1];
+    if(!log.length)return{a:'guess',g:level===2?[0,1,2,3,4].slice(0,n):rndSecret(n)};
+    const use=level===0?log.slice(-2):log;
+    let cand=allCodes(n).filter(c=>use.every(e=>{const r=judge(c,e.g);return r.h===e.h&&r.b===e.b;}));
+    if(!cand.length)cand=allCodes(n);
+    if(level===0&&Math.random()<0.3)return{a:'guess',g:rndSecret(n)};
+    if(level<2||cand.length<=2)return{a:'guess',g:cand[Math.random()*cand.length|0]};
+    const pool=cand.length>200?Kit.shuffle(cand.slice()).slice(0,200):cand;
+    const ref=cand.length>600?Kit.shuffle(cand.slice()).slice(0,600):cand;
+    let best=pool[0],bv=1e9;
+    for(const g of pool){const bk={};let mx=0;for(const c of ref){const r=judge(c,g),k=r.h*10+r.b;bk[k]=(bk[k]||0)+1;if(bk[k]>mx)mx=bk[k];}
+      if(mx<bv){bv=mx;best=g;}}
+    return{a:'guess',g:best};
   },
   status(s,me,mode){
-    if(s.over)return (s.win===me?'あなたの勝ち！正解は ':'相手の勝ち。正解は ')+s.secret.join('');
-    return s.turn===me?'あなたの番：4桁を入力して決定':'相手の番';
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(s.phase==='setup')return s.turn===me?'ひみつの数字を決めよう':(mode==='host'&&!s.k?'相手の参加を待っています…':Kit.who(s.turn,me,mode)+'が数字を決めています…');
+    if(s.last)return s.turn===me?'最後のチャンス！当てれば引き分け':Kit.who(s.turn,me,mode)+'の最後のチャンス…';
+    return s.turn===me?'あなたの番：数字を予想しよう':Kit.who(s.turn,me,mode)+'が考え中…';
   },
-  render(el,s,me,mode,onCell){
-    const myTurn=s.turn===me&&!s.over;
-    let h='<div class="guess">'+(input.join(' ')||'____')+'</div>';
-    if(myTurn){
-      h+='<div class="pad">'+[1,2,3,4,5,6,7,8,9,0].map(d=>
-        '<button data-d="'+d+'" '+(input.includes(d)?'disabled':'')+'>'+d+'</button>').join('')+'</div>';
-      h+='<div style="display:flex;gap:10px;justify-content:center">'+
-        '<button id="clearBtn">消す</button>'+
-        '<button class="primary" id="goBtn" '+(input.length===4?'':'disabled')+'>決定</button></div>';
+  result(s,me,mode){
+    const dt=Kit.who(me,me,mode)+' '+s.log[me].length+'回 ／ '+Kit.who(1-me,me,mode)+' '+s.log[1-me].length+'回'+(s.sec[1-me]?'<br>相手の数字は <b>'+s.sec[1-me].join('')+'</b>':'');
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1300,
+  render(el,s,me,mode,onCell,prev){
+    if(seenRound!==Kit.round+':'+s.n+':'+(s.phase==='setup'&&!s.k)){if(s.phase==='setup'&&!s.k){input=[];memo=Array(10).fill(0);tab=0;}seenRound=Kit.round+':'+s.n+':'+(s.phase==='setup'&&!s.k);}
+    const n=s.n,my=!s.over&&s.turn===me;
+    if(prev&&prev.k!==s.k&&(prev.phase!==s.phase||prev.turn!==s.turn))input=[];
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:(p===s.first?'先手':'後手')+'・'+s.log[p].length+'回',on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+    let h=Kit.players(pl);
+    if(s.phase==='setup'){
+      if(s.turn===me&&!s.sec[me]){
+        h+='<div class="setup"><h3>ひみつの数字を決めよう</h3><p>'+n+'けた・同じ数字は使えません。相手はこれを当てにきます。</p>'+inputHTML(n)+padHTML(n,'set')+'</div>';
+      }else h+='<div class="wait">'+(s.sec[me]?'あなたの数字は <b>'+s.sec[me].join('')+'</b><br><br>':'')+'相手が数字を決めるのを待っています…</div>';
+      el.innerHTML=h;bind(el,s,'set');return;
     }
-    const fmt=log=>log.map(e=>'<span class="chip">'+e.g.join('')+' <b>'+e.hit+'H '+e.blow+'B</b></span>').join('')||'まだなし';
-    h+='<div class="log"><p>あなたの予想<br>'+fmt(s.log[me])+'</p><p>相手の予想<br>'+fmt(s.log[1-me])+'</p></div>';
-    el.innerHTML=h;
-    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
-      if(input.length<4)input.push(+b.dataset.d);
-      render(el,s,me,mode,onCell);
-    });
-    const cb=el.querySelector('#clearBtn');if(cb)cb.onclick=()=>{input=[];render(el,s,me,mode,onCell);};
-    const gb=el.querySelector('#goBtn');if(gb)gb.onclick=()=>{const g=[...input];input=[];onCell(g);};
+    const oppSec=s.sec[1-me];
+    h+='<div class="secret"><div><div class="lb">'+Kit.who(1-me,me,mode)+'の数字</div></div><div class="digs">'+oppSec.map(d=>s.over?'<span class="dg rv">'+d+'</span>':'<span class="dg q">?</span>').join('')+'</div>'+
+      '<div style="text-align:right"><div class="lb">あなたの数字</div><div class="digs" style="justify-content:flex-end">'+s.sec[me].map(d=>'<span class="dg sm">'+d+'</span>').join('')+'</div></div></div>';
+    if(my)h+=inputHTML(n)+padHTML(n,'guess');
+    h+='<div class="tabs"><button data-t="0" class="'+(tab===0?'on':'')+'">あなたの予想 '+s.log[me].length+'</button><button data-t="1" class="'+(tab===1?'on':'')+'">'+Kit.who(1-me,me,mode)+'の予想 '+s.log[1-me].length+'</button></div><div class="log">';
+    const L=s.log[tab===0?me:1-me];
+    if(!L.length)h+='<div class="empty">まだ予想していません</div>';
+    const tot=s.log[0].length+s.log[1].length,isNw=tot!==lastLogLen;lastLogLen=tot;
+    L.slice().reverse().forEach((e,k)=>{const no=L.length-k;
+      h+='<div class="row'+(e.h===n?' win':'')+(k===0&&isNw?' nw':'')+'"><span class="no">'+no+'</span><span class="digs">'+e.g.map(d=>'<span class="dg">'+d+'</span>').join('')+'</span>'+
+        '<span class="res"><span class="h">'+e.h+'H</span><span class="b">'+e.b+'B</span><span class="pegs">'+Array.from({length:n},(_,i)=>'<i class="'+(i<e.h?'h':i<e.h+e.b?'b':'')+'"></i>').join('')+'</span></span></div>';});
+    h+='</div><div class="memo"><span>メモ（タップで ✕→○→なし）</span>'+[0,1,2,3,4,5,6,7,8,9].map(d=>'<button data-mm="'+d+'" class="m'+memo[d]+'">'+d+'</button>').join('')+'</div>';
+    el.innerHTML=h;bind(el,s,'guess');
+    if(prev&&prev.k!==s.k&&s.phase==='play'&&prev.phase==='play'){
+      const who=s.log[0].length+s.log[1].length>prev.log[0].length+prev.log[1].length;
+      if(who){const p=s.log[me].length>prev.log[me].length?me:1-me,e=s.log[p][s.log[p].length-1];
+        Kit.sfx[e.h===n?'fanfare':e.h?'good':'tick']();
+        if(p===me)Kit.toast(e.h===n?'🎯 正解！':e.h+' ヒット '+e.b+' ブロー',1300);}
+    }
   }
-};
-GameApp(CFG);
-
+});
+function inputHTML(n){let h='<div class="inp">';for(let i=0;i<n;i++)h+='<span class="dg'+(input[i]!=null?' f':'')+(i===input.length?' cur':'')+'">'+(input[i]!=null?input[i]:'')+'</span>';return h+'</div>';}
+function padHTML(n,kind){
+  let h='<div class="pad">'+[1,2,3,4,5,6,7,8,9,0].map(d=>'<button data-d="'+d+'" class="'+(kind==='guess'&&memo[d]===1?'x':'')+'" '+(input.includes(d)||input.length>=n?'disabled':'')+'>'+d+'</button>').join('')+'</div>';
+  h+='<div class="acts"><button class="btn" data-k="del">⌫ 消す</button>'+(kind==='set'?'<button class="btn" data-k="rnd">おまかせ</button>':'<button class="btn" data-k="clr">クリア</button>')+
+    '<button class="btn primary" data-k="ok" '+(input.length===n?'':'disabled')+'>'+(kind==='set'?'この数字にする':'予想する')+'</button></div>';
+  return h;
+}
+function bind(el,s,kind){
+  const re=()=>Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,Kit.onCell);
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(input.length<s.n&&!input.includes(+b.dataset.d)){input.push(+b.dataset.d);Kit.sfx.tap();re();}});
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+    if(k==='del')input.pop();else if(k==='clr')input=[];else if(k==='rnd')input=rndSecret(s.n);
+    else if(k==='ok'&&input.length===s.n){const g=input.slice();input=[];Kit.buzz(10);Kit.onCell({a:kind,g});return;}
+    Kit.sfx.tap();re();});
+  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=+b.dataset.t;re();});
+  el.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{const d=+b.dataset.mm;memo[d]=(memo[d]+1)%3;Kit.sfx.tap();re();});
+}
+document.addEventListener('keydown',e=>{const s=Kit.s;if(!s||s.over||s.turn!==Kit.me)return;
+  const kind=s.phase==='setup'?'set':'guess';
+  if(/^[0-9]$/.test(e.key)){const d=+e.key;if(input.length<s.n&&!input.includes(d)){input.push(d);Kit.cfg.render(document.getElementById('board'),s,Kit.me,Kit.mode,Kit.onCell);}}
+  else if(e.key==='Backspace'){input.pop();Kit.cfg.render(document.getElementById('board'),s,Kit.me,Kit.mode,Kit.onCell);}
+  else if(e.key==='Enter'&&input.length===s.n){const g=input.slice();input=[];Kit.onCell({a:kind,g});}});
+Kit.option('len','けた数',[['3','3けた'],['4','4けた']],'4');
 </script>
 </body>
 </html>
