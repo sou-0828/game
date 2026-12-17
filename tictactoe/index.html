@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>○×ゲーム</title>
 <link rel="stylesheet" href="../shared/ui.css">
-<style>#board{width:min(360px,100%)}.cell{font-size:52px;font-weight:800}.x{color:#ffd23f}.o{color:#6ee7ff}</style>
+<style>
+#board{width:min(380px,100%)}
+.cell{border-radius:16px;background:#ffffff0d}
+.cell:not(:disabled):hover{background:#ffffff1c}
+.cell svg{width:62%;height:62%}
+.cell .mk{fill:none;stroke-width:9;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:220;animation:draw .35s ease forwards}
+.cell .o{stroke:#6ee7ff}.cell .x{stroke:#ffd23f}
+.cell.win .mk{stroke:#222}
+@keyframes draw{to{stroke-dashoffset:0}}
+</style>
 </head>
 <body>
 <main>
@@ -34,10 +43,22 @@ GameApp({
     else s.turn=1-p;
     return true;
   },
-  cpuMove(s){
+  cpuMove(s,level){
     const empty=s.b.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
+    if(level===0&&Math.random()<0.75)return empty[Math.random()*empty.length|0];
     const find=p=>{for(const i of empty){const b=[...s.b];b[i]=p;if(winner(b))return i;}return null;};
-    return find(1)??find(0)??(s.b[4]==null&&Math.random()<0.7?4:empty[Math.random()*empty.length|0]);
+    if(level===1)return find(1)??find(0)??(s.b[4]==null&&Math.random()<0.7?4:empty[Math.random()*empty.length|0]);
+    const mm=(b,turn,depth)=>{
+      const r=winner(b);
+      if(r)return r.w===1?10-depth:depth-10;
+      if(b.every(v=>v!=null))return 0;
+      let best=turn===1?-99:99;
+      for(let i=0;i<9;i++)if(b[i]==null){b[i]=turn;const v=mm(b,1-turn,depth+1);b[i]=null;
+        best=turn===1?Math.max(best,v):Math.min(best,v);}
+      return best;
+    };
+    return empty.map(i=>{const b=[...s.b];b[i]=1;return{i,v:mm(b,0,0)};})
+      .sort((a,b)=>b.v-a.v)[0].i;
   },
   status(s,me,mode){
     if(s.over)return s.win===-1?'引き分け':(mode==='cpu'?(s.win===me?'あなたの勝ち！':'CPUの勝ち'):(s.win===me?'あなたの勝ち！':'相手の勝ち'));
@@ -45,8 +66,11 @@ GameApp({
     return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+MARK[me]+'）';
   },
   render(el,s,me,mode,onCell){
+    const svg=v=>v===0
+      ?'<svg viewBox="0 0 100 100"><circle class="mk o" cx="50" cy="50" r="34"/></svg>'
+      :'<svg viewBox="0 0 100 100"><path class="mk x" d="M26 26 L74 74 M74 26 L26 74"/></svg>';
     el.innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+
-      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+' '+(v===0?'o':'x')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+(v==null?'':MARK[v])+'</button>').join('')+'</div>';
+      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+' aria-label="'+(v==null?'空き':MARK[v])+'">'+(v==null?'':svg(v))+'</button>').join('')+'</div>';
     el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
   }
 });

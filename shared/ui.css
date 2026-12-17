@@ -1,19 +1,40 @@
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 0%,#24346b,#0b1030 60%,#05071a);padding:20px 16px 40px}
+:root{color-scheme:dark;--gold:#ffd23f;--ink:#fff;--sub:#c9d2ea}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);
+background:radial-gradient(ellipse at 50% -10%,#2c3f7d,#0b1030 55%,#05071a);padding:20px 16px 48px}
 main{width:min(560px,100%);margin:0 auto}
-a.back{color:#c9d2ea;text-decoration:none;font-size:14px}
-h1{margin:10px 0 6px;font-size:28px;letter-spacing:.04em}
-#status{min-height:24px;color:#ffd23f;font-weight:700;margin:8px 0 14px}
-#board{margin:0 auto}
+a.back{color:var(--sub);text-decoration:none;font-size:14px}
+h1{margin:10px 0 4px;font-size:30px;letter-spacing:.04em}
+#status{display:flex;align-items:center;gap:10px;min-height:44px;margin:10px 0 16px;padding:10px 14px;
+border-radius:14px;background:#ffffff10;border:1px solid #ffffff1f;font-weight:700;line-height:1.45}
+#status .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#8b93ad}
+#status.myturn .dot{background:#3ddc84;box-shadow:0 0 0 0 #3ddc8488;animation:pulse 1.2s infinite}
+#status.over .dot{background:var(--gold)}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+#board{margin:0 auto;position:relative}
 .panel{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
-button{font:inherit;font-weight:700;border:1px solid #ffffff33;background:#ffffff14;color:#fff;border-radius:12px;padding:11px 16px;cursor:pointer}
+button{font:inherit;font-weight:700;border:1px solid #ffffff33;background:#ffffff14;color:#fff;border-radius:12px;padding:11px 16px;cursor:pointer;transition:transform .12s,background .12s}
 button:hover{background:#ffffff24}
+button:active{transform:scale(.96)}
 button:disabled{opacity:.45;cursor:default}
-input{font:inherit;width:110px;padding:11px 12px;border-radius:12px;border:1px solid #ffffff33;background:#00000040;color:#fff;text-align:center;letter-spacing:.2em}
-.code{font-size:22px;font-weight:800;letter-spacing:.25em;color:#ffd23f}
-.note{color:#c9d2ea;font-size:13px;line-height:1.6}
+button.primary{background:linear-gradient(135deg,#ffd23f,#ff9f43);color:#2a1c00;border:none}
+.seg{display:flex;background:#00000040;border:1px solid #ffffff26;border-radius:12px;overflow:hidden}
+.seg button{border:none;background:transparent;border-radius:0;padding:10px 13px;color:var(--sub)}
+.seg button.on{background:#ffffff26;color:#fff}
+input{font:inherit;width:112px;padding:11px 12px;border-radius:12px;border:1px solid #ffffff33;background:#00000040;color:#fff;text-align:center;letter-spacing:.25em;font-weight:800}
+.code{font-size:26px;font-weight:900;letter-spacing:.3em;color:var(--gold)}
+.note{color:var(--sub);font-size:13px;line-height:1.7}
 .grid{display:grid;gap:6px}
-.cell{aspect-ratio:1;border-radius:10px;border:1px solid #ffffff26;background:#ffffff10;color:#fff;font-size:clamp(20px,7vw,36px);display:grid;place-items:center;padding:0}
+.cell{aspect-ratio:1;border-radius:10px;border:1px solid #ffffff26;background:#ffffff10;color:#fff;
+font-size:clamp(20px,7vw,36px);display:grid;place-items:center;padding:0;position:relative}
 .cell:disabled{opacity:1}
-.cell.win{background:#ffd23f;color:#222}
+.cell.win{background:var(--gold);color:#222}
+.banner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
+.banner div{font-size:clamp(30px,9vw,48px);font-weight:900;letter-spacing:.06em;padding:14px 30px;border-radius:20px;
+background:#0b1030cc;border:2px solid var(--gold);color:var(--gold);animation:pop .45s cubic-bezier(.2,1.6,.4,1);text-align:center}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.confetti{position:absolute;top:-8px;width:9px;height:14px;border-radius:2px;z-index:4;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:0}}
+.scorebar{display:flex;gap:10px;margin-top:14px}
+.scorebar div{flex:1;text-align:center;padding:9px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1a;color:var(--sub);font-size:13px}
+.scorebar b{display:block;font-size:22px;color:#fff}

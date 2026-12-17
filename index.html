@@ -8,9 +8,12 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 0%,#24346b,#0b1030 60%,#05071a);display:flex;align-items:center;justify-content:center;padding:24px}
-main{width:min(560px,100%)}
+main{width:min(640px,100%)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.sub{color:#c9d2ea;margin:0 0 20px;font-size:14px}
 h1{margin:0 0 20px;font-size:28px;letter-spacing:.06em}
-.g{display:flex;align-items:center;gap:16px;padding:18px;margin-bottom:14px;border-radius:18px;background:#ffffff12;border:1px solid #ffffff24;color:inherit;text-decoration:none;transition:transform .15s,background .15s}
+.g{display:flex;align-items:center;gap:14px;padding:18px;border-radius:18px;background:#ffffff12;border:1px solid #ffffff24;color:inherit;text-decoration:none;transition:transform .15s,background .15s}
 .g:hover,.g:focus-visible{background:#ffffff1f;transform:translateY(-2px)}
 .g:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .i{flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:34px}
@@ -27,12 +30,15 @@ span{color:#c9d2ea;font-size:14px;line-height:1.5}
 <body>
 <main>
 <h1>ゲーム</h1>
+<p class="sub">身内で遊ぶゲーム集。オンライン対戦は部屋の4桁コードで参加できるよ</p>
+<div class="grid">
 <a class="g" href="nokkete-tower/"><div class="i t1" aria-hidden="true">🗼</div><div><b>のっけてタワー</b><span>交代でピースを積み上げて、落としたら負けの物理パズル対戦</span></div></a>
 <a class="g" href="daifugo/"><div class="i t2" aria-hidden="true">🃏</div><div><b>大富豪</b><span>友だちやCPUとオンラインで遊べるトランプの大富豪</span></div></a>
 <a class="g" href="tictactoe/"><div class="i t3" aria-hidden="true">⭕</div><div><b>○×ゲーム</b><span>3つ並べたら勝ちの定番</span></div></a>
 <a class="g" href="reversi/"><div class="i t4" aria-hidden="true">⚫</div><div><b>リバーシ</b><span>石をはさんでひっくり返すボードゲーム</span></div></a>
 <a class="g" href="gomoku/"><div class="i t5" aria-hidden="true">⚪</div><div><b>五目並べ</b><span>5つ並べたら勝ち</span></div></a>
 <a class="g" href="memory/"><div class="i t6" aria-hidden="true">🂠</div><div><b>神経衰弱</b><span>同じ絵のカードをそろえる記憶ゲーム</span></div></a>
+</div>
 </main>
 </body>
 </html>

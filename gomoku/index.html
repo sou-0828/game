@@ -10,7 +10,9 @@
 .grid{gap:1px;background:#c89b5a;padding:5px;border-radius:12px}
 .cell{background:#e3bc7d;border:none;border-radius:2px;font-size:clamp(11px,3.4vw,20px);color:#222}
 .cell.win{background:#ffd23f}
-.stone{width:86%;height:86%;border-radius:50%;display:block}
+.stone{width:86%;height:86%;border-radius:50%;display:block;animation:drop .18s ease}
+.cell.last{box-shadow:inset 0 0 0 2px #e33}
+@keyframes drop{from{transform:scale(1.5);opacity:.4}}
 .black{background:radial-gradient(circle at 35% 30%,#666,#111)}
 .white{background:radial-gradient(circle at 35% 30%,#fff,#bbb)}
 </style>
@@ -52,17 +54,17 @@ function scoreAt(b,p,i){
 }
 GameApp({
   id:'gom',
-  newState:()=>({b:Array(N*N).fill(null),turn:0,over:false,win:null,line:null}),
+  newState:()=>({b:Array(N*N).fill(null),turn:0,over:false,win:null,line:null,last:null}),
   apply(s,p,m){
     if(s.b[m]!=null)return false;
-    s.b[m]=p;
+    s.b[m]=p;s.last=m;
     const line=winLine(s.b,p,m);
     if(line){s.over=true;s.win=p;s.line=line;}
     else if(s.b.every(v=>v!=null)){s.over=true;s.win=-1;}
     else s.turn=1-p;
     return true;
   },
-  cpuMove(s){
+  cpuMove(s,level){
     if(s.b.every(v=>v==null))return 112;
     let best=null,bestScore=-1;
     for(let i=0;i<N*N;i++){
@@ -72,7 +74,10 @@ GameApp({
         const cx=x+dx,cy=y+dy;
         if(cx>=0&&cx<N&&cy>=0&&cy<N&&s.b[cy*N+cx]!=null)near=true;}
       if(!near)continue;
-      const sc=scoreAt(s.b,1,i)*1.1+scoreAt(s.b,0,i)+Math.random()*3;
+      const atk=scoreAt(s.b,1,i),def=scoreAt(s.b,0,i);
+      const sc=level===0?atk+def*0.3+Math.random()*400
+        :level===1?atk*1.1+def+Math.random()*3
+        :atk*1.15+def*1.05+(atk>=1000&&def>=1000?5000:0);
       if(sc>bestScore){bestScore=sc;best=i;}
     }
     return best;
@@ -83,7 +88,7 @@ GameApp({
   },
   render(el,s,me,mode,onCell){
     el.innerHTML='<div class="grid" style="grid-template-columns:repeat(15,1fr)">'+
-      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+
+      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+(s.last===i?' last':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+
         (v==null?'':'<span class="stone '+(v===0?'black':'white')+'"></span>')+'</button>').join('')+'</div>';
     el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
   }

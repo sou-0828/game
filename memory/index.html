@@ -7,9 +7,14 @@
 <link rel="stylesheet" href="../shared/ui.css">
 <style>
 #board{width:min(440px,100%)}
-.cell{font-size:clamp(26px,8vw,42px);background:linear-gradient(135deg,#2f8cff,#7b5cff)}
-.cell.open{background:#ffffff22}
-.cell.got{background:#ffd23f33;opacity:.55}
+.cell{font-size:clamp(26px,8vw,42px);background:transparent;border:none;perspective:400px}
+.flip{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .45s}
+.cell.open .flip,.cell.got .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:grid;place-items:center;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{background:linear-gradient(135deg,#2f8cff,#7b5cff);border:1px solid #ffffff33;color:#ffffffcc}
+.back{background:#ffffff22;border:1px solid #ffffff33;transform:rotateY(180deg)}
+.cell.got .back{background:#ffd23f33}
+.cell.got{opacity:.6}
 </style>
 </head>
 <body>
@@ -25,7 +30,7 @@
 <script src="../shared/net.js"></script>
 <script>
 const FACES=['🍎','🍌','🍇','🍓','🍑','🍋','🥝','🍒'];
-let cpuMemory={};
+let cpuMemory={},cpuRate=0.75;
 GameApp({
   id:'mem',
   newState(){
@@ -38,7 +43,7 @@ GameApp({
     const c=s.cards[m];
     if(!c||c.got!=null||s.open.includes(m)||s.open.length>=2)return false;
     s.open.push(m);
-    if(p===0&&Math.random()<0.75)cpuMemory[m]=c.f;
+    if(p===0&&Math.random()<cpuRate)cpuMemory[m]=c.f;
     if(s.open.length===2){
       const[a,b]=s.open;
       if(s.cards[a].f===s.cards[b].f){
@@ -53,7 +58,7 @@ GameApp({
     if(!s.lock)return false;
     s.open=[];s.lock=false;s.turn=1-s.turn;return true;
   },
-  cpuMove(s){
+  cpuMove(s,level){cpuRate=[0.35,0.75,1][level];
     const closed=s.cards.map((c,i)=>c.got==null&&!s.open.includes(i)?i:-1).filter(i=>i>=0);
     if(!closed.length)return null;
     if(s.open.length===1){
@@ -78,7 +83,7 @@ GameApp({
     el.innerHTML='<div class="grid" style="grid-template-columns:repeat(4,1fr)">'+
       s.cards.map((c,i)=>{
         const open=s.open.includes(i)||c.got!=null;
-        return '<button class="cell '+(c.got!=null?'got':open?'open':'')+'" data-i="'+i+'" '+(open||s.over?'disabled':'')+'>'+(open?c.f:'？')+'</button>';
+        return '<button class="cell '+(c.got!=null?'got':open?'open':'')+'" data-i="'+i+'" '+(open||s.over?'disabled':'')+'><span class="flip"><span class="face front">？</span><span class="face back">'+c.f+'</span></span></button>';
       }).join('')+'</div>';
     el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
   }
