@@ -155,3 +155,117 @@ export function play(name,ctx){
  raf=requestAnimationFrame(loop);
  return h;
 }
+
+/* ======== カットインの3Dカード ========
+ プレイヤーのアイコン画像（写真も可）を、厚みのあるカードの表に貼って見せる。
+ 小さな描画用WebGLを1つだけ作って使い回し、描いた絵を各カットイン枠の2Dキャンバスへ写す。
+ 画像がまだ読めていない・読めなかった・WebGLが失われた → 呼び出し側は今の2Dアイコンのまま。 */
+const IMG=new Map();let CR=null,CS=null,CC=null,cDead=false,curK=null,cardGeo=null;
+const TW=512,TH=716;   // 表面のテクスチャ（カードの縦横比 1:1.4）
+function crInit(){if(CR||cDead)return;
+ const cv=document.createElement('canvas');
+ CR=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});
+ CR.setClearColor(0x000000,0);CR.outputColorSpace=THREE.SRGBColorSpace;
+ if(!CR.getContext())throw new Error('WebGLが使えない');
+ CS=new THREE.Scene();CC=new THREE.PerspectiveCamera(30,1/1.4,.05,50);
+ const k=new THREE.DirectionalLight(0xffffff,2.2);k.position.set(1.5,2,3);CS.add(k);CS.add(new THREE.AmbientLight(0xffffff,.7));
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cDead=true;if(curK)curK.fail(new Error('WebGL(カード)のコンテキストが失われた'))})}
+/* 画像を先に読んでおく。list:[{key,src}] */
+export function cardsPrep(list){if(cDead)return;try{crInit()}catch{cDead=true;return}
+ for(const {key,src} of list){if(IMG.has(key)||!src)continue;const im=new Image();const e={im,ok:false};IMG.set(key,e);
+  im.onload=()=>{(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{e.ok=im.naturalWidth>0})};im.onerror=()=>{e.ok=false;e.bad=true};im.src=src}}
+export const cardReady=k=>!cDead&&!!IMG.get(k)?.ok;
+export function cardStop(){if(curK)curK.stop()}
+
+/* 身分ごとの枠の金属色 [明るい, 中間, 暗い]、ホロの強さ */
+const RANK={'大富豪':[['#fff4c2','#e0ad1c','#7a5200'],1],'富豪':[['#ffffff','#bcc6d3','#5d6878'],.8],'平民':[['#ffdcb8','#c27b3c','#5f3311'],.62],
+ '貧民':[['#dfe3e8','#808791','#33373e'],.48],'大貧民':[['#9aa0aa','#3c4049','#101116'],.42]};
+function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
+/* 名前などを枠に収める：大きさを下げても入らなければ「…」で切る */
+function fitText(g,s,maxW,size,min,weight){let z=size;for(;z>=min;z-=2){g.font=`${weight} ${z}px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif`;if(g.measureText(s).width<=maxW)return s}
+ g.font=`${weight} ${min}px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif`;const a=[...s];while(a.length>1&&g.measureText(a.join('')+'…').width>maxW)a.pop();return a.join('')+'…'}
+function metal(g,y0,y1,c){const m=g.createLinearGradient(0,y0,TW,y1);m.addColorStop(0,c[1]);m.addColorStop(.28,c[0]);m.addColorStop(.5,c[1]);m.addColorStop(.72,c[2]);m.addColorStop(.86,c[1]);m.addColorStop(1,c[0]);return m}
+/* 表面：枠・身分・アイコン・名前。mask＝ホロをかける強さ（枠は強く、画像は弱く） */
+function faceTex(s,im){const c=document.createElement('canvas');c.width=TW;c.height=TH;const g=c.getContext('2d');
+ const mc=document.createElement('canvas');mc.width=TW/4;mc.height=TH/4;const q=mc.getContext('2d');
+ const R=RANK[s.rank],col=R?R[0]:['#ffffff',s.c1,s.c2];
+ rr(g,0,0,TW,TH,40);g.fillStyle=metal(g,0,TH,col);g.fill();
+ // 彫りの模様
+ g.save();rr(g,0,0,TW,TH,40);g.clip();g.globalAlpha=.16;g.strokeStyle=col[2];g.lineWidth=2;for(let i=-TH;i<TW+TH;i+=18){g.beginPath();g.moveTo(i,0);g.lineTo(i+TH*.6,TH);g.stroke()}g.restore();
+ // ルール色の内枠
+ g.lineWidth=10;g.strokeStyle=s.gl;rr(g,22,22,TW-44,TH-44,28);g.stroke();g.lineWidth=3;g.strokeStyle='#ffffffcc';rr(g,33,33,TW-66,TH-66,22);g.stroke();
+ // 上：身分
+ const top=46,ih=TW-96,iy=124;
+ if(s.rank){g.fillStyle='#000000a0';rr(g,64,top-6,TW-128,72,36);g.fill();g.fillStyle=R?col[0]:'#ffffff';g.textAlign='center';g.textBaseline='middle';
+  const t=fitText(g,s.rank,TW-170,56,44,900);g.fillText(t,TW/2,top+31)}
+ // アイコン（正方形の窓。中央を切り出して全面に）
+ g.save();rr(g,48,iy,ih,ih,22);g.clip();const sw=im.naturalWidth||im.width,sh=im.naturalHeight||im.height,sz=Math.min(sw,sh);
+ g.drawImage(im,(sw-sz)/2,(sh-sz)/2,sz,sz,48,iy,ih,ih);const sh2=g.createLinearGradient(0,iy,0,iy+ih);sh2.addColorStop(0,'#ffffff18');sh2.addColorStop(.5,'#ffffff00');sh2.addColorStop(1,'#00000030');g.fillStyle=sh2;g.fillRect(48,iy,ih,ih);g.restore();
+ g.lineWidth=6;g.strokeStyle=col[2];rr(g,48,iy,ih,ih,22);g.stroke();g.lineWidth=2;g.strokeStyle='#ffffffb0';rr(g,52,iy+4,ih-8,ih-8,19);g.stroke();
+ // 下：名前（スマホでも読める大きさ。入らなければ「…」）
+ const ny=iy+ih+22,nh=TH-ny-46;g.fillStyle='#000000b8';rr(g,48,ny,TW-96,nh,20);g.fill();g.lineWidth=3;g.strokeStyle=s.gl;rr(g,48,ny,TW-96,nh,20);g.stroke();
+ g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';const nm=fitText(g,s.name||'',TW-120,66,50,900);g.fillText(nm,TW/2,ny+nh/2+2);
+ // ホロのかかり方
+ q.fillStyle='#fff';q.fillRect(0,0,mc.width,mc.height);q.fillStyle='#262626';q.fillRect(48/4,iy/4,ih/4,ih/4);q.fillStyle='#1a1a1a';q.fillRect(48/4,ny/4,(TW-96)/4,nh/4);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const m=new THREE.CanvasTexture(mc);return[t,m]}
+function backTex(s){const c=document.createElement('canvas');c.width=TW/2;c.height=TH/2;const g=c.getContext('2d'),w=c.width,h=c.height;
+ const bg=g.createRadialGradient(w/2,h/2,10,w/2,h/2,h*.7);bg.addColorStop(0,s.c1);bg.addColorStop(1,s.c2);rr(g,0,0,w,h,20);g.fillStyle=bg;g.fill();
+ g.strokeStyle='#ffffff55';g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();g.arc(w/2,h/2,24+i*20,0,Math.PI*2);g.stroke()}
+ g.lineWidth=5;g.strokeStyle=s.gl;rr(g,10,10,w-20,h-20,14);g.stroke();g.fillStyle='#ffffff';g.font='bold 110px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s.glyph||'★',w/2,h/2+4);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+/* ホロ加工：見る角度とカードの向きで虹色が流れる＋光の帯＋細かいきらめき */
+function holoMat(map,mask,amt){return new THREE.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},amt:{value:amt},glare:{value:-1},tm:{value:0}},
+ vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform sampler2D map,mask;uniform float amt,glare,tm;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+ vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ void main(){vec3 base=texture2D(map,vUv).rgb;float mk=texture2D(mask,vUv).r;vec3 n=normalize(vN);float fr=1.-max(dot(n,vV),0.);
+  float h=vUv.x*.9+vUv.y*.7+n.x*1.8+n.y*1.4+tm*.08;vec3 rb=hue(fract(h));
+  vec2 cell=floor(vUv*vec2(70.,98.));float sp=step(.965,hash(cell))*pow(.5+.5*sin(tm*9.+hash(cell+3.)*30.+n.x*25.),6.);
+  float gd=vUv.x+vUv.y*.6-glare;float gl=exp(-gd*gd*90.)*.9;
+  vec3 c=base*(.9+.18*n.z)+rb*amt*(.18+.55*fr)*mk+vec3(sp)*amt*mk*.9+vec3(1.,.97,.9)*gl*(.35+.65*mk);
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+ }`})}
+/* カードの形（角の丸い厚みのある板）。表・裏は別の面にして、それぞれに絵を貼る */
+function geos(){if(cardGeo)return cardGeo;const w=1,h=1.4,r=.07,d=.04,sh=new THREE.Shape();sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);sh.lineTo(w/2,h/2-r);sh.quadraticCurveTo(w/2,h/2,w/2-r,h/2);sh.lineTo(-w/2+r,h/2);sh.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);sh.lineTo(-w/2,-h/2+r);sh.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
+ const side=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:6});side.translate(0,0,-d/2);
+ const face=new THREE.ShapeGeometry(sh,6),p=face.attributes.position,uv=face.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+w/2)/w,(p.getY(i)+h/2)/h);
+ const front=face.clone();front.translate(0,0,d/2+.001);const back=face.clone();back.rotateY(Math.PI);back.translate(0,0,-d/2-.001);
+ return cardGeo={side,front,back}}
+
+/* slots:[{canvas,key,name,rank,c1,c2,gl,glyph,holo}]  cut:{mode,…}  dur秒で終わる。最後の hold 秒は正面で止める */
+export function cardPlay(slots,{dur,t0,cut,onError}){
+ if(cDead||!CR)throw new Error('カード描画なし');
+ slots=slots.filter(s=>IMG.get(s.key)?.ok);if(!slots.length)throw new Error('画像が未読み込み');
+ if(curK)curK.stop();
+ const G=geos(),trash=[],cu=cut||{};
+ const items=slots.map((s,i)=>{const [ft,mk]=faceTex(s,IMG.get(s.key).im),bt=backTex(s),R=RANK[s.rank];
+  const fm=holoMat(ft,mk,(R?R[1]:.6)*(s.holo||1)),bm=new THREE.MeshBasicMaterial({map:bt}),sm=new THREE.MeshPhongMaterial({color:new THREE.Color(R?R[0][1]:s.c1),shininess:80,specular:0xffffff});
+  trash.push(ft,mk,bt,fm,bm,sm);const g=new THREE.Group();g.add(new THREE.Mesh(G.side,sm),new THREE.Mesh(G.front,fm),new THREE.Mesh(G.back,bm));
+  s.g=s.canvas.getContext('2d');return{s,g,fm,dir:i%2?-1:1}});
+ /* 時間の配分：カットインの帯は全体の84%の時点で画面外へ出ていくので、その前に hold 秒（最低0.35秒）正面で止まる時間を取る。
+    足りないぶんは飛び込み・回転を短くする */
+ const hold=Math.max(.35,cu.hold||0),vis=dur*.84,M=Math.max(.22,vis-hold);
+ const ph=cu.phase||[.35,.72];   // 動きの中の区切り（飛び込み終わり, 回転終わり）
+ const dist=(1.4/.9)/2/Math.tan(THREE.MathUtils.degToRad(15));
+ let raf=0,stopped=false;
+ const h={stop,fail};curK=h;
+ function stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);if(curK===h)curK=null;for(const o of trash){try{o.dispose()}catch{}}}
+ function fail(e){if(stopped)return;stop();onError&&onError(e)}
+ function frame(now){if(stopped)return;const t=(now-t0)/1000,k=Math.min(1,t/M);
+  try{for(const it of items){const {s,g,fm,dir}=it,cv=s.canvas;if(!cv.isConnected)continue;const w=cv.width,hh=cv.height;
+    if(CR.domElement.width!==w||CR.domElement.height!==hh)CR.setSize(w,hh,false);
+    const a=Math.min(1,k/ph[0]),b=seg(k,ph[0],ph[1]),c=seg(k,ph[1],1);let rx=0,ry=0,rz=0,x=0,y=0,z=0,cd=dist,fov=30;
+    if(cu.mode==='pull'){ // 画像に寄った状態から引いて全体を見せる
+     const e=ease.io(k);cd=dist*cl(.42,1,e);y=cl(-.12,0,e);ry=dir*cl(.35,0,ease.o(k))+dir*Math.sin(c*Math.PI)*.12;rx=cl(-.25,0,e);rz=cl(dir*.08,0,e)}
+    else{ // 裏向きで飛び込み → 一気に表へ返る → 傾けて光を流し、正面で止まる
+     const e=ease.o(a);x=dir*cl(1.6,0,e);z=cl(-3,0,e);rz=dir*cl(-.5,0,e);ry=dir*Math.PI*(1-ease.snap(b))+dir*Math.sin(c*Math.PI)*.32;rx=-Math.sin(c*Math.PI)*.18}
+    g.position.set(x,y,z);g.rotation.set(rx,ry,rz);
+    fm.uniforms.tm.value=t;fm.uniforms.glare.value=cl(-.6,2.2,ease.io(seg(k,cu.mode==='pull'?.25:ph[1]-.1,1)));
+    CC.fov=fov;CC.aspect=w/hh;CC.position.set(0,0,cd);CC.lookAt(0,y*.5,0);CC.updateProjectionMatrix();
+    CS.add(g);CR.render(CS,CC);CS.remove(g);s.g.clearRect(0,0,w,hh);s.g.drawImage(CR.domElement,0,0)}}
+  catch(err){fail(err);return}
+  if(t>=dur){stop();return}
+  raf=requestAnimationFrame(frame)}
+ raf=requestAnimationFrame(frame);return h}
