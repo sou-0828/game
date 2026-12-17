@@ -132,7 +132,6 @@ function drawLesson(){const L=document.querySelector('.lesson');if(!L)return;
   if(i<s.n.length){const k=document.querySelector('.k[data-m="'+s.n[i]+'"]');if(k)k.classList.add('next');}
 }
 function finishLesson(){if(!lesson)return;const miss=lesson.miss,st=miss===0?3:miss<=3?2:1;
-  Kit.record(st===3);
   const m=Kit.modal('<div class="r-em">'+'★'.repeat(st)+'<span style="opacity:.25">'+'★'.repeat(3-st)+'</span></div><div class="r-tt" style="font-size:26px;font-weight:800">'+(st===3?'パーフェクト！':st===2?'じょうず！':'さいごまで弾けた！')+'</div><div class="r-dt" style="color:var(--sub);margin-top:6px">'+lesson.song.t+'　まちがい '+miss+' 回</div><div class="acts"><button class="btn primary" data-close data-again>もう一度</button><button class="btn" data-close>じゆうに弾く</button></div>','result clear');
   if(st===3)Kit.confetti();Kit.sfx.fanfare();
   const key=lesson.key;
