@@ -106,6 +106,9 @@ K.opt=key=>K.opts&&K.opts[key];
 
 /* ---------- 結果画面 ---------- */
 let resTimer=null,resShown=false,resDismissed=false,resEl=null;
+/* 通算成績（トップのメニューに表示）: localStorage 'stats-<フォルダ名>' = {p:プレイ回数,w:勝ち数} */
+K.record=function(win){try{const k='stats-'+K.gid,o=JSON.parse(localStorage.getItem(k)||'{}');
+  o.p=(o.p|0)+1;if(win)o.w=(o.w|0)+1;localStorage.setItem(k,JSON.stringify(o));}catch(e){}};
 function hideResult(){clearTimeout(resTimer);resTimer=null;if(resEl){resEl.remove();resEl=null;}}
 function showResult(cfg){
   const s=K.s,me=K.me,mode=K.mode;if(!s||!s.over)return;
@@ -113,6 +116,7 @@ function showResult(cfg){
   if(!r){const win=s.win===me,draw=s.win===-1;
     r={kind:draw?'draw':win?'win':'lose',title:draw?'引き分け':win?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち')};}
   const em=r.em||({win:'🏆',lose:'😢',draw:'🤝',clear:'🎉'}[r.kind]||'🎉');
+  K.record(r.kind==='win'||r.kind==='clear');
   hideResult();
   resEl=K.modal('<div class="r-em">'+em+'</div><div class="r-tt">'+r.title+'</div>'+(r.detail?'<div class="r-dt">'+r.detail+'</div>':'')+
     '<div class="acts"><button class="btn primary" data-r="again">もう一回</button><button class="btn" data-r="see">盤面を見る</button><button class="btn" data-r="menu">メニュー</button></div>','result '+r.kind);
