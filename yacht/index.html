@@ -11,7 +11,7 @@
 <style>
 :root{--accent:#ff6b6b;--accent2:#e8364f;--accent-ink:#fff;--w:560px}
 .tray{position:relative;border-radius:22px;padding:14px 10px 12px;margin-bottom:10px;
-  background:radial-gradient(130% 120% at 50% 0%,#1b7a55,#0d4a33);box-shadow:var(--shadow),inset 0 0 0 4px #5b3a1e,inset 0 0 0 7px #3b240f,inset 0 10px 24px #0006}
+  background:radial-gradient(130% 120% at 50% 0%,#b3242e,#7d121c);box-shadow:var(--shadow),inset 0 0 0 5px #2b2e36,inset 0 0 0 9px #565d6b,inset 0 0 0 13px #22252c,inset 0 10px 24px #0006}
 .dice{display:flex;justify-content:center;gap:clamp(6px,2.4vw,14px);min-height:74px;align-items:flex-end}
 .die{--sz:clamp(48px,14vw,62px);width:var(--sz);height:var(--sz);border:0;padding:9%;border-radius:22%;cursor:pointer;position:relative;
   background:linear-gradient(145deg,#fff,#e9ebf2);box-shadow:inset 0 -4px 0 #c7cbd8,0 6px 10px #0006;transition:transform .25s var(--spring)}
@@ -27,23 +27,29 @@
 .rollrow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:24px}
 .rollrow .btn{min-width:150px;min-height:48px;font-size:16px}
 .pips{display:flex;gap:4px}.pips b{width:9px;height:9px;border-radius:50%;background:#ffffff33}.pips b.on{background:#ffd23f}
-.sheet{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border-radius:16px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
-.sheet td{padding:0 10px;height:33px;border-bottom:1px solid #ffffff0e}
+.sheet{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border-radius:6px;overflow:hidden;background:#fffdf4;color:#1d1d22;border:2px solid #2a2a30;box-shadow:0 6px 18px #0003;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+.sheet td{padding:0 10px;height:33px;border-bottom:1px solid #9a958a;border-right:1px solid #c9c3b4;background:#fffdf4}
+.sheet td:last-child{border-right:0}
 .sheet tr:last-child td{border-bottom:0}
 .sheet td.n{text-align:center;width:64px;font-weight:800;font-variant-numeric:tabular-nums}
-.sheet td.nm small{color:var(--mute);font-size:10px;margin-left:4px}
-.sheet td.me{background:#ffffff08}
+.sheet td.nm{font-weight:700}
+.sheet td.nm small{color:#777;font-size:10px;margin-left:4px;font-weight:500}
+.sheet td.me{background:#ffe45c}
 .sheet tr.opt{cursor:pointer;display:table-row} /* kit.cssの.opt(flex)と衝突回避 */
-.sheet tr.opt td.me{color:#ffd23f99}
-.sheet tr.opt td.me.z{color:#ffffff40}
-@media(hover:hover){.sheet tr.opt:hover td{background:#ffffff12}}
-.sheet tr.sel td{background:#ffd23f26!important}
-.sheet tr.sel td.me{color:#ffd23f!important;font-size:17px}
-.sheet tr.sub td{font-size:12px;color:var(--sub);height:28px;background:#0002}
-.sheet tr.tot td{font-size:16px;height:40px;background:#0003}
+.sheet tr.opt td.me{color:#8a6d00}
+.sheet tr.opt td.me.z{color:#b39b3a}
+@media(hover:hover){.sheet tr.opt:hover td{background:#fff3b0}.sheet tr.opt:hover td.me{background:#ffd83d}}
+.sheet tr.sel td{background:#ffe45c!important}
+.sheet tr.sel td.me{background:#ffc61a!important;color:#1d1d22!important;font-size:17px}
+.sheet tr.sub td{font-size:12px;color:#eee;height:28px;background:#4a4a52}
+.sheet tr.sub td.me{background:#6b6b74}
+.sheet tr.tot td{font-size:16px;height:40px;background:#232329;color:#fff;font-weight:800}
+.sheet tr.tot td.me{background:#ffe45c;color:#1d1d22}
+.sheet tr.tot td:last-child{background:#fffdf4;color:#1d1d22}
 .sheet td.fill{animation:fl .6s ease}
-@keyframes fl{0%{background:#ffd23f66}}
-.sheet .hd td{height:30px;font-size:12px;color:var(--sub);background:#0003}
+@keyframes fl{0%{background:#ffb703}}
+.sheet .hd td{height:30px;font-size:12px;color:#fff;background:#232329;font-weight:800}
+.sheet .hd td.me{background:#3a3a42}
 .hint{min-height:20px;text-align:center;color:var(--sub);font-size:12px;margin:2px 0 8px}
 .c3wrap{position:relative;width:min(560px,100%);margin:0 auto}
 .c3{position:relative;width:100%;height:min(300px,calc((100vw - 28px)*0.6),44vh);touch-action:manipulation}
@@ -197,30 +203,51 @@ const C3={st:'idle',args:null,
         for(let px=0;px<=w;px+=32)x.lineTo(px,y+Math.sin(px*0.02+i)*2.5+(Math.random()-0.5)*2);x.stroke();}
       for(let i=0;i<5;i++){const kx=Math.random()*w,ky=Math.random()*h;
         for(let r=7;r>1;r-=2){x.strokeStyle='rgba(40,22,9,.35)';x.beginPath();x.ellipse(kx,ky,r*2.1,r,0,0,7);x.stroke();}}},2,1);
-    const feltTex=mkTex(256,256,(x,w,h)=>{x.fillStyle='#0b4f36';x.fillRect(0,0,w,h);
-      for(let i=0;i<9000;i++){x.fillStyle='rgba('+(Math.random()<0.5?'4,40,26':'38,128,88')+','+(0.1+Math.random()*0.25)+')';
+    const feltTex=mkTex(256,256,(x,w,h)=>{x.fillStyle='#9e1b26';x.fillRect(0,0,w,h);
+      for(let i=0;i<9000;i++){x.fillStyle='rgba('+(Math.random()<0.5?'70,8,14':'196,52,62')+','+(0.1+Math.random()*0.25)+')';
         x.fillRect(Math.random()*w,Math.random()*h,1.6,1.6);}
       const g=x.createRadialGradient(w/2,h/2,30,w/2,h/2,w*0.72);g.addColorStop(0,'rgba(255,255,220,.10)');g.addColorStop(1,'rgba(0,0,0,.28)');
       x.fillStyle=g;x.fillRect(0,0,w,h);},1,1);
+    const tableTex=mkTex(512,512,(x,w,h)=>{x.fillStyle='#c99a5f';x.fillRect(0,0,w,h);
+      for(let pl=0;pl<4;pl++){x.fillStyle='rgba('+(150+Math.random()*40|0)+','+(100+Math.random()*26|0)+',52,.35)';x.fillRect(0,pl*128,w,128);
+        x.fillStyle='rgba(90,55,20,.55)';x.fillRect(0,pl*128,w,3);}
+      for(let i=0;i<160;i++){const y=Math.random()*h;x.strokeStyle='rgba('+(Math.random()<0.5?'120,72,28':'232,186,120')+','+(0.1+Math.random()*0.28)+')';
+        x.lineWidth=0.6+Math.random()*2;x.beginPath();x.moveTo(0,y);
+        for(let px=0;px<=w;px+=32)x.lineTo(px,y+Math.sin(px*0.015+i)*3+(Math.random()-0.5)*2);x.stroke();}},3,3);
+    const table=new T.Mesh(new T.PlaneGeometry(46,30),new T.MeshStandardMaterial({map:tableTex,roughness:0.62,envMapIntensity:0.25}));
+    table.rotation.x=-Math.PI/2;table.position.y=-0.46;table.receiveShadow=true;sc.add(table);
     const wood=new T.MeshPhysicalMaterial({map:woodTex,color:0xb98a5e,roughness:0.42,clearcoat:0.55,clearcoatRoughness:0.28,envMapIntensity:0.5});
     const wood2=new T.MeshPhysicalMaterial({map:woodTex,color:0xd8ab77,roughness:0.38,clearcoat:0.65,clearcoatRoughness:0.22,envMapIntensity:0.55});
     const felt=new T.MeshStandardMaterial({map:feltTex,roughness:0.96,envMapIntensity:0.12});
-    const tray=new T.Group();
-    const base=new T.Mesh(new RoundedBoxGeometry(7.9,0.4,3.6,4,0.16),wood);base.position.y=-0.22;base.castShadow=true;base.receiveShadow=true;tray.add(base);
-    const fl=new T.Mesh(new RoundedBoxGeometry(7.35,0.2,3.05,3,0.08),felt);fl.position.y=0.0;fl.receiveShadow=true;tray.add(fl);
-    for(const sz of[-1,1]){const w=new T.Mesh(new RoundedBoxGeometry(7.9,0.62,0.34,3,0.12),wood2);w.position.set(0,0.24,sz*1.63);w.castShadow=true;w.receiveShadow=true;tray.add(w);}
-    for(const sx of[-1,1]){const w=new T.Mesh(new RoundedBoxGeometry(0.34,0.62,3.6,3,0.12),wood2);w.position.set(sx*3.78,0.24,0);w.castShadow=true;w.receiveShadow=true;tray.add(w);
-      for(const sz of[-1,1]){const c=new T.Mesh(new T.CylinderGeometry(0.19,0.19,0.66,18),wood2);c.position.set(sx*3.78,0.26,sz*1.63);c.castShadow=true;tray.add(c);}}
-    const trimM=new T.MeshPhysicalMaterial({color:0xd9a441,roughness:0.3,metalness:0.85,envMapIntensity:0.9});
-    for(const sz of[-1,1]){const t=new T.Mesh(new T.BoxGeometry(7.55,0.045,0.07),trimM);t.position.set(0,0.13,sz*1.44);tray.add(t);}
-    for(const sx of[-1,1]){const t=new T.Mesh(new T.BoxGeometry(0.07,0.045,2.95),trimM);t.position.set(sx*3.6,0.13,0);tray.add(t);}
-    // キープ置き場の溝（奥の列）
-    const slotM=new T.MeshStandardMaterial({color:0x0a4a32,roughness:0.96});
-    const DX=i=>(i-2)*1.38,REST=0.62;
-    for(let i=0;i<5;i++){const sl=new T.Mesh(new RoundedBoxGeometry(1.16,0.06,1.16,2,0.05),slotM);sl.position.set(DX(i),0.1,-0.82);sl.receiveShadow=true;tray.add(sl);
-      const fr=new T.Mesh(new T.TorusGeometry(0.72,0.018,8,4),trimM);fr.rotation.x=Math.PI/2;fr.rotation.z=Math.PI/4;
-      fr.scale.set(1,1,0.35);fr.position.set(DX(i),0.14,-0.82);tray.add(fr);}
+    const tray=new T.Group();tray.position.x=-0.95;
+    const rimM=new T.MeshPhysicalMaterial({color:0x2e323b,roughness:0.34,metalness:0.55,clearcoat:0.5,clearcoatRoughness:0.25,envMapIntensity:0.8});
+    const rimM2=new T.MeshPhysicalMaterial({color:0x4a505c,roughness:0.28,metalness:0.65,clearcoat:0.6,clearcoatRoughness:0.2,envMapIntensity:0.9});
+    const rimM3=new T.MeshPhysicalMaterial({color:0x1e2128,roughness:0.4,metalness:0.45,clearcoat:0.4,envMapIntensity:0.7});
+    // 段差のあるリム（外から内へ3段）
+    const step1=new T.Mesh(new RoundedBoxGeometry(8.15,0.42,6.15,5,0.34),rimM3);step1.position.y=-0.24;step1.castShadow=true;step1.receiveShadow=true;tray.add(step1);
+    const step2=new T.Mesh(new RoundedBoxGeometry(7.85,0.5,5.85,5,0.3),rimM);step2.position.y=-0.08;step2.castShadow=true;step2.receiveShadow=true;tray.add(step2);
+    const step3=new T.Mesh(new RoundedBoxGeometry(7.5,0.56,5.5,5,0.26),rimM2);step3.position.y=0.08;step3.castShadow=true;step3.receiveShadow=true;tray.add(step3);
+    const inner=new T.Mesh(new RoundedBoxGeometry(7.05,0.5,5.05,4,0.2),rimM3);inner.position.y=0.02;inner.receiveShadow=true;tray.add(inner);
+    const fl=new T.Mesh(new RoundedBoxGeometry(6.75,0.34,4.75,4,0.14),felt);fl.position.y=0.22;fl.receiveShadow=true;tray.add(fl);
+    // 奥のキープ用コンパートメント（本家の上部スロット風）
+    const DX=i=>(i-2)*1.38,REST=0.86;
+    const slotM=new T.MeshStandardMaterial({color:0x171a20,roughness:0.7,metalness:0.2});
+    const slotBar=new T.Mesh(new RoundedBoxGeometry(6.9,0.34,0.95,3,0.1),rimM);slotBar.position.set(0,0.34,-2.32);slotBar.castShadow=true;slotBar.receiveShadow=true;tray.add(slotBar);
+    for(let i=0;i<5;i++){const sl=new T.Mesh(new RoundedBoxGeometry(1.14,0.1,0.78,2,0.05),slotM);sl.position.set(DX(i),0.5,-2.32);sl.receiveShadow=true;tray.add(sl);}
     sc.add(tray);
+    // ダイスカップ（黒い筒・右側）
+    const cup=new T.Group();cup.position.set(4.5,0.55,0.75);cup.rotation.z=0.62;cup.scale.setScalar(0.88);
+    const leather=new T.MeshPhysicalMaterial({color:0x17181c,roughness:0.52,clearcoat:0.35,clearcoatRoughness:0.4,envMapIntensity:0.55,side:T.DoubleSide});
+    const cupBody=new T.Mesh(new T.CylinderGeometry(0.92,0.78,2.5,36,1,true),leather);cupBody.castShadow=true;cupBody.receiveShadow=true;cup.add(cupBody);
+    const cupBottom=new T.Mesh(new T.CircleGeometry(0.78,36),leather);cupBottom.rotation.x=Math.PI/2;cupBottom.position.y=-1.25;cup.add(cupBottom);
+    const cupInner=new T.Mesh(new T.CircleGeometry(0.88,36),new T.MeshStandardMaterial({color:0x050506,roughness:1}));
+    cupInner.rotation.x=Math.PI/2;cupInner.position.y=1.18;cup.add(cupInner);
+    const stitchM=new T.MeshStandardMaterial({color:0xb3242e,roughness:0.6});
+    for(const yy of[1.08,-1.05]){const st=new T.Mesh(new T.TorusGeometry(yy>0?0.93:0.8,0.022,8,44),stitchM);
+      st.rotation.x=Math.PI/2;st.position.y=yy;cup.add(st);}
+    const cupRim=new T.Mesh(new T.TorusGeometry(0.92,0.05,12,44),leather);cupRim.rotation.x=Math.PI/2;cupRim.position.y=1.25;cupRim.castShadow=true;cup.add(cupRim);
+    sc.add(cup);
+    let cupAnim=-1;const CUP_REST={rz:0.62,x:4.5,y:0.55},CUP_MOUTH=new T.Vector3(3.7,1.45,0.75);
     // サイコロ（角丸ボディ＋窪んだ目）
     const pipTex=c=>mkTex(128,128,(x,w,h)=>{const g=x.createRadialGradient(52,48,6,64,64,60);
       g.addColorStop(0,c[0]);g.addColorStop(0.72,c[1]);g.addColorStop(0.92,c[2]);g.addColorStop(1,'rgba(0,0,0,0)');
@@ -248,21 +275,21 @@ const C3={st:'idle',args:null,
         for(const k of PIPS[f.v]){const p=new T.Mesh(f.v===1?pip1G:pipG,f.v===1?pip1M:pipM);
           p.position.copy(n).multiplyScalar(0.514).addScaledVector(u,(k%3-1)*0.27).addScaledVector(w,-((k/3|0)-1)*0.27);
           p.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);pips.add(p);}}
-      g.add(pips);g.position.set(DX(i),REST,0.38);sc.add(g);
+      g.add(pips);g.position.set(DX(i)-0.95,REST+0.04,0.7);sc.add(g);
       const blob=new T.Mesh(new T.CircleGeometry(0.7,28),
         new T.MeshBasicMaterial({map:blobTex,transparent:true,opacity:0.5,depthWrite:false}));
-      blob.rotation.x=-Math.PI/2;blob.position.set(DX(i),0.115,0.42);sc.add(blob);
+      blob.rotation.x=-Math.PI/2;blob.position.set(DX(i)-0.95,0.41,0.75);sc.add(blob);
       dice.push({g,body,mat,pips,blob,val:1,keep:false,blank:true});
       const ring=new T.Mesh(new T.TorusGeometry(0.64,0.04,12,40),goldM);
-      ring.rotation.x=Math.PI/2;ring.position.set(DX(i),0.15,-0.82);ring.visible=false;sc.add(ring);rings.push(ring);
+      ring.rotation.x=Math.PI/2;ring.position.set(DX(i)-0.95,0.56,-2.32);ring.visible=false;sc.add(ring);rings.push(ring);
     }
     const quatFor=(v,i)=>new T.Quaternion().setFromEuler(new T.Euler(0,YAW[i],0))
       .multiply(new T.Quaternion().setFromEuler(new T.Euler(...UP[v])));
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((8.85/2)/Math.tan(hf/2),(4.7/2)/Math.tan(vf/2))*1.02,ang=1.43;
-      cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,-0.05,0.05);cam.updateProjectionMatrix();dirty=true;}
+      const d=Math.max((11.4/2)/Math.tan(hf/2),(7.1/2)/Math.tan(vf/2))*1.02,ang=1.43;
+      cam.position.set(0.25,Math.sin(ang)*d,Math.cos(ang)*d+0.1);cam.lookAt(0.25,-0.05,0.1);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     const ray=new T.Raycaster(),ndc=new T.Vector2();
     const dieAt=e=>{const b=R.domElement.getBoundingClientRect();
@@ -278,11 +305,11 @@ const C3={st:'idle',args:null,
         const blank=s.rolls===0,kp=s.keep[i]&&!blank;
         d.mat.opacity=blank?0.35:1;d.pips.visible=!blank;
         rings[i].visible=kp;
-        const tp=new T.Vector3(DX(i),REST+(kp?0.16:0),kp?-0.82:0.38),tq=quatFor(s.dice[i],i);
+        const tp=new T.Vector3(DX(i)-0.95,kp?1.08:REST+0.04,kp?-2.32:0.7),tq=quatFor(s.dice[i],i);
         const rerolled=rolling&&!(prev.keep[i]&&prev.rolls>0);
         const cur=anims.find(a=>a.d===d);
-        if(rerolled){if(cur)anims.splice(anims.indexOf(cur),1);
-          anims.push({d,t:-i*0.06,dur:0.68,roll:true,fp:d.g.position.clone(),tp,fq:d.g.quaternion.clone(),tq,
+        if(rerolled){if(cur)anims.splice(anims.indexOf(cur),1);cupAnim=0;
+          anims.push({d,t:-0.22-i*0.09,dur:0.72,roll:true,fp:CUP_MOUTH.clone().add(new T.Vector3((Math.random()-0.5)*0.5,(Math.random()-0.5)*0.4,(Math.random()-0.5)*0.7)),tp,fq:d.g.quaternion.clone(),tq,
             axis:new T.Vector3(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).normalize(),turns:2+Math.random()*1.5});}
         else if(!cur&&(d.val!==s.dice[i]||d.keep!==kp||d.blank!==blank||d.g.position.distanceTo(tp)>0.01)){
           anims.push({d,t:0,dur:0.32,roll:false,fp:d.g.position.clone(),tp,fq:d.g.quaternion.clone(),tq});}
@@ -304,6 +331,10 @@ const C3={st:'idle',args:null,
           a.d.g.quaternion.premultiply(sp);}
         if(p>=1){a.d.g.position.copy(a.tp);a.d.g.quaternion.copy(a.tq);a.d.g.scale.set(1,1,1);anims.splice(k,1);
           if(a.roll)Kit.sfx.thud&&Kit.sfx.thud();}}
+      if(cupAnim>=0){cupAnim+=dt/0.95;dirty=true;const cp=Math.min(1,cupAnim);
+        const tilt=Math.sin(Math.min(1,cp*1.15)*Math.PI);
+        cup.rotation.z=CUP_REST.rz+tilt*0.85;cup.position.x=CUP_REST.x-tilt*0.55;cup.position.y=CUP_REST.y+tilt*0.75;
+        if(cp>=1){cupAnim=-1;cup.rotation.z=CUP_REST.rz;cup.position.set(CUP_REST.x,CUP_REST.y,0.75);}}
       dice.forEach(d=>{const hgt=Math.max(0,d.g.position.y-REST);
         d.blob.position.x=d.g.position.x+0.1+hgt*0.12;d.blob.position.z=d.g.position.z+0.06;
         const bs=1+hgt*0.35;d.blob.scale.set(bs,bs*0.82,1);
