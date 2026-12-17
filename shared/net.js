@@ -116,7 +116,7 @@ window.GameApp=function(cfg){
   }
   function afterMove(){render();broadcast();scheduleCpu();scheduleTick();}
   function fresh(){state=cfg.newState();counted=false;prevOver=false;}
-  function startCpu(){mode='cpu';me=0;fresh();gamePanel();render();
+  function startCpu(){mode='cpu';me=0;fresh();gamePanel();render();scheduleCpu();
     if(cfg.solo&&cfg.onStart)cfg.onStart(state,render);}
   function onCell(m){
     if(!state||state.over||state.lock||mode==='menu')return;
