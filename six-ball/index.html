@@ -15,12 +15,12 @@ body:not(.menu) #status{display:none}
 .well{position:relative;flex:none;border-radius:18px;overflow:hidden;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;background:#0b0f24}
 .well canvas{display:block}
 .side{display:flex;flex-direction:column;gap:8px;width:84px}
-.box{border-radius:14px;background:var(--surface);border:1px solid var(--line);padding:8px 6px;text-align:center;font-size:10px;color:var(--sub);font-weight:700}
-.box b{display:block;font-size:18px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.3}
-.box canvas{display:block;margin:4px auto 0}
+.sbx{border-radius:14px;background:var(--surface);border:1px solid var(--line);padding:8px 6px;text-align:center;font-size:10px;color:var(--sub);font-weight:700}
+.sbx b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.3}
+.sbx canvas{display:block;margin:4px auto 0}
 .ctrl{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px;user-select:none;-webkit-user-select:none}
-.ctrl button{min-height:56px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,#ffffff1e,#ffffff0a);font-size:22px;font-weight:800;cursor:pointer;touch-action:none}
-.ctrl button:active{transform:scale(.94);background:#ffffff2a}
+.ctrl button{min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--surface);font-size:22px;font-weight:800;cursor:pointer;touch-action:none}
+.ctrl button:active{transform:scale(.94);background:var(--surface2)}
 .ctrl button.hd{background:linear-gradient(180deg,var(--accent),#7b5cff);color:#fff;border:0}
 .ov{position:absolute;inset:0;display:grid;place-items:center;background:#0b0f24cc;font-size:22px;font-weight:800;z-index:3}
 .ov[hidden]{display:none}
@@ -165,8 +165,8 @@ function build(el){
   CS=Math.floor(Math.min(availH/ROWS,availW/COLS));
   const d=Math.min(2,devicePixelRatio||1);
   el.innerHTML='<div class="wrap"><div class="well"><canvas></canvas><div class="ov" hidden>一時停止中</div></div><div class="side">'+
-    '<div class="box">つぎ<canvas id="nx" width="100" height="52" style="width:72px;height:37px"></canvas></div>'+
-    '<div class="box">スコア<b id="sc">0</b></div><div class="box">レベル<b id="lv">1</b></div><div class="box">消した数<b id="cl">0</b></div><div class="box">ベスト<b id="bs">0</b></div>'+
+    '<div class="sbx">つぎ<canvas id="nx" width="100" height="52" style="width:72px;height:37px"></canvas></div>'+
+    '<div class="sbx">スコア<b id="sc">0</b></div><div class="sbx">レベル<b id="lv">1</b></div><div class="sbx">消した数<b id="cl">0</b></div><div class="sbx">ベスト<b id="bs">0</b></div>'+
     '<button class="btn" id="pz" style="min-height:40px;padding:0;font-size:12px">一時停止</button></div></div>'+
     '<div class="ctrl"><button data-c="L" aria-label="左">◀</button><button data-c="RL" aria-label="左回転">⟲</button><button data-c="RR" aria-label="右回転">⟳</button><button data-c="R" aria-label="右">▶</button><button data-c="HD" class="hd" aria-label="一気に落とす">⤓</button></div>'+
     '<div class="tip">盤面：ドラッグで移動・タップで回転・下スワイプで落下</div>';
