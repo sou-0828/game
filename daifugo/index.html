@@ -160,6 +160,7 @@ html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 .rfx.lbon .lb{transform:none}
 .skip{position:absolute;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top) + 56px);white-space:nowrap;font-size:12px;color:#fffd;background:#000a;padding:6px 12px;border-radius:99px;opacity:0;transition:opacity .3s}
 .skip.on{opacity:1}
+.rfx3t .skip{z-index:3}
 .fx3{position:absolute;inset:0;width:100%;height:100%;z-index:4;mix-blend-mode:screen;pointer-events:none}
 .rfx3t{position:absolute;inset:0;z-index:5;pointer-events:none}
 .rfx .dim3{position:absolute;inset:0;background:#000;opacity:0}
@@ -766,9 +767,9 @@ let cardKey='';
 function fx3dCards(v){if(!F3.mod?.cardsPrep||F3.dead||!SET3D||RM.matches||!v?.s)return;const ks=v.s.map((_,k)=>avKey(seatAv(v,k),k));if(FXP)ks.push(avKey(myAv,0));const j=ks.join('|');if(j===cardKey)return;cardKey=j;
  F3.mod.cardsPrep(ks.map(avPrep).filter(Boolean))}
 function fx3dPreload(){if(F3.p||F3.dead||!SET3D||RM.matches||!hasGL())return;F3.p=1;
- const go=()=>import('./fx3d.js?v=4').then(m=>{m.init({host:fx,onLost:()=>{F3.dead=true}});F3.mod=m;fx3dCards(curView())}).catch(e=>{console.warn('3D演出を使わない',e);F3.dead=true});
+ const go=()=>import('./fx3d.js?v=5').then(m=>{m.init({host:fx,onLost:()=>{F3.dead=true}});F3.mod=m;fx3dCards(curView())}).catch(e=>{console.warn('3D演出を使わない',e);F3.dead=true});
  (window.requestIdleCallback||(f=>setTimeout(f,300)))(go,{timeout:2500})}
-let lastEv=null,bt=0,oldField=null;
+let lastEv=null,bt=0,oldField=null,PF=null;  // PF：いま場にあるカード（砂嵐の3Dで「飲み込まれる場のカード」に使う。表示だけ）
 const ctr=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
 function seatPt(i){const me=seatOf(curView()),el=i===me?document.querySelector('.meav .pic'):document.querySelector(`.opp[data-seat="${i}"] .pic`);return el?ctr(el):{x:innerWidth/2,y:-40}}
 const sName=i=>curView()?.s?.[i]?.n||'';
@@ -1186,28 +1187,57 @@ const RFX=(()=>{
  };
  const TH={'8切り':'th-ice','11バック':'th-back','スキップ':'th-skip','しばり':'th-lock','7渡し':'th-give','10捨て':'th-void','革命':'th-rev','革命返し':'th-revb','階段革命':'th-stair','天変地異':'th-cata','砂嵐':'th-sand','スペ3返し':'th-sp3','12ボンバー':'th-bomb','都落ち':'th-fall','下克上！':'th-geko'};
 
- /* ---- 3D版（いまは革命のみ）。呼び出し方・時間・キューは2Dと同じ ---- */
- function use3D(name,o){return SET3D&&!RM.matches&&!!F3.mod&&!F3.dead&&F3.mod.has(name)&&!!(o.cards&&o.cards.length)}
- function play3D(name,o,x,top,d,t0){const {cx,cy,at}=x,m=META[name],Rd=m.pal,el=()=>(performance.now()-t0)/1000;
+ /* ---- 3D版。呼び出し方・時間・キューは2Dと同じ。秒数は fx3d.js の各場面と合わせてある ----
+    pre：3Dの予兆のあとカットイン（出したカードが主役の演出）／pl：プレイヤーの3Dカードを使う（前奏は2Dと同じ「寄る→カットイン」）
+    hit：発動（ヒットストップ明け）、tl：タイトル、out：タイトルが消え始める時刻 */
+ const E3={
+  '革命':{hit:1.82,tl:2.2,out:3.35},
+  '革命返し':{pre:.45,hit:1.42,tl:1.95,out:3.05},
+  '砂嵐':{pre:.45,hit:2.2,tl:2.7,out:3.5},
+  'スペ3返し':{pre:.45,hit:1.84,tl:2.4,out:3.3},
+  '都落ち':{pl:1,hit:1.7,tl:2.4,out:3.3},
+  '階段革命':{pre:.5,hit:2.82,tl:3.2,out:4.4},
+  '天変地異':{pl:2,hit:1.98,tl:3.15,out:4.55},
+  '下克上！':{pl:2,hit:3.2,tl:3.55,out:5.5,dimTo:.4}};
+ /* 音と2Dの小さな演出（白飛びしないよう、明るい色のフラッシュは弱く短く） */
+ const SFX3={
+  '革命':{pre:at=>{SND.beat(0);SND.beat(.45);SND.rumble(0,.9,.6);at(.85,()=>SND.riser(0,.85))},hit:()=>{flash('#ffffff',.16,1);flash('#ff1030',.5,.4,.1);shake(12,.45);SND.boom(0);SND.crack(.02)},tin:'flip'},
+  '革命返し':{pre:at=>{SND.rumble(0,.7,.4);SND.noise(0,.95,{type:'highpass',f0:3000,f1:9000,vol:.3,att:.9});at(.9,()=>SND.riser(0,.45))},hit:()=>{flash('#ffe9a8',.18,.3);shake(8,.3);SND.hit(0,.8);SND.chord(0,[523,659,784,1047],1.2,{arp:.05,vol:.07})},tin:'unflip'},
+  '砂嵐':{pre:at=>{SND.wind(0,3.2,.9);at(1.3,()=>SND.whoosh(0,.8,200,2000,.8));at(1.55,()=>SND.riser(0,.55))},hit:()=>{flash('#f4d58d',.2,.3);shake(8,.4);SND.boom(0,.6)},tin:'rise'},
+  'スペ3返し':{pre:at=>{SND.chord(0,[110,130.8,164.8],1.1,{type:'sawtooth',vol:.05,att:.4,wet:.7});SND.rumble(0,1,.4);at(1.3,()=>SND.riser(0,.3));at(1.6,()=>SND.whoosh(0,.15,300,6000,.9))},hit:()=>{flash('#7cf7ff',.15,.35);shake(14,.45);SND.glass(0,1);SND.boom(0,.8)},tin:'stab'},
+  '都落ち':{pre:at=>{SND.chord(0,[196,293.7],1.4,{type:'sine',vol:.12,att:.005,wet:.9});at(1.3,()=>SND.crack(0,.6));at(1.76,()=>SND.whoosh(0,.6,2000,200,.6))},hit:()=>{shake(10,.4);SND.glass(0,.7);SND.boom(0,1)},tin:'drop',sub:x=>x.sub?x.sub+' が大貧民に':''},
+  '階段革命':{pre:(at,o)=>{SND.beat(0,.8);SND.beat(.25,.8);SND.rumble(0,1,.5);const n=Math.min(13,o.cards.length),st=.8/n;for(let i=0;i<n;i++)at(1.9+i*st,()=>SND.zap(0,.5+.5*i/n));at(2.3,()=>SND.riser(0,.45))},hit:()=>{flash('#ff1030',.4,.35);shake(16,.55);SND.boom(0,1.1);SND.crack(.03)},tin:'step'},
+  '天変地異':{pre:at=>{SND.rumble(0,1.3,.9);at(.3,()=>SND.thunder(0,.4));at(1.5,()=>SND.riser(0,.4));at(2,()=>SND.whoosh(0,1,300,3000,.7));at(3.05,()=>{SND.hit(0,.7);shake(8,.3)})},hit:()=>{flash('#b388ff',.25,.35);shake(18,.6);SND.thunder(0,1);SND.boom(0)},tin:'quake',sub:x=>x.sub},
+  '下克上！':{pre:at=>{SND.rumble(0,1.8,.5);SND.beat(.15);SND.beat(.8);SND.beat(1.3,1.1);at(1.9,()=>SND.riser(0,1.2,1.2));at(2.62,()=>SND.hit(0,.5));
+    at(3.7,()=>{coins(80);confetti(130,['#ffd23f','#7cc4ff','#ff7ad9','#7dffa8','#ffffff']);SND.shimmer(0,1.5)});for(let k=0;k<5;k++)at(3.9+k*.3,()=>{firework(R(W*.12,W*.88),R(H*.08,H*.3),pick(['#ffd23f','#7cc4ff','#ff7ad9','#7dffa8']));SND.hit(0,.25)})},
+   hit:()=>{flash('#ffd23f',.3,.35);shake(16,.6);SND.boom(0,1.2);SND.chord(0,[523.3,659.3,784,1046.5],1.8,{arp:.06,vol:.08,type:'sawtooth'})},tin:'ascend'}};
+ /* プレイヤーの3Dカードに使う人。下克上は「上がった人」と「いまの大富豪」 */
+ function plSlots(name,o){const m=META[name],C=E3[name],w=(o.who||[]).filter(Boolean);let L=w.slice(0,C.pl);
+  if(name==='下克上！'){const v=curView(),s=v?.s;if(!w[0]||!s)return null;let j=s.findIndex((q,i)=>q.ti===0&&i!==w[0].seat);if(j<0)j=(w[0].seat+1)%s.length;L=[w[0],{av:avKey(seatAv(v,j),j),name:s[j].n,rk:''}]}
+  return L.length===C.pl?L.map(x=>({key:x.av,name:x.name,rank:x.rk||'',c1:m.c1||m.gl,c2:m.c2||'#000000',gl:m.gl,glyph:m.glyph||'★'})):null}
+ function use3D(name,o){if(!(SET3D&&!RM.matches&&!!F3.mod&&!F3.dead&&!!E3[name]&&F3.mod.has(name)))return false;
+  if(E3[name].pl){const s=plSlots(name,o);return !!s&&s.every(q=>F3.mod.cardReady(q.key))}return !!(o.cards&&o.cards.length)}
+ function play3D(name,o,x,top,d,t0){const {cx,cy,at}=x,m=META[name],C=E3[name],S=SFX3[name],Rd=m.pal,el=()=>(performance.now()-t0)/1000,who=(o.who||[]).filter(Boolean);
   let titled=false;const tx={...x,root:top};
   /* 背景のゲーム画面を暗くする */
   const dim=document.createElement('i');dim.className='dim3';root0(x).prepend(dim);
-  dim.animate([{opacity:0},{opacity:.78,offset:.1},{opacity:.82,offset:.85},{opacity:0}],{duration:d*1000,fill:'forwards'});
-  /* 予兆の間だけ、出した人のアイコンと名前を小さく出す */
-  const w=(o.who||[]).filter(Boolean)[0];if(w){const b=document.createElement('div');b.className='who3';b.innerHTML=`<div class="pic">${w.html}</div><b>${esc(w.name)}</b>`;top.append(b);
-   b.animate([{opacity:0,translate:'-50% -8px'},{opacity:1,translate:'-50% 0',offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:1000,fill:'forwards',easing:'ease-out'})}
+  dim.animate(C.dimTo?[{opacity:0},{opacity:.78,offset:.1},{opacity:.82,offset:Math.min(.8,C.hit/d)},{opacity:C.dimTo,offset:.85},{opacity:0}]:[{opacity:0},{opacity:.78,offset:.1},{opacity:.82,offset:.85},{opacity:0}],{duration:d*1000,fill:'forwards'});
+  /* 前奏：カードが主役の演出は「3Dの予兆 → カットイン」、人が主役の演出は2Dと同じ「寄る → カットイン」。カットインは3Dより手前に出す */
+  if(C.pl){const fd=m.k==='top'?.3:.25;focus(x,who[0],0,fd);cutin(tx,m,fd,PRE[m.k]-fd,who)}
+  else{const w=who[0];if(w){const b=document.createElement('div');b.className='who3';b.innerHTML=`<div class="pic">${w.html}</div><b>${esc(w.name)}</b>`;top.append(b);
+    b.animate([{opacity:0,translate:'-50% -8px'},{opacity:1,translate:'-50% 0',offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:C.pre?(C.pre+.1)*1000:1000,fill:'forwards',easing:'ease-out'})}
+   if(C.pre)cutin(tx,m,C.pre,PRE[m.k]-C.pre,who)}
   /* 音とDOM側の演出（3Dの時間軸と同じ t0 基準） */
-  SND.beat(0);SND.beat(.45);SND.rumble(0,.9,.6);
-  at(.85,()=>SND.riser(0,.85));
-  const hit=()=>{flash('#ffffff',.16,1);flash('#ff1030',.5,.4,.1);shake(12,.45);SND.boom(0);SND.crack(.02)};
-  const showTitle=outAt=>{if(titled)return;titled=true;title(tx,name,{th:TH[name],in:'flip',out:'fade',outAt}).style.top='30%';SND.shimmer(0,1.2,.6)};
-  at(1.82,hit);at(2.2,()=>showTitle(3.35));
-  const cards=o.cards.map(c=>({r:c===JK?'':RK[rOf(c)],s:c===JK?'':SU[sOf(c)],red:sOf(c)===1||sOf(c)===2,jk:c===JK}));
-  return F3.mod.play(name,{cards,t0,dur:d,onError(e){console.error('3D演出エラー',e);F3.dead=true;
+  S.pre(at,o);
+  const hit=()=>S.hit();
+  const showTitle=outAt=>{if(titled)return;titled=true;title(tx,name,{th:TH[name],in:S.tin,out:'fade',outAt,sub:S.sub?S.sub(x):undefined}).style.top='30%';SND.shimmer(0,1.2,.6)};
+  at(C.hit,hit);at(C.tl,()=>showTitle(C.out));
+  const cv=cs=>(cs||[]).map(c=>({r:c===JK?'':RK[rOf(c)],s:c===JK?'':SU[sOf(c)],red:sOf(c)===1||sOf(c)===2,jk:c===JK}));
+  return F3.mod.play(name,{cards:cv(o.cards),prev:cv(o.prev),players:C.pl?plSlots(name,o):null,t0,dur:d,onError(e){console.error('3D演出エラー',e);F3.dead=true;
    /* 最初から流し直さない。残り時間だけ2Dで締める（合計はDURを超えない） */
    const now=el(),rem=d-now;if(titled||rem<.9)return;
-   if(now<1.82)at(1.82,()=>sparks(cx,cy,160,Rd,1000,1,{g:300}));else{hit();sparks(cx,cy,160,Rd,1000,1,{g:300})}
-   const ts=Math.max(now,Math.min(1.85,d-1)),out=Math.max(ts+.5,d-.6);at(ts,()=>showTitle(out))}})}
+   if(now<C.hit)at(C.hit,()=>sparks(cx,cy,160,Rd,1000,1,{g:300}));else{hit();sparks(cx,cy,160,Rd,1000,1,{g:300})}
+   const ts=Math.max(now,Math.min(C.hit+.03,d-1)),out=Math.max(ts+.5,d-.6);at(ts,()=>showTitle(out))}})}
  const root0=x=>x.root;
  /* ---- 再生キュー・スキップ・後片付け ---- */
  let cur=null,queue=[],till=0;
@@ -1245,18 +1275,19 @@ function sweepOld(){if(!oldField||!oldField.html.includes('grp'))return;const r=
 function shake(lv=1){const t=document.querySelector('.game');if(t&&!RM.matches){const m=lv*6;t.animate([{transform:'none'},{transform:`translate(${-m}px,${m/2}px)`},{transform:`translate(${m}px,${-m/2}px)`},{transform:`translate(${-m*.7}px,${-m/3}px)`},{transform:`translate(${m*.5}px,${m/3}px)`},{transform:'none'}],{duration:lv>1?650:400})}}
 function playEvents(v){
  const evs=v.ev||[],mx=evs.length?evs[evs.length-1].id:0;
- if(lastEv===null||mx<lastEv){lastEv=mx;return}
+ if(lastEv===null||mx<lastEv){lastEv=mx;PF=(v.pile||[]).slice(-1)[0]?.c||null;return}
  const nw=evs.filter(e=>e.id>lastEv);lastEv=mx;if(!nw.length)return;
  let t=0,played=false;const clones=[],at=(ms,f)=>ms?setTimeout(f,ms):f(),nmx=i=>sName(i);
- const who=k=>k!=null&&k>=0&&v.s?.[k]?{html:avHTML(seatAv(v,k),k),av:avKey(seatAv(v,k),k),name:v.s[k].n,seat:k,rk:v.s[k].ti!=null?tName(v.s[k].ti,v.s.length):''}:null,byName=n=>v.s?v.s.findIndex(s=>s.n===n):-1,lpile=(v.pile||[]).slice(-1)[0];let lp=null,lo=null;
+ const who=k=>k!=null&&k>=0&&v.s?.[k]?{html:avHTML(seatAv(v,k),k),av:avKey(seatAv(v,k),k),name:v.s[k].n,seat:k,rk:v.s[k].ti!=null?tName(v.s[k].ti,v.s.length):''}:null,byName=n=>v.s?v.s.findIndex(s=>s.n===n):-1,lpile=(v.pile||[]).slice(-1)[0];let lp=null,lo=null,pvC=null;
  const ofRank=r=>(lpile?.c||[]).filter(c=>rOf(c)===r);
  for(const e of nw){
-  if(e.k==='play'){lp=e;played=true;at(t,()=>{const c=flyCards(e.c,e.i);if(c)clones.push(c)});t+=430}
+  if(e.k==='play'){pvC=PF;PF=e.c;lp=e;played=true;at(t,()=>{const c=flyCards(e.c,e.i);if(c)clones.push(c)});t+=430}
   else if(e.k==='fx'){const tt=e.t,d=DUR[tt];let o={sub:e.s,cards:lp?.c||lpile?.c||[],who:[who(lp?lp.i:lpile?.by)]};
+   if(tt==='砂嵐')o.prev=pvC;
    if(tt==='下克上！')o={who:[who(lo)],cards:[]};else if(tt==='都落ち')o={sub:e.s,who:[who(byName(e.s))],cards:[]};else if(tt==='天変地異')o={sub:e.s,who:(e.s||'').split('⇄').map(n=>who(byName(n))),cards:[]};
    at(t,()=>{if(d)RFX.play(tt,o);else banner(tt,e.s,'')});t+=d?Math.round(d*.6):380}
   else if(e.k==='pass'){at(t,()=>bubble(e.i,'パス'));t+=200}
-  else if(e.k==='clear'){at(t+250,()=>{if(clones.length)clones.splice(0).forEach(sweep);else sweepOld()});t+=600}
+  else if(e.k==='clear'){PF=null;at(t+250,()=>{if(clones.length)clones.splice(0).forEach(sweep);else sweepOld()});t+=600}
   else if(e.k==='give'){at(t,()=>{if(!e.q)RFX.play('7渡し',{from:e.i,to:e.to,sub:`${nmx(e.i)} → ${nmx(e.to)}　${e.n}枚`,who:[who(e.i)],cards:ofRank(4)});flyBacks(e.i,e.to,e.n)});t+=e.q?150:650}
   else if(e.k==='disc'){at(t,()=>{RFX.play('10捨て',{sub:`${nmx(e.i)}　${e.n}枚すてた`,who:[who(e.i)],cards:ofRank(7)});flyBacks(e.i,null,e.n,true)});t+=650}
   else if(e.k==='bomb'){at(t,()=>RFX.play('12ボンバー',{who:[who(lpile?.by)],cards:ofRank(9),sub:e.r.length?e.r.map(r=>r===13?'JK':RK[r]).join('・')+' を全員すてる':'指定なし'}));t+=1100}
@@ -1366,7 +1397,7 @@ function fxPreview(){
  const opts=n=>{const v=curView(),k=v?.s?v.s.length:4,w=i=>v?.s?.[i]?{html:avHTML(seatAv(v,i),i),av:avKey(seatAv(v,i),i),name:v.s[i].n,seat:i,rk:prk?(RKS[prk]==='なし'?'':RKS[prk]):v.s[i].ti!=null?tName(v.s[i].ti,k):''}:null,me=Math.max(0,seatOf(v)),o1=(me+1)%k,o2=(me+2)%k;
   const cards=LIST.flatMap(g=>g[1]).find(x=>x[0]===n)?.[1]||[];
   const sub={'スキップ':w(o1)?.name,'7渡し':`${w(me)?.name} → ${w(o1)?.name}　1枚`,'10捨て':`${w(me)?.name}　1枚すてた`,'12ボンバー':'5・9 を全員すてる','都落ち':w(o2)?.name,'天変地異':`${w(o1)?.name}⇄${w(o2)?.name}`}[n];
-  return{sub,cards,from:me,to:o1,who:n==='天変地異'?[w(o1),w(o2)]:n==='都落ち'?[w(o2)]:[w(me)]}};
+  return{sub,cards,prev:n==='砂嵐'?[C(6),C(6,1),C(6,2)]:undefined,from:me,to:o1,who:n==='天変地異'?[w(o1),w(o2)]:n==='都落ち'?[w(o2)]:[w(me)]}};
  el.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x;
   if(x==='3d'){SET3D=!SET3D;try{localStorage.setItem('dfg-3d',SET3D?'1':'0')}catch{}lab();if(SET3D)fx3dPreload();return}
   if(x==='fps'){fpsOn=!fpsOn;b.classList.toggle('on',fpsOn);if(fpsOn)fpsRun();else document.querySelector('.fps')?.remove();return}
