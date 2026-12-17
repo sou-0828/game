@@ -61,8 +61,6 @@ body.menu #status{display:none}
 
 #board{position:relative;margin:0 auto;width:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 body.menu #board{display:none}
-body.net-wait [data-act=rematch]{display:none}
-body.net-wait #board{pointer-events:none;opacity:.4;filter:grayscale(.6);transition:opacity .3s}
 #board>.banner,#board>.confetti{display:none!important}
 
 /* パネル（net.js が中身を作る） */
@@ -176,3 +174,21 @@ body.menu .scorebar{display:none}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media (min-width:700px){.top h1{font-size:21px}}
+
+/* オンラインのロビー（部屋を作ってから開始まで） */
+.lobby{max-width:420px;margin:8px auto 0;padding:22px 18px 20px;border-radius:24px;background:var(--surface);border:1px solid var(--line);text-align:center;animation:pop .35s ease}
+.lb-h{font-size:13px;opacity:.7;font-weight:700}
+.lb-code{font-size:46px;font-weight:800;letter-spacing:.22em;color:var(--accent);margin:2px 0 12px;padding-left:.22em}
+.lb-inv{display:flex;gap:8px}
+.lb-inv input{flex:1;min-width:0;font:inherit;font-size:13px;min-height:44px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:#0005;color:#fff}
+.lb-inv button{border:1px solid var(--line);background:var(--surface2);color:inherit;font:inherit;font-weight:700;border-radius:14px;padding:0 14px;min-height:44px}
+.lb-note{font-size:13px;opacity:.75;margin:10px 0 0;line-height:1.6}
+.lb-pl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.lb-p{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:18px;border:1px dashed var(--line);opacity:.55}
+.lb-p.on{opacity:1;border-style:solid;border-color:var(--accent);background:#ffffff0a}
+.lb-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--accent);font-size:16px}
+.lb-p:not(.on) .lb-av{animation:lbw 1.2s ease-in-out infinite}
+.lb-p small{font-size:11px;opacity:.7}
+@keyframes lbw{50%{opacity:.35}}
+.lb-go{width:100%;min-height:52px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:800;background:linear-gradient(180deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+.lb-go:disabled{opacity:.35}

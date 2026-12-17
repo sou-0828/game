@@ -142,6 +142,8 @@ window.GameApp=function(cfg){
       }
     }else{resShown=false;resDismissed=false;hideResult();}
   };
+  cfg.onLobby=function(){clearTimeout(resTimer);resTimer=null;hideResult();resShown=false;resDismissed=false;K.s=null;snap=null;
+    document.body.classList.remove('over');document.body.classList.add('online');cfg.onMenu&&cfg.onMenu();};
   Base(cfg);
   const panel=$('#panel');
   const sync=()=>{const menu=!!panel.querySelector('[data-act=cpu]');
