@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>大富豪 オンライン</title>
 <meta name="claude:search" content="トランプゲーム大富豪（大貧民）を友だちとリアルタイムで対戦できるページ。テーブルを作ってルームコードで集まり、足りない席はCPUが埋める。革命・8切り・11バック・7渡し・10捨て・5スキップ・12ボンバー・都落ち・砂嵐・下克上などのローカルルールをオンオフできる。緑のフェルト卓にカードを並べた見た目で、CPU相手の練習もできる。">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
@@ -144,6 +145,7 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 .fxp{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:15;max-width:720px;margin:0 auto;background:#0b1433f2;border:1px solid #ffffff30;border-radius:14px;padding:8px 10px;box-shadow:0 8px 30px #000a}
 .fxph{display:flex;align-items:center;gap:8px}.fxph b{flex:1;font-size:15px}
+.fxp .chip.on{background:#2f8cff}
 .fxpb{max-height:38vh;overflow:auto}.fxp.min .fxpb{display:none}
 .fxpb p{margin:8px 0 4px;font-size:12px;color:var(--mute)}.fxpb div{display:flex;flex-wrap:wrap;gap:6px}
 .rfx{position:absolute;inset:0;z-index:3;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -151,8 +153,14 @@ html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 .rfx .lb{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .35s cubic-bezier(.2,.9,.2,1)}
 .rfx .lb.t{top:0;transform:translateY(-100%)}.rfx .lb.b{bottom:0;transform:translateY(100%)}
 .rfx.lbon .lb{transform:none}
-.rfx .skip{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px;color:#fffd;background:#000a;padding:6px 12px;border-radius:99px;opacity:0;transition:opacity .3s}
-.rfx .skip.on{opacity:1}
+.skip{position:absolute;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top) + 56px);white-space:nowrap;font-size:12px;color:#fffd;background:#000a;padding:6px 12px;border-radius:99px;opacity:0;transition:opacity .3s}
+.skip.on{opacity:1}
+.fx3{position:absolute;inset:0;width:100%;height:100%;z-index:4;mix-blend-mode:screen;pointer-events:none}
+.rfx3t{position:absolute;inset:0;z-index:5;pointer-events:none}
+.rfx .dim3{position:absolute;inset:0;background:#000;opacity:0}
+.who3{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 92px);translate:-50% 0;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;background:#1a0006cc;border:1px solid #ff2b4f90;box-shadow:0 0 18px #ff2b4f66;font-size:14px;white-space:nowrap}
+.who3 .pic{width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none}.who3 .pic>*{width:100%;height:100%;display:block}
+.fps{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:30;font:600 12px ui-monospace,monospace;background:#000c;color:#7f7;padding:3px 7px;border-radius:6px;pointer-events:none}
 .fxb{position:absolute;inset:0;width:100%;height:100%;z-index:2;filter:blur(7px) brightness(1.7) saturate(1.3);mix-blend-mode:screen;opacity:.85;pointer-events:none}
 .sc{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#0000 0 22%,#000b 75%);perspective:900px}
 .scr{position:relative;display:flex;translate:0 -8vh}
@@ -608,7 +616,7 @@ function handOf(me){if(mode==='guest')return myHand;return G&&me>=0?G.seats[me].
 
 let rKey='';
 function render(force){
- const v=mode==='menu'?null:curView(),me=seatOf(v);
+ const v=mode==='menu'?null:curView(),me=seatOf(v);if(v?.s)fx3dPreload();
  const key=JSON.stringify([mode,v,[...sel],[...rsel],msg,ovr,handOf(me),!!hostPeer,hostGone,roomSt,mode==='menu'?lobbyPeers.map(p=>p.presence):0,innerWidth,avOpen,myAv,peersT.map(p=>p.presence?.av),hostPeer?.presence?.avm]);
  if(!force&&key===rKey)return;rKey=key;
  const of=document.getElementById('field');oldField=of?{html:of.innerHTML,r:of.getBoundingClientRect(),cw:getComputedStyle(of).getPropertyValue('--cw')}:null;
@@ -708,6 +716,13 @@ function gameH(v){
 
 /* ---------- animation ---------- */
 const fx=document.getElementById('fx'),RM=matchMedia('(prefers-reduced-motion: reduce)');
+/* 3D演出（fx3d.js + Three.js）。オフのとき・WebGLなし・動きを減らす設定のときは一切読み込まない */
+let SET3D=(()=>{try{return localStorage.getItem('dfg-3d')!=='0'}catch{return true}})();
+const F3={mod:null,p:0,dead:false};let glOK=null;
+function hasGL(){if(glOK!==null)return glOK;try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');glOK=!!g;g?.getExtension('WEBGL_lose_context')?.loseContext()}catch{glOK=false}return glOK}
+function fx3dPreload(){if(F3.p||F3.dead||!SET3D||RM.matches||!hasGL())return;F3.p=1;
+ const go=()=>import('./fx3d.js').then(m=>{m.init({host:fx,onLost:()=>{F3.dead=true}});F3.mod=m}).catch(e=>{console.warn('3D演出を使わない',e);F3.dead=true});
+ (window.requestIdleCallback||(f=>setTimeout(f,300)))(go,{timeout:2500})}
 let lastEv=null,bt=0,oldField=null;
 const ctr=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
 function seatPt(i){const me=seatOf(curView()),el=i===me?document.querySelector('.meav .pic'):document.querySelector(`.opp[data-seat="${i}"] .pic`);return el?ctr(el):{x:innerWidth/2,y:-40}}
@@ -1113,6 +1128,29 @@ const RFX=(()=>{
  };
  const TH={'8切り':'th-ice','11バック':'th-back','スキップ':'th-skip','しばり':'th-lock','7渡し':'th-give','10捨て':'th-void','革命':'th-rev','革命返し':'th-revb','階段革命':'th-stair','天変地異':'th-cata','砂嵐':'th-sand','スペ3返し':'th-sp3','12ボンバー':'th-bomb','都落ち':'th-fall','下克上！':'th-geko'};
 
+ /* ---- 3D版（いまは革命のみ）。呼び出し方・時間・キューは2Dと同じ ---- */
+ function use3D(name,o){return SET3D&&!RM.matches&&!!F3.mod&&!F3.dead&&F3.mod.has(name)&&!!(o.cards&&o.cards.length)}
+ function play3D(name,o,x,top,d,t0){const {cx,cy,at}=x,m=META[name],Rd=m.pal,el=()=>(performance.now()-t0)/1000;
+  let titled=false;const tx={...x,root:top};
+  /* 背景のゲーム画面を暗くする */
+  const dim=document.createElement('i');dim.className='dim3';root0(x).prepend(dim);
+  dim.animate([{opacity:0},{opacity:.78,offset:.1},{opacity:.82,offset:.85},{opacity:0}],{duration:d*1000,fill:'forwards'});
+  /* 予兆の間だけ、出した人のアイコンと名前を小さく出す */
+  const w=(o.who||[]).filter(Boolean)[0];if(w){const b=document.createElement('div');b.className='who3';b.innerHTML=`<div class="pic">${w.html}</div><b>${esc(w.name)}</b>`;top.append(b);
+   b.animate([{opacity:0,translate:'-50% -8px'},{opacity:1,translate:'-50% 0',offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:1000,fill:'forwards',easing:'ease-out'})}
+  /* 音とDOM側の演出（3Dの時間軸と同じ t0 基準） */
+  SND.beat(0);SND.beat(.45);SND.rumble(0,.9,.6);
+  at(.85,()=>SND.riser(0,.85));
+  const hit=()=>{flash('#ffffff',.16,1);flash('#ff1030',.5,.4,.1);shake(12,.45);SND.boom(0);SND.crack(.02)};
+  const showTitle=outAt=>{if(titled)return;titled=true;title(tx,name,{th:TH[name],in:'flip',out:'fade',outAt}).style.top='30%';SND.shimmer(0,1.2,.6)};
+  at(1.82,hit);at(2.2,()=>showTitle(3.35));
+  const cards=o.cards.map(c=>({r:c===JK?'':RK[rOf(c)],s:c===JK?'':SU[sOf(c)],red:sOf(c)===1||sOf(c)===2,jk:c===JK}));
+  return F3.mod.play(name,{cards,t0,dur:d,onError(e){console.error('3D演出エラー',e);F3.dead=true;
+   /* 最初から流し直さない。残り時間だけ2Dで締める（合計はDURを超えない） */
+   const now=el(),rem=d-now;if(titled||rem<.9)return;
+   if(now<1.82)at(1.82,()=>sparks(cx,cy,160,Rd,1000,1,{g:300}));else{hit();sparks(cx,cy,160,Rd,1000,1,{g:300})}
+   const ts=Math.max(now,Math.min(1.85,d-1)),out=Math.max(ts+.5,d-.6);at(ts,()=>showTitle(out))}})}
+ const root0=x=>x.root;
  /* ---- 再生キュー・スキップ・後片付け ---- */
  let cur=null,queue=[],till=0;
  function play(name,o={}){if(!DUR[name])return;const now=performance.now();till=Math.max(now,till)+DUR[name];queue.push([name,o]);if(!cur)next()}
@@ -1120,14 +1158,16 @@ const RFX=(()=>{
   const root=document.createElement('div');root.className='rfx';root.innerHTML='<i class="blk"></i><i class="lb t"></i><i class="lb b"></i><span class="skip">タップでスキップ</span>';host.append(root);
   const timers=[],st={};cur=st;
   const at=(s,f)=>timers.push(setTimeout(()=>{if(cur!==st)return;try{f()}catch(e){console.error(e)}},Math.max(0,s*1000-(performance.now()-t0))));
-  const x={...o,cx:W/2,cy:H*.42,at,root};
-  const finish=skip=>{if(cur!==st)return;cur=null;timers.forEach(clearTimeout);anims.splice(0).forEach(a=>{try{a.cancel()}catch{}});const ap=appEl();if(ap)ap.style.transformOrigin='';
+  const x={...o,cx:W/2,cy:H*.42,at,root};let ctl=null,top=null;
+  const finish=skip=>{if(cur!==st)return;cur=null;timers.forEach(clearTimeout);anims.splice(0).forEach(a=>{try{a.cancel()}catch{}});const ap=appEl();if(ap)ap.style.transformOrigin='';try{ctl?.stop()}catch{}
+   if(top){const t3=top;t3.animate([{opacity:1},{opacity:0}],{duration:skip?120:220,fill:'forwards'}).onfinish=()=>t3.remove()}
    if(skip){SND.stop();L=[];if(!queue.length)till=performance.now()}
    root.style.pointerEvents='none';root.animate([{opacity:1},{opacity:0}],{duration:skip?120:220,fill:'forwards'}).onfinish=()=>root.remove();next()};
   root.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();finish(true)});
-  SND.begin();if(d>1.8)at(.5,()=>root.querySelector('.skip').classList.add('on'));
+  SND.begin();if(d>1.8)at(.5,()=>(top||root).querySelector('.skip')?.classList.add('on'));
   const m=META[name]||{k:'mini',pal:['#ffffff']},P=PRE[m.k];
-  try{if(RM.matches)title(x,name,{th:TH[name],in:'pop',out:'fade',outAt:d-.45,sub:o.sub});
+  if(use3D(name,o)){try{top=document.createElement('div');top.className='rfx3t';host.append(top);top.append(root.querySelector('.skip'));ctl=play3D(name,o,x,top,d,t0)}catch(e){console.error(e);ctl=null;top.remove();top=null;root.append(Object.assign(document.createElement('span'),{className:'skip',textContent:'タップでスキップ'}))}}
+  if(ctl){}else try{if(RM.matches)title(x,name,{th:TH[name],in:'pop',out:'fade',outAt:d-.45,sub:o.sub});
    else{prelude(x,m);at(P,()=>SC[name]({...x,at:(s,f)=>at(P+s,f)}));if(m.k!=='quick')at(P+(m.hit||.5),()=>bokeh(m.pal,2.2))}}catch(e){console.error(e)}
   timers.push(setTimeout(()=>finish(false),d*1000))}
  return{play,until:()=>till,get busy(){return !!cur}};
@@ -1259,13 +1299,18 @@ function fxPreview(){
   ['まれ',[['革命',[C(6),C(6,1),C(6,2),C(6,3)]],['革命返し',[C(10),C(10,1),C(10,2),C(10,3)]],['砂嵐',[C(0,1),C(0,2),C(0,3)]],['スペ3返し',[C(0)]],['都落ち',null]]],
   ['めったに出ない',[['階段革命',[C(3,2),C(4,2),C(5,2),C(6,2)]],['天変地異',null],['下克上！',null]]]];
  const el=document.createElement('div');el.className='fxp';
- el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
+ el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="3d"></button><button class="chip" data-x="fps">FPS</button><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
  document.body.append(el);
+ const lab=()=>{el.querySelector('[data-x="3d"]').textContent='3D '+(SET3D?'オン':'オフ')};lab();
+ let fpsOn=false;const fpsRun=()=>{const d=document.createElement('div');d.className='fps';document.body.append(d);let n=0,t=performance.now();
+  const f=now=>{if(!d.isConnected)return;n++;if(now-t>=500){d.textContent=Math.round(n*1000/(now-t))+' fps';n=0;t=now}requestAnimationFrame(f)};requestAnimationFrame(f)};
  const opts=n=>{const v=curView(),k=v?.s?v.s.length:4,w=i=>v?.s?.[i]?{html:avHTML(seatAv(v,i),i),name:v.s[i].n,seat:i}:null,me=Math.max(0,seatOf(v)),o1=(me+1)%k,o2=(me+2)%k;
   const cards=LIST.flatMap(g=>g[1]).find(x=>x[0]===n)?.[1]||[];
   const sub={'スキップ':w(o1)?.name,'7渡し':`${w(me)?.name} → ${w(o1)?.name}　1枚`,'10捨て':`${w(me)?.name}　1枚すてた`,'12ボンバー':'5・9 を全員すてる','都落ち':w(o2)?.name,'天変地異':`${w(o1)?.name}⇄${w(o2)?.name}`}[n];
   return{sub,cards,from:me,to:o1,who:n==='天変地異'?[w(o1),w(o2)]:n==='都落ち'?[w(o2)]:[w(me)]}};
  el.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x;
+  if(x==='3d'){SET3D=!SET3D;try{localStorage.setItem('dfg-3d',SET3D?'1':'0')}catch{}lab();if(SET3D)fx3dPreload();return}
+  if(x==='fps'){fpsOn=!fpsOn;b.classList.toggle('on',fpsOn);if(fpsOn)fpsRun();else document.querySelector('.fps')?.remove();return}
   if(x==='min'){el.classList.toggle('min');b.textContent=el.classList.contains('min')?'▲':'▼';return}
   if(x==='all'){LIST.flatMap(g=>g[1]).forEach(([n])=>RFX.play(n,opts(n)));return}
   RFX.play(x,opts(x))});
