@@ -1,3 +1,4 @@
+html,body{touch-action:manipulation}
 /* 18ゲーム用デザインシステム（net.js が作る要素もここで整える） */
 :root{
   color-scheme:dark;
