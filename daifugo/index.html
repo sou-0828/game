@@ -111,10 +111,10 @@ body:has(.game){overflow:hidden;overscroll-behavior:none}
 @keyframes twk{from{opacity:.25}to{opacity:1}}
 @keyframes glow{to{box-shadow:0 0 0 3px var(--gold),0 0 6px var(--gold)}}
 .opp.out{filter:grayscale(.6) brightness(.8)}
-/* あがったあとに見える、ほかの人の手札（表向きの小さいカード） */
-.fanb .cd.mc{position:absolute;bottom:0;left:50%;width:23px;height:33px;aspect-ratio:auto;padding:1px 2px;border-radius:3px;font-size:10.5px;transform-origin:50% 100%;box-shadow:0 1px 2px #0008;overflow:hidden}
-.fanb .cd.mc b{display:none}.fanb .cd.mc i{line-height:1.05}.fanb .cd.mc i small{display:block}.fanb .cd.mc.jk i{font-size:6.5px}
-.fanb.open .cnt{z-index:20;left:auto;right:-4px;bottom:2px;translate:none;min-width:24px;line-height:20px;font-size:12px}
+/* あがったあとの「視点切り替え」ボタン */
+.peek{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0 0 6px;font-size:13px}
+.peek .chip.on{background:var(--gold);color:#222;border-color:var(--gold)}
+@media(max-height:620px){.peek{position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:120px;z-index:6;flex-direction:column;align-items:stretch;margin:0}.peek .chip{font-size:12px;min-height:28px;padding:0 8px}}
 .field{position:absolute;left:50%;top:62%;width:64%;height:42%;translate:-50% -50%}
 .grp,.flyg{display:flex}
 .grp{position:absolute;left:50%;top:50%}
@@ -156,6 +156,7 @@ html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 .fxrk{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}.fxrk span{font-size:12px;color:var(--mute);margin-right:2px}.fxrk .chip{min-height:30px;padding:0 9px;font-size:12px}
 .fxp .chip.on{background:#2f8cff}
 .fxpb{max-height:38vh;overflow:auto}.fxp.min .fxpb{display:none}
+.fxp.min{left:auto;padding:5px 6px}.fxp.min .fxrk,.fxp.min .fxph b,.fxp.min .fxph .chip:not([data-x=agari]):not([data-x=min]){display:none}
 .fxpb p{margin:8px 0 4px;font-size:12px;color:var(--mute)}.fxpb div{display:flex;flex-wrap:wrap;gap:6px}
 .rfx{position:absolute;inset:0;z-index:3;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 .rfx .blk{position:absolute;inset:0;background:#000;opacity:0}
@@ -673,6 +674,7 @@ function curView(){
 }
 function seatOf(v){if(!v||!v.s)return -1;if(mode==='solo')return 0;return v.s.findIndex(x=>x.pid===myPeer)}
 /* 自分があがったら（またはラウンド終了後は）、ほかの人の手札を表で見られる。ゲストにはホストが本人の鍵で暗号化して送る */
+let peek=-1;  // あがったあとに見ている人の席（-1＝自分）
 function othersHands(v,me){if(me<0||!v?.s?.[me]?.p)return null;if(mode==='guest')return otherH;return G?G.seats.map(s=>s.place?null:s.hand):null}
 function handOf(me){if(mode==='guest')return myHand;return G&&me>=0?G.seats[me].hand:[]}
 
@@ -725,21 +727,22 @@ function lobbyH(v){
  <div class="panel"><b>ルール</b>${host?'<span class="note">（タップで切り替え）</span>':''}${rulesH(Rv,host)}</div>`}
 
 let ovr='';
-function fanF(h){const k=h.length,st=k>1?Math.min(13,74/(k-1)):0;return h.map((c,j)=>cardH(c,'mc','span',`style="transform:translateX(calc(-50% + ${((j-(k-1)/2)*st).toFixed(1)}px)) rotate(${((j-(k-1)/2)*2).toFixed(1)}deg);z-index:${j}"`)).join('')}
 function fanB(c){const k=Math.min(c,12),st=k>1?Math.min(10,80/k):0;return Array.from({length:k},(_,j)=>`<span class="bk" style="transform:translateX(-50%) rotate(${((j-(k-1)/2)*st).toFixed(1)}deg)"></span>`).join('')}
 /* 階級ごとのアイコン枠：大富豪=金、富豪=銀、平民=銅 */
 const rkC=(t,n)=>{const m=tName(t,n);return m==='大富豪'?' rk1':m==='富豪'?' rk2':m==='平民'?' rk3':''};
-function oppH(v,k,x,y,actor,m,oh){const s=v.s[k],n=v.s.length,op=!s.p&&oh?.[k];
+function oppH(v,k,x,y,actor,m){const s=v.s[k],n=v.s.length;
  return`<div class="opp${k===actor?' on':''}${s.p?' out':''}${m>=5?' sm':''}" data-seat="${k}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">
- <div class="fanb${op?' open':''}">${s.p?`<span class="place">${s.p}位</span>`:(op?fanF(op):fanB(s.c))+`<span class="cnt">${s.c}</span>`}</div>
+ <div class="fanb">${s.p?`<span class="place">${s.p}位</span>`:fanB(s.c)+`<span class="cnt">${s.c}</span>`}</div>
  <div class="avb${rkC(s.ti,n)}"><span class="rib">${s.ti!=null?tName(s.ti,n):s.cpu?'CPU':'プレイヤー'}</span><div class="pic">${avHTML(seatAv(v,k),k)}</div><span class="np">${esc(s.n)}</span></div></div>`}
 function gameH(v){
- const n=v.s.length,me=seatOf(v),hand=handOf(me),S={field:v.f,rev:!!v.rv,back:!!v.bk,lock:v.lk,R:rFrom(v.R)};
+ const n=v.s.length,me=seatOf(v),oh=othersHands(v,me);if(!oh||!oh[peek])peek=-1;
+ /* vw：画面の下に来る席（ふだんは自分。あがったあとに選んだ人がいればその人） */
+ const pv=peek>=0,vw=pv?peek:me,hand=pv?oh[peek]:handOf(me),S={field:v.f,rev:!!v.rv,back:!!v.bk,lock:v.lk,R:rFrom(v.R)};
  const key=[v.ph,v.t,v.pd?.k,v.pd?.i,hand.join()].join('|');if(key!==selKey){selKey=key;sel.clear();rsel.clear()}
  [...sel].forEach(c=>!hand.includes(c)&&sel.delete(c));
  const actor=v.ph==='play'?v.t:v.ph==='pick'?v.pd.i:-1;
- const others=[...Array(n).keys()].map(k=>me<0?k:(me+1+k)%n).filter(k=>k!==me),m=others.length,oh=othersHands(v,me);
- const opps=others.map((k,j)=>{const a=Math.PI-Math.PI*(j+1)/(m+1);return oppH(v,k,50+41*Math.cos(a),(m>=4?54:50)+(m>=5&&innerHeight<700?3:0)-(m>=4?42:38)*Math.sin(a),actor,m,oh)}).join('');
+ const others=[...Array(n).keys()].map(k=>vw<0?k:(vw+1+k)%n).filter(k=>k!==vw),m=others.length;
+ const opps=others.map((k,j)=>{const a=Math.PI-Math.PI*(j+1)/(m+1);return oppH(v,k,50+41*Math.cos(a),(m>=4?54:50)+(m>=5&&innerHeight<700?3:0)-(m>=4?42:38)*Math.sin(a),actor,m)}).join('');
  const busy=mode==='guest'&&(v.ack?.[me]||0)<pendSeq;
  let pr='',left=`<button class="gb pass" data-a="pass" disabled>パス</button>`,right=`<button class="gb go" data-a="play" disabled>出す</button>`,extra='',mine=false;const ms=v.s[me];
  if(v.ph==='exch'){const p=v.ex.pr.find(p=>p[0]===me),q=v.ex.pr.find(p=>p[1]===me);
@@ -758,21 +761,23 @@ function gameH(v){
  if(me<0)pr='観戦中 — '+pr;
  if(mode==='guest'&&ms?.cpu)pr='通信が切れたのでCPUが代打中…（つなぎ直しています）';
  if(busy)pr+='（送信中…）';
+ if(pv)pr=`${esc(v.s[vw].n)}の視点で観戦中`+(v.ph==='play'&&v.s[v.t]?`・${esc(v.s[v.t].n)}の番`:'');
+ const pk=oh&&v.ph!=='end'?`<div class="peek"><span class="note">視点</span><button class="chip${pv?'':' on'}" data-a="peek" data-k="-1">自分</button>${v.s.map((x,k)=>oh[k]&&k!==me?`<button class="chip${peek===k?' on':''}" data-a="peek" data-k="${k}">${esc(x.n)}</button>`:'').join('')}</div>`:'';
  const badges=[v.rv&&'<span class="bd">革命中</span>',v.bk&&'<span class="bd">11バック</span>',v.lk&&`<span class="bd g">しばり ${v.lk.map(s=>SU[s]).join('')}</span>`].filter(Boolean).join('');
  const pile=(v.pile||[]).slice(-3);
  const fl=pile.length?pile.map((p,j)=>{const d=pile.length-1-j;return`<div class="grp${d?'':' top'}" style="translate:calc(-50% - ${d*18}px) calc(-50% - ${d*30}px);rotate:${((p.c[0]*7+j*5)%13-6)}deg;z-index:${j};${d?'filter:brightness(.72)':''}">${p.c.map(c=>cardH(c)).join('')}</div>`}).join(''):`<div class="empty">${v.ph==='play'?'場は空です':''}</div>`;
  const W=Math.min(innerWidth,720)-44,cw=W<430?56:68,k=hand.length,step=k>1?Math.min(cw*.62,(W-cw)/(k-1)):0,deg=Math.min(3.2,46/Math.max(k,1)),hh=Math.round(cw*1.42+44);
  const dimAll=!(mine&&!(v.ph==='pick'&&v.pd.k===12));let okS=null;
  if(mine&&v.ph==='play'){const ps=plays(hand,S),sl=[...sel],fit=ps.filter(p=>sl.every(c=>p.cards.includes(c)));okS=new Set(fit.flatMap(p=>p.cards))}
- const hcards=hand.map((c,i)=>{const o=i-(k-1)/2,y=(k>1?o*o*(20/((k/2)**2)):0)-(sel.has(c)?22:0);return cardH(c,(sel.has(c)?'sel':'')+(dimAll?' dim':okS?(okS.has(c)?' ok':' no'):''),'button',`data-a="card" data-c="${c}" aria-pressed="${sel.has(c)}" style="left:calc(50% + ${(o*step).toFixed(1)}px);transform:translateX(-50%) translateY(${y.toFixed(1)}px) rotate(${(o*deg).toFixed(2)}deg);z-index:${i}"`)}).join('');
+ const hcards=hand.map((c,i)=>{const o=i-(k-1)/2,y=(k>1?o*o*(20/((k/2)**2)):0)-(sel.has(c)?22:0);return pv?cardH(c,'','span',`style="left:calc(50% + ${(o*step).toFixed(1)}px);transform:translateX(-50%) translateY(${y.toFixed(1)}px) rotate(${(o*deg).toFixed(2)}deg);z-index:${i}"`):cardH(c,(sel.has(c)?'sel':'')+(dimAll?' dim':okS?(okS.has(c)?' ok':' no'):''),'button',`data-a="card" data-c="${c}" aria-pressed="${sel.has(c)}" style="left:calc(50% + ${(o*step).toFixed(1)}px);transform:translateX(-50%) translateY(${y.toFixed(1)}px) rotate(${(o*deg).toFixed(2)}deg);z-index:${i}"`)}).join('');
  const last=(v.lg||[]).slice(-1)[0]||'';
  return`<div class="game">
  <div class="gtop"><button class="chip" data-a="ovr" data-o="rules">ルール確認</button><button class="chip" data-a="ovr" data-o="log">ログ</button><button class="chip" data-a="snd" aria-label="効果音">${SND.on?'🔊':'🔇'}</button>${badges}<span class="sp"></span><span class="note">${mode!=='solo'?esc(code.toUpperCase())+'・':''}第${v.rd}回</span><button class="chip" data-a="leave">退出</button></div>
  <div class="tbl" id="tbl">${opps}<div class="field" id="field" style="--cw:${W<430?60:74}px">${fl}</div><div class="fmsg">${esc(last)}</div></div>
  <div class="mine">
-  <div class="prompt${mine?' my':''}">${pr}</div>${extra}
+  ${pk}<div class="prompt${mine?' my':''}">${pr}</div>${extra}
   ${me>=0?`<div class="hand" id="hand" style="--cw:${cw}px;height:${hh}px">${hcards||'<span class="note">手札なし</span>'}</div>
-  <div class="ctl">${left}<div class="meav${me===actor?' on':''}${rkC(ms?.ti,n)}" data-seat="${me}"><span class="rib">${ms?.ti!=null?tName(ms.ti,n):'あなた'}</span><div class="pic">${avHTML(seatAv(v,me),me)}</div><span class="cnt">${k}</span></div>${right}</div>`:''}
+  <div class="ctl">${left}<div class="meav${vw===actor?' on':''}${rkC(v.s[vw]?.ti,n)}" data-seat="${vw}"><span class="rib">${v.s[vw]?.ti!=null?tName(v.s[vw].ti,n):pv?esc(v.s[vw].n):'あなた'}</span><div class="pic">${avHTML(seatAv(v,vw),vw)}</div><span class="cnt">${k}</span></div>${right}</div>`:''}
  </div></div>
  ${ovr==='rules'?`<div class="ov" data-a="ovr" data-o=""><div class="box wide"><h2>ルール</h2>${rulesH(S.R,false)}<button class="btn" data-a="ovr" data-o="">とじる</button></div></div>`:''}
  ${ovr==='log'?`<div class="ov" data-a="ovr" data-o=""><div class="box"><h2>ログ</h2><div class="logl">${(v.lg||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div><button class="btn" data-a="ovr" data-o="">とじる</button></div></div>`:''}
@@ -792,7 +797,7 @@ function fx3dPreload(){if(F3.p||F3.dead||!SET3D||RM.matches||!hasGL())return;F3.
  (window.requestIdleCallback||(f=>setTimeout(f,300)))(go,{timeout:2500})}
 let lastEv=null,bt=0,oldField=null,PF=null;  // PF：いま場にあるカード（砂嵐の3Dで「飲み込まれる場のカード」に使う。表示だけ）
 const ctr=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
-function seatPt(i){const me=seatOf(curView()),el=i===me?document.querySelector('.meav .pic'):document.querySelector(`.opp[data-seat="${i}"] .pic`);return el?ctr(el):{x:innerWidth/2,y:-40}}
+function seatPt(i){const el=document.querySelector(`.meav[data-seat="${i}"] .pic,.opp[data-seat="${i}"] .pic`);return el?ctr(el):{x:innerWidth/2,y:-40}}
 const sName=i=>curView()?.s?.[i]?.n||'';
 /* ======== 追加ルールの発動演出 ========
  ゲームのロジックとは切り離してある。playEvents から RFX.play(ルール名,{sub,from,to}) を呼ぶだけ。
@@ -1361,6 +1366,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jc')d
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;msg='';
  const needName=()=>{if(!myName){msg='先にニックネームを入れてください';render();document.getElementById('nm')?.focus();return true}};
+ if(a==='peek'){peek=+b.dataset.k;return render(true)}
  if(a==='card'){const c=+b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);return render()}
  if(a==='clr'){sel.clear();return render()}
  if(a==='rclr'){rsel.clear();return render()}
@@ -1414,7 +1420,7 @@ function fxPreview(){
   ['まれ',[['革命',[C(6),C(6,1),C(6,2),C(6,3)]],['革命返し',[C(10),C(10,1),C(10,2),C(10,3)]],['砂嵐',[C(0,1),C(0,2),C(0,3)]],['スペ3返し',[C(0)]],['都落ち',null]]],
   ['めったに出ない',[['階段革命',[C(3,2),C(4,2),C(5,2),C(6,2)]],['天変地異',null],['下克上！',null]]]];
  const el=document.createElement('div');el.className='fxp';
- el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="3d"></button><button class="chip" data-x="fps">FPS</button><button class="chip" data-x="cut"></button><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxrk"><span>格付け</span>${['席どおり','大富豪','富豪','平民','貧民','大貧民','身分なし'].map((n,i)=>`<button class="chip${i?'':' on'}" data-x="rk" data-k="${i}">${n}</button>`).join('')}</div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
+ el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="3d"></button><button class="chip" data-x="fps">FPS</button><button class="chip" data-x="cut"></button><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="agari">あがり後の手札</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxrk"><span>格付け</span>${['席どおり','大富豪','富豪','平民','貧民','大貧民','身分なし'].map((n,i)=>`<button class="chip${i?'':' on'}" data-x="rk" data-k="${i}">${n}</button>`).join('')}</div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
  document.body.append(el);
  const lab=()=>{el.querySelector('[data-x="3d"]').textContent='3D '+(SET3D?'オン':'オフ');el.querySelector('[data-x="cut"]').textContent='型：'+CUTS[CUT].name;el.querySelectorAll('[data-x="rk"]').forEach(b=>b.classList.toggle('on',+b.dataset.k===prk))};
  const RKS=['','大富豪','富豪','平民','貧民','大貧民','なし'];let prk=0;lab();
@@ -1428,6 +1434,10 @@ function fxPreview(){
   if(x==='3d'){SET3D=!SET3D;try{localStorage.setItem('dfg-3d',SET3D?'1':'0')}catch{}lab();if(SET3D)fx3dPreload();return}
   if(x==='fps'){fpsOn=!fpsOn;b.classList.toggle('on',fpsOn);if(fpsOn)fpsRun();else document.querySelector('.fps')?.remove();return}
   if(x==='rk'){prk=+b.dataset.k;lab();return}
+  /* 自分があがった後の画面（ほかの人の手札が表で見える）を試す。もう一度押すと元にもどす */
+  if(x==='agari'){if(!G)return;const s=G.seats[0];if(s.place){s.hand=s.svH;delete s.svH;s.place=null;s.out=false;G.top=G.top.filter(i=>i);b.classList.remove('on')}
+   else{s.svH=s.hand;s.hand=[];s.place=1;s.out=true;G.top=[0,...G.top.filter(i=>i)];b.classList.add('on');el.classList.add('min');el.querySelector('[data-x=min]').textContent='▲'}
+   render();return}
   if(x==='cut'){const ks=Object.keys(CUTS);CUT=ks[(ks.indexOf(CUT)+1)%ks.length];try{localStorage.setItem('dfg-cut2',CUT)}catch{}lab();return}
   if(x==='min'){el.classList.toggle('min');b.textContent=el.classList.contains('min')?'▲':'▼';return}
   if(x==='all'){LIST.flatMap(g=>g[1]).forEach(([n])=>RFX.play(n,opts(n)));return}
