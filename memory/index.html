@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>神経衰弱</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(440px,100%)}
+.cell{font-size:clamp(26px,8vw,42px);background:linear-gradient(135deg,#2f8cff,#7b5cff)}
+.cell.open{background:#ffffff22}
+.cell.got{background:#ffd23f33;opacity:.55}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>神経衰弱</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">2枚めくって同じ絵ならゲット＆もう一回。多く取った方の勝ち。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+const FACES=['🍎','🍌','🍇','🍓','🍑','🍋','🥝','🍒'];
+let cpuMemory={};
+GameApp({
+  id:'mem',
+  newState(){
+    cpuMemory={};
+    const cards=[...FACES,...FACES].map((f,i)=>({f,got:null}));
+    for(let i=cards.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cards[i],cards[j]]=[cards[j],cards[i]];}
+    return{cards,open:[],turn:0,over:false,win:null,score:[0,0],lock:false};
+  },
+  apply(s,p,m){
+    const c=s.cards[m];
+    if(!c||c.got!=null||s.open.includes(m)||s.open.length>=2)return false;
+    s.open.push(m);
+    if(p===0&&Math.random()<0.75)cpuMemory[m]=c.f;
+    if(s.open.length===2){
+      const[a,b]=s.open;
+      if(s.cards[a].f===s.cards[b].f){
+        s.cards[a].got=p;s.cards[b].got=p;s.score[p]++;s.open=[];
+        if(s.cards.every(x=>x.got!=null)){s.over=true;
+          s.win=s.score[0]===s.score[1]?-1:(s.score[0]>s.score[1]?0:1);}
+      }else s.lock=true;
+    }
+    return true;
+  },
+  tick(s){
+    if(!s.lock)return false;
+    s.open=[];s.lock=false;s.turn=1-s.turn;return true;
+  },
+  cpuMove(s){
+    const closed=s.cards.map((c,i)=>c.got==null&&!s.open.includes(i)?i:-1).filter(i=>i>=0);
+    if(!closed.length)return null;
+    if(s.open.length===1){
+      const f=s.cards[s.open[0]].f;
+      const known=closed.find(i=>cpuMemory[i]===f);
+      if(known!=null)return known;
+    }else{
+      for(const i of closed)for(const j of closed)
+        if(i<j&&cpuMemory[i]&&cpuMemory[i]===cpuMemory[j])return i;
+    }
+    const unknown=closed.filter(i=>!(i in cpuMemory));
+    const pick=(unknown.length?unknown:closed)[Math.random()*(unknown.length?unknown.length:closed.length)|0];
+    cpuMemory[pick]=s.cards[pick].f;
+    return pick;
+  },
+  status(s,me,mode){
+    const score='あなた '+s.score[me]+' - '+(mode==='cpu'?'CPU':'相手')+' '+s.score[1-me];
+    if(s.over)return (s.win===-1?'引き分け':(s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち')))+'（'+score+'）';
+    return (s.turn===me?'あなたの番':'相手の番')+'　'+score;
+  },
+  render(el,s,me,mode,onCell){
+    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(4,1fr)">'+
+      s.cards.map((c,i)=>{
+        const open=s.open.includes(i)||c.got!=null;
+        return '<button class="cell '+(c.got!=null?'got':open?'open':'')+'" data-i="'+i+'" '+(open||s.over?'disabled':'')+'>'+(open?c.f:'？')+'</button>';
+      }).join('')+'</div>';
+    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  }
+});
+</script>
+</body>
+</html>

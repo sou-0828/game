@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>○×ゲーム</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>#board{width:min(360px,100%)}.cell{font-size:52px;font-weight:800}.x{color:#ffd23f}.o{color:#6ee7ff}</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>○×ゲーム</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">先手は○、後手は×。縦・横・斜めに3つ並べたら勝ち。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const MARK=['○','×'];
+function winner(b){for(const l of LINES){const[a,c,d]=l;if(b[a]!=null&&b[a]===b[c]&&b[a]===b[d])return{w:b[a],line:l};}return null;}
+GameApp({
+  id:'ttt',
+  newState:()=>({b:Array(9).fill(null),turn:0,over:false,win:null,line:null}),
+  apply(s,p,m){
+    if(s.b[m]!=null)return false;
+    s.b[m]=p;
+    const r=winner(s.b);
+    if(r){s.over=true;s.win=r.w;s.line=r.line;}
+    else if(s.b.every(v=>v!=null)){s.over=true;s.win=-1;}
+    else s.turn=1-p;
+    return true;
+  },
+  cpuMove(s){
+    const empty=s.b.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
+    const find=p=>{for(const i of empty){const b=[...s.b];b[i]=p;if(winner(b))return i;}return null;};
+    return find(1)??find(0)??(s.b[4]==null&&Math.random()<0.7?4:empty[Math.random()*empty.length|0]);
+  },
+  status(s,me,mode){
+    if(s.over)return s.win===-1?'引き分け':(mode==='cpu'?(s.win===me?'あなたの勝ち！':'CPUの勝ち'):(s.win===me?'あなたの勝ち！':'相手の勝ち'));
+    if(mode==='host'&&s.turn===1&&s.b.every(v=>v==null))return '相手の参加を待ってる…';
+    return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+MARK[me]+'）';
+  },
+  render(el,s,me,mode,onCell){
+    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+
+      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+' '+(v===0?'o':'x')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+(v==null?'':MARK[v])+'</button>').join('')+'</div>';
+    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  }
+});
+</script>
+</body>
+</html>

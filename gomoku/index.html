@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>五目並べ</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#board{width:min(520px,100%)}
+.grid{gap:1px;background:#c89b5a;padding:5px;border-radius:12px}
+.cell{background:#e3bc7d;border:none;border-radius:2px;font-size:clamp(11px,3.4vw,20px);color:#222}
+.cell.win{background:#ffd23f}
+.stone{width:86%;height:86%;border-radius:50%;display:block}
+.black{background:radial-gradient(circle at 35% 30%,#666,#111)}
+.white{background:radial-gradient(circle at 35% 30%,#fff,#bbb)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ゲームメニュー</a>
+<h1>五目並べ</h1>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+<p class="note">先手は黒。縦・横・斜めに5つ並べたら勝ち。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>
+const N=15,DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+function winLine(b,p,i){
+  const x=i%N,y=i/N|0;
+  for(const[dx,dy]of DIRS){
+    const line=[i];
+    for(const sgn of[1,-1]){let cx=x+dx*sgn,cy=y+dy*sgn;
+      while(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]===p){line.push(cy*N+cx);cx+=dx*sgn;cy+=dy*sgn;}}
+    if(line.length>=5)return line;
+  }
+  return null;
+}
+function scoreAt(b,p,i){
+  if(b[i]!=null)return -1;
+  const x=i%N,y=i/N|0;let total=0;
+  for(const[dx,dy]of DIRS){
+    let cnt=1,open=0;
+    for(const sgn of[1,-1]){let cx=x+dx*sgn,cy=y+dy*sgn;
+      while(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]===p){cnt++;cx+=dx*sgn;cy+=dy*sgn;}
+      if(cx>=0&&cx<N&&cy>=0&&cy<N&&b[cy*N+cx]==null)open++;}
+    total+=[0,1,10,100,1000,100000][Math.min(cnt,5)]*(open+1);
+  }
+  return total;
+}
+GameApp({
+  id:'gom',
+  newState:()=>({b:Array(N*N).fill(null),turn:0,over:false,win:null,line:null}),
+  apply(s,p,m){
+    if(s.b[m]!=null)return false;
+    s.b[m]=p;
+    const line=winLine(s.b,p,m);
+    if(line){s.over=true;s.win=p;s.line=line;}
+    else if(s.b.every(v=>v!=null)){s.over=true;s.win=-1;}
+    else s.turn=1-p;
+    return true;
+  },
+  cpuMove(s){
+    if(s.b.every(v=>v==null))return 112;
+    let best=null,bestScore=-1;
+    for(let i=0;i<N*N;i++){
+      if(s.b[i]!=null)continue;
+      const x=i%N,y=i/N|0;let near=false;
+      for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){
+        const cx=x+dx,cy=y+dy;
+        if(cx>=0&&cx<N&&cy>=0&&cy<N&&s.b[cy*N+cx]!=null)near=true;}
+      if(!near)continue;
+      const sc=scoreAt(s.b,1,i)*1.1+scoreAt(s.b,0,i)+Math.random()*3;
+      if(sc>bestScore){bestScore=sc;best=i;}
+    }
+    return best;
+  },
+  status(s,me,mode){
+    if(s.over)return s.win===-1?'引き分け':(s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'));
+    return (s.turn===me?'あなたの番':'相手の番')+'（あなたは'+(me===0?'黒':'白')+'）';
+  },
+  render(el,s,me,mode,onCell){
+    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(15,1fr)">'+
+      s.b.map((v,i)=>'<button class="cell '+(s.line&&s.line.includes(i)?'win':'')+'" data-i="'+i+'" '+(v!=null||s.over?'disabled':'')+'>'+
+        (v==null?'':'<span class="stone '+(v===0?'black':'white')+'"></span>')+'</button>').join('')+'</div>';
+    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  }
+});
+</script>
+</body>
+</html>
