@@ -225,7 +225,7 @@ const C3={st:'idle',args:null,
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((8.35/2)/Math.tan(hf/2),(4.1/2)/Math.tan(vf/2))*1.02,ang=1.15;
+      const d=Math.max((8.85/2)/Math.tan(hf/2),(4.7/2)/Math.tan(vf/2))*1.02,ang=1.43;
       cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,-0.05,0.05);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     const ray=new T.Raycaster(),ndc=new T.Vector2();

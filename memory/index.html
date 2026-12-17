@@ -274,7 +274,7 @@ const C3={st:'idle',args:null,
         R.render(sc,cam);dirty=false;}}
     requestAnimationFrame(loop);
     /* ---------- カメラ・入力 ---------- */
-    let fitW=7,fitD=7,elev=1.15,lookZ=0.12;
+    let fitW=7,fitD=7,elev=1.414,lookZ=0.06;
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
       const dW=(fitW/2)/Math.tan(hf/2),dH=((fitD*Math.sin(elev))/2+0.32)/Math.tan(vf/2);
@@ -329,7 +329,7 @@ const C3={st:'idle',args:null,
         cards.forEach(dropCard);cards=[];curId=s.id;hoverI=-1;
         if(tableGrp)sc.remove(tableGrp);
         tableGrp=tableRect(cols*1.16+0.55,rows*1.56+0.55);
-        fitW=cols*1.16+0.8;fitD=rows*1.56+0.9;elev=1.15;lookZ=0.12;
+        fitW=cols*1.16+0.8;fitD=rows*1.56+0.9;elev=1.414;lookZ=0.06;
         const deal=s.open.length===0&&s.score[0]+s.score[1]===0;
         s.cards.forEach((c,i)=>{
           const card=makeCard(emojiTex(c.f),backPurple,1,i);cards.push(card);

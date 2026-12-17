@@ -272,7 +272,7 @@ const C3={st:'idle',args:null,
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((11.9/2)/Math.tan(hf/2),(6.8/2)/Math.tan(vf/2))*1.02,ang=1.05; // 仰角60°
+      const d=Math.max((11.9/2)/Math.tan(hf/2),(7.1/2)/Math.tan(vf/2))*1.02,ang=1.396; // 仰角80°（ほぼ真上・本家寄り）
       cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0.15);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     const ray=new T.Raycaster(),ndc=new T.Vector2();

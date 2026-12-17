@@ -229,7 +229,7 @@ const C3={st:'idle',args:null,lastHot:null,canPlay:false,
     const chips=[];for(let i=0;i<14;i++){const d=document.createElement('div');d.className='c3chip';host.appendChild(d);chips.push(d);}
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||200;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((10.0/2)/Math.tan(hf/2),(4.4/2)/Math.tan(vf/2))*1.02,ang=1.12; // 仰角64°（本家寄り）
+      const d=Math.max((10.0/2)/Math.tan(hf/2),(4.55/2)/Math.tan(vf/2))*1.02,ang=1.431; // 仰角82°（ほぼ真上・本家寄り）
       cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0.05,0.05);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     /* スロット割当（meで上下左右が入れ替わる） */

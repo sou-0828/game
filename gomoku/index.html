@@ -222,7 +222,7 @@ const C3={st:'idle',args:null,
     for(let k=0;k<9;k++){const m=new T.Mesh(ringGeo,winRingM);m.position.y=TOP+0.035;m.visible=false;sc.add(m);winRings.push(m);}
     const stones=new Map(),anims=[];let dirty=true,hoverI=-1,canPlay=false,lastN=-1,winLine=null,wrapEl=null;
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
-    const CEN=new T.Vector3(0,0.1,0),ANG=1.10;
+    const CEN=new T.Vector3(0,0.1,0),ANG=1.43;
     const CORN=[];for(const sx of[-1,1])for(const sz of[-1,1]){CORN.push(new T.Vector3(sx*8.18,-0.5,sz*8.18),new T.Vector3(sx*8.18,0.85,sz*8.18));}
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
       const dir=new T.Vector3(0,Math.sin(ANG),Math.cos(ANG));let d=42;

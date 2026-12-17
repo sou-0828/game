@@ -287,7 +287,7 @@ const C3={st:'idle',args:null,
         R.render(sc,cam);dirty=false;}}
     requestAnimationFrame(loop);
     /* ---------- カメラ・入力 ---------- */
-    let fitW=7,fitD=7,elev=1.12,lookZ=0.15;
+    let fitW=7,fitD=7,elev=1.414,lookZ=0.07;
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
       const dW=(fitW/2)/Math.tan(hf/2),dH=((fitD*Math.sin(elev))/2+0.32)/Math.tan(vf/2);
@@ -356,7 +356,7 @@ const C3={st:'idle',args:null,
       return faceCache[key];}
     const backBlue=backTex('#3b4bd8','#1b2380','♠');
     const backRed=backTex('#d8283f','#7a1022','♥');
-    tableRect(5.7,6.4);fitW=5.9;fitD=6.55;elev=1.12;lookZ=0.15;
+    tableRect(5.7,6.4);fitW=5.9;fitD=6.55;elev=1.414;lookZ=0.07;
     /* 山札（厚みは枚数で変わる） */
     const stackSideTex=mkTex(256,256,x=>{x.fillStyle='#e9e2cf';x.fillRect(0,0,256,256);
       for(let y=0;y<256;y+=7){x.fillStyle='rgba(120,105,75,0.55)';x.fillRect(0,y,256,2);

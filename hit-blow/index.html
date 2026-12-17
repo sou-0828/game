@@ -210,7 +210,7 @@ const C3={st:'idle',args:null,
     let dirty=true,active=false,prevInLen=0,wasOver=false;
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max((9.3/2)/Math.tan(hf/2),(6.45/2)/Math.tan(vf/2))*1.02,ang=1.31;
+      const d=Math.max((9.3/2)/Math.tan(hf/2),(6.45/2)/Math.tan(vf/2))*1.02,ang=1.45;
       cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     const ray=new T.Raycaster(),ndc=new T.Vector2();

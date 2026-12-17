@@ -288,7 +288,7 @@ const C3={st:'idle',args:null,
         R.render(sc,cam);dirty=false;}}
     requestAnimationFrame(loop);
     /* ---------- カメラ・入力 ---------- */
-    let fitW=7,fitD=7,elev=1.15,lookZ=0.1;
+    let fitW=7,fitD=7,elev=1.414,lookZ=0.05;
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
       const dW=(fitW/2)/Math.tan(hf/2),dH=((fitD*Math.sin(elev))/2+0.32)/Math.tan(vf/2);
@@ -356,7 +356,7 @@ const C3={st:'idle',args:null,
             if(py>0)x.rotate(Math.PI);x.fillText(su,0,2);x.restore();}}});
       return faceCache[key];}
     const backBlue=backTex('#3b4bd8','#1b2380','🐷');
-    tableRound(4.05);fitW=8.35;fitD=8.35;elev=1.15;lookZ=0.1;
+    tableRound(4.05);fitW=8.35;fitD=8.35;elev=1.414;lookZ=0.05;
     /* 真ん中のピンクの円とブタ */
     const pink=new T.Mesh(new T.CircleGeometry(1.22,48),
       new T.MeshStandardMaterial({color:0xf6c3d4,roughness:0.85,envMapIntensity:0.2}));

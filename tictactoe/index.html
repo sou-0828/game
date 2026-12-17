@@ -184,7 +184,7 @@ const C3={st:'idle',args:null,
     const pieces=new Map(),anims=[];let dirty=true,hoverI=-1,canPlay=false,lastCount=-1,winLine=null;
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     /* カメラを盤に合わせる（四隅が収まる距離を反復計算） */
-    const CEN=new T.Vector3(0,0.12,0),ANG=1.08;
+    const CEN=new T.Vector3(0,0.12,0),ANG=1.43;
     const CORN=[];for(const sx of[-1,1])for(const sz of[-1,1]){CORN.push(new T.Vector3(sx*2.06,0,sz*2.06),new T.Vector3(sx*2.06,0.62,sz*2.06));}
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
       const dir=new T.Vector3(0,Math.sin(ANG),Math.cos(ANG));let d=12;

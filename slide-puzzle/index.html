@@ -172,8 +172,8 @@ const C3={st:'idle',args:null,
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const dW=(5.5/2)/Math.tan(hf/2),dH=(5.05/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
-      const ang=1.19;cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();dirty=true;}
+      const dW=(5.5/2)/Math.tan(hf/2),dH=(5.5/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
+      const ang=1.43;cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     const PITCH=n=>4.55/n;
     const cellPos=(i,n)=>new T.Vector3(((i%n)-(n-1)/2)*PITCH(n),0.23,(((i/n|0))-(n-1)/2)*PITCH(n));

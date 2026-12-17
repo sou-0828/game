@@ -237,8 +237,8 @@ const C3={st:'idle',args:null,
     const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const dW=(7.45/2)/Math.tan(hf/2),dH=(8.7/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
-      const ang=1.05;cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d+0.15);cam.lookAt(0,0,0.1);cam.updateProjectionMatrix();dirty=true;}
+      const dW=(7.45/2)/Math.tan(hf/2),dH=(10.35/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
+      const ang=1.414;cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d+0.05);cam.lookAt(0,0,0.05);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     // 入力：レイキャスト
     const ray=new T.Raycaster(),ndc=new T.Vector2();

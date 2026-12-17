@@ -197,7 +197,7 @@ const C3={st:'idle',args:null,
     host.setAttribute('aria-label','ドット＆ボックスの盤。点と点の間をタップして線を引きます');host.appendChild(R.domElement);
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const d=Math.max(((paperSize+0.65)/2)/Math.tan(hf/2),((paperSize*0.93+0.45)/2)/Math.tan(vf/2))*1.02,ang=1.19; // 仰角68°（ほぼ真上の紙）
+      const d=Math.max(((paperSize+0.65)/2)/Math.tan(hf/2),((paperSize*0.99+0.35)/2)/Math.tan(vf/2))*1.02,ang=1.431; // 仰角82°（ほぼ真上の紙）
       cam.position.set(0,0.1+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0.1);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     const ends=(n,m)=>{if(m<(n+1)*n){const r=m/n|0,c=m%n;return[c,r,c+1,r];}
