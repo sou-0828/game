@@ -3,57 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>スライドパズル</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(380px,100%)}
-.cell{font-size:34px;font-weight:900;background:linear-gradient(135deg,#2f8cff,#7b5cff);border:none}
-.cell.empty{background:#ffffff08}
+:root{--accent:#55d6ff;--accent2:#2f8cff;--accent-ink:#00213d;--w:500px}
+.hud{display:flex;gap:8px;margin-bottom:10px}
+.hud div{flex:1;text-align:center;padding:8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:11px;color:var(--sub);font-weight:700}
+.hud b{display:block;font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+.frame{position:relative;width:min(460px,100%);aspect-ratio:1;margin:0 auto;padding:8px;border-radius:24px;background:linear-gradient(160deg,#27305e,#161b3a);box-shadow:var(--shadow),inset 0 1px 0 #ffffff20;touch-action:none}
+.area{position:relative;width:100%;height:100%}
+.tile{position:absolute;border:0;padding:0;border-radius:12px;cursor:pointer;display:grid;place-items:center;font-weight:800;color:#fff;
+  transition:transform .14s var(--ease),box-shadow .3s;will-change:transform;text-shadow:0 2px 0 #0003;
+  box-shadow:inset 0 -5px 0 #0003,inset 0 2px 0 #ffffff40,0 4px 8px #0005}
+.tile.ok{box-shadow:inset 0 -5px 0 #0003,inset 0 2px 0 #ffffff40,0 4px 8px #0005,0 0 0 2px #ffffffaa}
+.tile .num{position:relative}
+.pic .tile{color:#fff}
+.pic .tile .num{position:absolute;left:6px;top:4px;font-size:12px!important;background:#0007;border-radius:6px;padding:0 5px}
+.won .tile{border-radius:0;box-shadow:none;transition:transform .14s,border-radius .5s .1s,box-shadow .5s}
+.won .tile .num{opacity:0;transition:opacity .4s}
+.won .area{animation:wonpop .7s var(--spring) .2s}
+@keyframes wonpop{50%{transform:scale(1.04)}}
+.tools{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.peek{position:absolute;inset:8px;border-radius:16px;background-size:cover;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.peek.on{opacity:1}
+.best{text-align:center;color:var(--sub);font-size:12px;margin-top:8px}
 </style>
 </head>
-<body>
+<body class="menu solo nonet">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>スライドパズル</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>スライドパズル</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><rect x="16" y="16" width="168" height="168" rx="24" fill="#1d2550"/><g font-size="30" font-weight="800" text-anchor="middle" fill="#fff"><rect x="28" y="28" width="44" height="44" rx="9" fill="#ff6b9a"/><text x="50" y="61">1</text><rect x="78" y="28" width="44" height="44" rx="9" fill="#ff9f43"/><text x="100" y="61">2</text><rect x="128" y="28" width="44" height="44" rx="9" fill="#ffd23f"/><text x="150" y="61">3</text><rect x="28" y="78" width="44" height="44" rx="9" fill="#3ddc97"/><text x="50" y="111">4</text><rect x="78" y="78" width="44" height="44" rx="9" fill="#2ec4b6"/><text x="100" y="111">5</text><rect x="128" y="78" width="44" height="44" rx="9" fill="#55d6ff"/><text x="150" y="111">6</text><rect x="28" y="128" width="44" height="44" rx="9" fill="#2f8cff"/><text x="50" y="161">7</text><rect x="100" y="128" width="44" height="44" rx="9" fill="#7b5cff" opacity=".95"/><text x="122" y="161">8</text></g><path d="M150 150h18" stroke="#fff8" stroke-width="4" stroke-linecap="round"/></svg></div>
+ <h2>スライドパズル</h2><p class="tag">タイルをすべらせて、正しい順番に並べよう。<br>少ない手数・短いタイムで記録に挑戦！</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">タイルをスライドして1〜8の順に並べよう。少ない手数でクリアを目指してね。</p>
 </main>
+<template id="rules">
+<p>1つだけ空いているマスを使って、タイルをすべらせて並べかえる1人用パズルです。</p>
+<h4>ゴール</h4>
+<ul><li><b>数字</b>モード：左上から 1, 2, 3 … の順に並べ、右下を空きにする。</li><li><b>絵</b>モード：バラバラの絵を元通りにする（小さな数字がヒント）。</li></ul>
+<h4>操作</h4>
+<ul><li>空きマスと同じ行・列のタイルをタップすると、まとめてすべります。</li><li>盤の上を<b>スワイプ</b>しても動かせます。PCは矢印キーでもOK。</li><li>「見本」を押している間、完成図が見られます。</li></ul>
+<p>サイズごとに最少手数とベストタイムが記録されます。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
+const PIC='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a6b"/><stop offset=".55" stop-color="#ff6b9a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs><rect width="300" height="300" fill="url(#s)"/><circle cx="210" cy="120" r="46" fill="#fff3c4"/><circle cx="60" cy="50" r="2" fill="#fff"/><circle cx="110" cy="30" r="1.6" fill="#fff"/><circle cx="160" cy="60" r="1.4" fill="#fff"/><circle cx="260" cy="40" r="2" fill="#fff"/><path d="M0 200L60 130L110 180L170 110L240 190L300 140V300H0Z" fill="#5b3a8c"/><path d="M0 240L70 180L130 230L200 170L300 230V300H0Z" fill="#3a2470"/><path d="M0 270Q75 245 150 270T300 265V300H0Z" fill="#1e4f8c"/><path d="M20 285q20-8 40 0M180 282q24-9 48 0" stroke="#9be7ff" stroke-width="3" fill="none"/><g fill="#1b1240"><path d="M40 240l14-40 14 40z"/><path d="M230 250l12-34 12 34z"/></g></svg>');
+const COLORS=['#ff6b9a','#ff7f6b','#ff9f43','#ffc23f','#d6e04a','#7fdc5c','#3ddc97','#2ec4b6','#33c1e0','#55a6ff','#4f7dff','#6b62ff','#8f5cff','#b35cff','#e05ce0','#ff5cb0','#ff6b9a','#ff8f6b','#ffb24f','#e6d84a','#9be05c','#4fdc8f','#2ec4b6','#3aa8e0'];
+let tm=null,swipe=null;
+const solved=n=>Array.from({length:n*n},(_,i)=>(i+1)%(n*n));
+function neighbors(z,n){const x=z%n,y=z/n|0,r=[];if(x>0)r.push(z-1);if(x<n-1)r.push(z+1);if(y>0)r.push(z-n);if(y<n-1)r.push(z+n);return r;}
 GameApp({
   id:'sli',solo:true,
   newState(){
-    let b;
-    do{
-      b=[1,2,3,4,5,6,7,8,0];
-      for(let i=8;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]];}
-      // 転倒数の偶奇で解けるか判定
-      const arr=b.filter(v=>v!==0);let inv=0;
-      for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)if(arr[i]>arr[j])inv++;
-      if(inv%2===1)b=null;
-    }while(!b||b.every((v,i)=>v===(i+1)%9));
-    return{b,turn:0,over:false,win:null,moves:0};
+    const n=+(Kit.opt('size')||4),b=solved(n);let z=n*n-1,prev=-1;
+    for(let k=0;k<n*n*60;k++){const ns=neighbors(z,n).filter(j=>j!==prev);const j=ns[Math.random()*ns.length|0];[b[z],b[j]]=[b[j],b[z]];prev=z;z=j;}
+    if(b.every((v,i)=>v===(i+1)%(n*n))){const j=neighbors(z,n)[0];[b[z],b[j]]=[b[j],b[z]];}
+    return{n,b,turn:0,over:false,win:null,moves:0,t0:0,t1:0,pic:Kit.opt('mode')==='pic'};
   },
   apply(s,p,m){
-    const z=s.b.indexOf(0),x=m%3,y=m/3|0,zx=z%3,zy=z/3|0;
-    if(Math.abs(x-zx)+Math.abs(y-zy)!==1)return false;
-    [s.b[m],s.b[z]]=[s.b[z],s.b[m]];s.moves++;
-    if(s.b.every((v,i)=>v===(i+1)%9)){s.over=true;s.win=0;}
+    const n=s.n,z=s.b.indexOf(0);if(typeof m!=='number'||m<0||m>=n*n||m===z)return false;
+    const zx=z%n,zy=z/n|0,x=m%n,y=m/n|0;if(zx!==x&&zy!==y)return false;
+    const step=zx===x?(m>z?n:-n):(m>z?1:-1);let c=z;
+    while(c!==m){const nx=c+step;s.b[c]=s.b[nx];c=nx;s.moves++;}
+    s.b[m]=0;if(!s.t0)s.t0=Date.now();
+    if(s.b.every((v,i)=>v===(i+1)%(n*n))){s.over=true;s.win=0;s.t1=Date.now();}
     return true;
   },
   cpuMove(){return null;},
-  status(s){return s.over?s.moves+'手でクリア！':s.moves+'手目';},
-  render(el,s,me,mode,onCell){
-    el.innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+
-      s.b.map((v,i)=>'<button class="cell anim-pop '+(v===0?'empty':'')+'" data-i="'+i+'">'+(v===0?'':v)+'</button>').join('')+'</div>';
-    el.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  status(s){if(s.over)return 'クリア！';return s.moves?'そろえよう！':'タイルをタップしてスタート';},
+  result(s){
+    const sec=Math.round((s.t1-s.t0)/1000),k='sli-best-'+s.n+(s.pic?'p':'');
+    const best=JSON.parse(localStorage.getItem(k)||'null');
+    const nb={m:best?Math.min(best.m,s.moves):s.moves,t:best?Math.min(best.t,sec):sec};
+    const newM=!best||s.moves<best.m,newT=!best||sec<best.t;
+    localStorage.setItem(k,JSON.stringify(nb));
+    return{kind:'clear',title:'クリア！',detail:s.n+'×'+s.n+'　<b>'+s.moves+'</b> 手・<b>'+fmt(sec)+'</b>'+(newM||newT?'<br>🎉 '+(newM?'最少手数':'')+(newM&&newT?'・':'')+(newT?'ベストタイム':'')+' 更新！':'<br>ベスト '+nb.m+' 手・'+fmt(nb.t))};
+  },
+  resultDelay:1300,
+  render(el,s,me,mode,onCell,prev){
+    const n=s.n;
+    if(!el.querySelector('.frame')||el.dataset.k!==Kit.round+':'+n){
+      el.dataset.k=Kit.round+':'+n;
+      el.innerHTML='<div class="hud"><div>手数<b id="mv">0</b></div><div>タイム<b id="tm">0:00</b></div><div>サイズ<b>'+n+'×'+n+'</b></div></div>'+
+        '<div class="frame'+(s.pic?' pic':'')+'"><div class="area"></div><div class="peek" style="background-image:url(&quot;'+PIC+'&quot;)"></div></div>'+
+        '<div class="tools"><button class="btn" id="peek">👁 見本</button></div><div class="best"></div>';
+      const area=el.querySelector('.area');
+      for(let v=1;v<n*n;v++){const b=document.createElement('button');b.className='tile';b.dataset.v=v;
+        const fs=Math.round(130/n)+'px';
+        if(s.pic){b.style.backgroundImage='url("'+PIC+'")';b.style.backgroundSize=(n*100)+'% '+(n*100)+'%';
+          const tx=(v-1)%n,ty=(v-1)/n|0;b.style.backgroundPosition=(tx/(n-1)*100)+'% '+(ty/(n-1)*100)+'%';}
+        else b.style.background='linear-gradient(160deg,'+COLORS[(v-1)%COLORS.length]+','+COLORS[(v+2)%COLORS.length]+')';
+        b.innerHTML='<span class="num" style="font-size:'+fs+'">'+v+'</span>';
+        b.onclick=()=>{const S=Kit.s;if(!S||S.over)return;const pos=S.b.indexOf(v);Kit.onCell(pos);};
+        area.appendChild(b);}
+      const pk=el.querySelector('#peek'),pv=el.querySelector('.peek');
+      const on=e=>{e.preventDefault();if(!s.pic){pv.style.backgroundImage='none';pv.innerHTML=preview(n);}pv.classList.add('on');},off=()=>pv.classList.remove('on');
+      pk.addEventListener('pointerdown',on);pk.addEventListener('pointerup',off);pk.addEventListener('pointerleave',off);
+      const fr=el.querySelector('.frame');
+      fr.addEventListener('pointerdown',e=>{swipe={x:e.clientX,y:e.clientY};});
+      fr.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
+        if(Math.max(Math.abs(dx),Math.abs(dy))<28)return;slideDir(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'));});
+      const k='sli-best-'+n+(s.pic?'p':''),best=JSON.parse(localStorage.getItem(k)||'null');
+      el.querySelector('.best').textContent=best?'ベスト：'+best.m+' 手・'+fmt(best.t):'まだ記録はありません';
+    }
+    const area=el.querySelector('.area'),z=s.b.indexOf(0);
+    const gap=n>=5?4:6;
+    area.querySelectorAll('.tile').forEach(t=>{const v=+t.dataset.v,i=s.b.indexOf(v),x=i%n,y=i/n|0;
+      t.style.width=t.style.height='calc('+(100/n)+'% - '+gap+'px)';t.style.left=t.style.top='0';
+      t.style.transform='translate(calc('+x*100+'% + '+(x*gap+gap/2)+'px), calc('+y*100+'% + '+(y*gap+gap/2)+'px))';
+      t.classList.toggle('ok',!s.pic&&i===v-1);});
+    el.querySelector('.frame').classList.toggle('won',!!s.over);
+    el.querySelector('#mv').textContent=s.moves;
+    clearInterval(tm);const upd=()=>{const e=el.querySelector('#tm');if(e)e.textContent=fmt(Math.floor(((s.over?s.t1:Date.now())-(s.t0||Date.now()))/1000));};upd();
+    if(!s.over&&s.t0)tm=setInterval(upd,500);
+    if(prev&&prev.moves!==s.moves)Kit.sfx.tick();
   }
 });
-
+function fmt(sec){return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function preview(n){let h='<div style="display:grid;grid-template-columns:repeat('+n+',1fr);gap:4px;height:100%;background:#161b3a;border-radius:16px;padding:4px">';
+  for(let v=1;v<n*n;v++)h+='<div style="border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:'+Math.round(110/n)+'px;background:'+COLORS[(v-1)%COLORS.length]+'">'+v+'</div>';return h+'<div></div></div>';}
+function slideDir(d){const S=Kit.s;if(!S||S.over)return;const n=S.n,z=S.b.indexOf(0),x=z%n,y=z/n|0;
+  // スワイプ方向にタイルが動く → 空きの反対側のタイル
+  const t=d==='R'?(x>0?z-1:-1):d==='L'?(x<n-1?z+1:-1):d==='D'?(y>0?z-n:-1):(y<n-1?z+n:-1);if(t>=0)Kit.onCell(t);}
+addEventListener('keydown',e=>{const m={ArrowRight:'R',ArrowLeft:'L',ArrowDown:'D',ArrowUp:'U'}[e.key];if(m&&Kit.s&&!document.body.classList.contains('menu')){e.preventDefault();slideDir(m);}});
+Kit.option('size','サイズ',[['3','3×3'],['4','4×4'],['5','5×5']],'4');
+Kit.option('mode','モード',[['num','数字'],['pic','絵']],'num');
 </script>
 </body>
 </html>
