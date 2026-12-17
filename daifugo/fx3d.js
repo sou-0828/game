@@ -172,14 +172,20 @@ function crInit(){if(CR||cDead)return;
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cDead=true;if(curK)curK.fail(new Error('WebGL(カード)のコンテキストが失われた'))})}
 /* 画像を先に読んでおく。list:[{key,src}] */
 export function cardsPrep(list){if(cDead)return;try{crInit()}catch{cDead=true;return}
- for(const {key,src} of list){if(IMG.has(key)||!src)continue;const im=new Image();const e={im,ok:false};IMG.set(key,e);
+ for(const {key,src,canvas} of list){if(IMG.has(key))continue;if(canvas){IMG.set(key,{im:canvas,ok:true});continue}if(!src)continue;const im=new Image();const e={im,ok:false};IMG.set(key,e);
   im.onload=()=>{(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{e.ok=im.naturalWidth>0})};im.onerror=()=>{e.ok=false;e.bad=true};im.src=src}}
 export const cardReady=k=>!cDead&&!!IMG.get(k)?.ok;
 export function cardStop(){if(curK)curK.stop()}
 
-/* 身分ごとの枠の金属色 [明るい, 中間, 暗い]、ホロの強さ */
-const RANK={'大富豪':[['#fff4c2','#e0ad1c','#7a5200'],1],'富豪':[['#ffffff','#bcc6d3','#5d6878'],.8],'平民':[['#ffdcb8','#c27b3c','#5f3311'],.62],
- '貧民':[['#dfe3e8','#808791','#33373e'],.48],'大貧民':[['#9aa0aa','#3c4049','#101116'],.42]};
+/* 身分ごとの見た目。色だけでなく「豪華さの段階」で差をつける
+ m:枠の金属色[明,中,暗]  holo:虹色の強さ  spk:きらめき  glare:光の帯  gloss:つや（低いほどつや消し）
+ line:内側の線の色  rib:身分ラベルの[地の色2つ, 文字の色]  side:側面のつや  dark:全体を暗くする量  rust:錆びと傷  pat:彫りの模様 */
+const RANK={
+ '大富豪':{m:['#fff6c8','#f5c431','#a87500'],holo:1,spk:1,glare:1,gloss:1,line:'#fff2b0',rib:['#fff3b0','#d9a21b','#4a2f00'],side:90,dark:0,rust:0,pat:'sun'},
+ '富豪':{m:['#ffffff','#d6dee9','#8792a2'],holo:.5,spk:.35,glare:.7,gloss:.8,line:'#ffffff',rib:['#ffffff','#b9c3d1','#27303c'],side:100,dark:0,rust:0,pat:'diag'},
+ '平民':{m:['#d9a27c','#a3603a','#5b2e17'],holo:.18,spk:0,glare:.3,gloss:.35,line:'#e8b896',rib:['#9a5732','#6e3a1f','#ffe3cf'],side:30,dark:0,rust:0,pat:'brush'},
+ '貧民':{m:['#8c9198','#5e636a','#2f3338'],holo:0,spk:0,glare:.1,gloss:.15,line:'#a3a8af',rib:['#4b4f56','#33363b','#e4e7eb'],side:12,dark:.05,rust:0,pat:'none'},
+ '大貧民':{m:['#4b4e54','#2b2d31','#0e0f11'],holo:0,spk:0,glare:0,gloss:.05,line:'#3a2a22',rib:['#1c1d20','#111214','#c9cdd4'],side:4,dark:.22,rust:1,pat:'none'}};
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
 /* 名前などを枠に収める：大きさを下げても入らなければ「…」で切る */
 function fitText(g,s,maxW,size,min,weight){let z=size;for(;z>=min;z-=2){g.font=`${weight} ${z}px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif`;if(g.measureText(s).width<=maxW)return s}
@@ -188,42 +194,56 @@ function metal(g,y0,y1,c){const m=g.createLinearGradient(0,y0,TW,y1);m.addColorS
 /* 表面：枠・身分・アイコン・名前。mask＝ホロをかける強さ（枠は強く、画像は弱く） */
 function faceTex(s,im){const c=document.createElement('canvas');c.width=TW;c.height=TH;const g=c.getContext('2d');
  const mc=document.createElement('canvas');mc.width=TW/4;mc.height=TH/4;const q=mc.getContext('2d');
- const R=RANK[s.rank],col=R?R[0]:['#ffffff',s.c1,s.c2];
+ const R=RANK[s.rank]||{m:['#ffffff',s.c1,s.c2],holo:.6,spk:.6,glare:.8,gloss:.8,line:'#ffffff',rib:['#000000','#000000','#ffffff'],side:60,dark:0,rust:0,pat:'diag',none:1},col=R.m;
  rr(g,0,0,TW,TH,40);g.fillStyle=metal(g,0,TH,col);g.fill();
- // 彫りの模様
- g.save();rr(g,0,0,TW,TH,40);g.clip();g.globalAlpha=.16;g.strokeStyle=col[2];g.lineWidth=2;for(let i=-TH;i<TW+TH;i+=18){g.beginPath();g.moveTo(i,0);g.lineTo(i+TH*.6,TH);g.stroke()}g.restore();
- // ルール色の内枠
- g.lineWidth=10;g.strokeStyle=s.gl;rr(g,22,22,TW-44,TH-44,28);g.stroke();g.lineWidth=3;g.strokeStyle='#ffffffcc';rr(g,33,33,TW-66,TH-66,22);g.stroke();
- // 上：身分
+ // 彫りの模様（身分ごと）
+ g.save();rr(g,0,0,TW,TH,40);g.clip();g.strokeStyle=col[2];g.lineWidth=2;
+ if(R.pat==='sun'){g.globalAlpha=.22;for(let i=0;i<72;i++){const a=i*Math.PI/36;g.beginPath();g.moveTo(TW/2,TH/2);g.lineTo(TW/2+Math.cos(a)*TH,TH/2+Math.sin(a)*TH);g.stroke()}}
+ else if(R.pat==='diag'){g.globalAlpha=.16;for(let i=-TH;i<TW+TH;i+=18){g.beginPath();g.moveTo(i,0);g.lineTo(i+TH*.6,TH);g.stroke()}}
+ else if(R.pat==='brush'){g.globalAlpha=.12;for(let y=0;y<TH;y+=3){g.lineWidth=1+Math.random();g.beginPath();g.moveTo(0,y);g.lineTo(TW,y+Math.random()*2);g.stroke()}}
+ else{g.globalAlpha=.08;for(let i=0;i<1400;i++){g.fillStyle=Math.random()<.5?'#000':'#fff';g.fillRect(Math.random()*TW,Math.random()*TH,2,2)}}
+ g.restore();
+ // 内側の線（大富豪〜貧民は身分の色、身分なしはルールの色。大貧民は金の線を使わない）
+ g.lineWidth=10;g.strokeStyle=R.none?s.gl:col[2];rr(g,22,22,TW-44,TH-44,28);g.stroke();
+ g.lineWidth=3;g.strokeStyle=R.none?'#ffffffcc':R.line;rr(g,33,33,TW-66,TH-66,22);g.stroke();
+ // 上：身分ラベル（身分の金属色）
  const top=46,ih=TW-96,iy=124;
- if(s.rank){g.fillStyle='#000000a0';rr(g,64,top-6,TW-128,72,36);g.fill();g.fillStyle=R?col[0]:'#ffffff';g.textAlign='center';g.textBaseline='middle';
+ if(s.rank){const rg=g.createLinearGradient(0,top-6,0,top+66);rg.addColorStop(0,R.rib[0]);rg.addColorStop(1,R.rib[1]);g.fillStyle=rg;rr(g,64,top-6,TW-128,72,36);g.fill();
+  g.lineWidth=3;g.strokeStyle=col[2];g.stroke();g.fillStyle=R.rib[2];g.textAlign='center';g.textBaseline='middle';
   const t=fitText(g,s.rank,TW-170,56,44,900);g.fillText(t,TW/2,top+31)}
  // アイコン（正方形の窓。中央を切り出して全面に）
  g.save();rr(g,48,iy,ih,ih,22);g.clip();const sw=im.naturalWidth||im.width,sh=im.naturalHeight||im.height,sz=Math.min(sw,sh);
  g.drawImage(im,(sw-sz)/2,(sh-sz)/2,sz,sz,48,iy,ih,ih);const sh2=g.createLinearGradient(0,iy,0,iy+ih);sh2.addColorStop(0,'#ffffff18');sh2.addColorStop(.5,'#ffffff00');sh2.addColorStop(1,'#00000030');g.fillStyle=sh2;g.fillRect(48,iy,ih,ih);g.restore();
- g.lineWidth=6;g.strokeStyle=col[2];rr(g,48,iy,ih,ih,22);g.stroke();g.lineWidth=2;g.strokeStyle='#ffffffb0';rr(g,52,iy+4,ih-8,ih-8,19);g.stroke();
+ g.lineWidth=6;g.strokeStyle=col[2];rr(g,48,iy,ih,ih,22);g.stroke();g.lineWidth=2;g.strokeStyle=R.none?'#ffffffb0':R.line;rr(g,52,iy+4,ih-8,ih-8,19);g.stroke();
  // 下：名前（スマホでも読める大きさ。入らなければ「…」）
- const ny=iy+ih+22,nh=TH-ny-46;g.fillStyle='#000000b8';rr(g,48,ny,TW-96,nh,20);g.fill();g.lineWidth=3;g.strokeStyle=s.gl;rr(g,48,ny,TW-96,nh,20);g.stroke();
- g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';const nm=fitText(g,s.name||'',TW-120,66,50,900);g.fillText(nm,TW/2,ny+nh/2+2);
- // ホロのかかり方
- q.fillStyle='#fff';q.fillRect(0,0,mc.width,mc.height);q.fillStyle='#262626';q.fillRect(48/4,iy/4,ih/4,ih/4);q.fillStyle='#1a1a1a';q.fillRect(48/4,ny/4,(TW-96)/4,nh/4);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const m=new THREE.CanvasTexture(mc);return[t,m]}
+ const ny=iy+ih+22,nh=TH-ny-46;g.fillStyle='#000000b8';rr(g,48,ny,TW-96,nh,20);g.fill();g.lineWidth=3;g.strokeStyle=R.none?s.gl:R.line;rr(g,48,ny,TW-96,nh,20);g.stroke();
+ g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';const nm=fitText(g,s.name||'',TW-120,66,50,900);
+ // 大貧民：錆びと傷、全体を暗く（名前は読めるように最後に描く）
+ if(R.rust){g.save();g.beginPath();g.rect(0,0,TW,TH);g.rect(48,iy,ih,ih);g.rect(48,ny,TW-96,nh);g.clip('evenodd');
+  for(let i=0;i<26;i++){const x=Math.random()*TW,y=Math.random()*TH,r=10+Math.random()*46,rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,'#7a3d1acc');rg.addColorStop(.6,'#5a2c1255');rg.addColorStop(1,'#5a2c1200');g.fillStyle=rg;g.fillRect(x-r,y-r,r*2,r*2)}
+  g.strokeStyle='#c9ccd2';for(let i=0;i<40;i++){g.globalAlpha=.12+Math.random()*.2;g.lineWidth=.8+Math.random()*1.4;const x=Math.random()*TW,y=Math.random()*TH,l=20+Math.random()*90,a=Math.random()*Math.PI;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  g.restore()}
+ if(R.dark){g.save();rr(g,0,0,TW,TH,40);g.clip();g.fillStyle=`rgba(0,0,0,${R.dark})`;g.fillRect(0,0,TW,TH);g.restore()}
+ g.fillStyle=R.rust?'#d9dbe0':'#ffffff';g.fillText(nm,TW/2,ny+nh/2+2);
+ // ホロのかかり方（枠＝1、身分ラベル＝0.5、画像・名前は弱く）
+ q.fillStyle='#fff';q.fillRect(0,0,mc.width,mc.height);q.fillStyle='#808080';q.fillRect(64/4,(top-6)/4,(TW-128)/4,72/4);q.fillStyle='#262626';q.fillRect(48/4,iy/4,ih/4,ih/4);q.fillStyle='#1a1a1a';q.fillRect(48/4,ny/4,(TW-96)/4,nh/4);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const m=new THREE.CanvasTexture(mc);return[t,m,R]}
 function backTex(s){const c=document.createElement('canvas');c.width=TW/2;c.height=TH/2;const g=c.getContext('2d'),w=c.width,h=c.height;
  const bg=g.createRadialGradient(w/2,h/2,10,w/2,h/2,h*.7);bg.addColorStop(0,s.c1);bg.addColorStop(1,s.c2);rr(g,0,0,w,h,20);g.fillStyle=bg;g.fill();
  g.strokeStyle='#ffffff55';g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();g.arc(w/2,h/2,24+i*20,0,Math.PI*2);g.stroke()}
  g.lineWidth=5;g.strokeStyle=s.gl;rr(g,10,10,w-20,h-20,14);g.stroke();g.fillStyle='#ffffff';g.font='bold 110px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s.glyph||'★',w/2,h/2+4);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 /* ホロ加工：見る角度とカードの向きで虹色が流れる＋光の帯＋細かいきらめき */
-function holoMat(map,mask,amt){return new THREE.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},amt:{value:amt},glare:{value:-1},tm:{value:0}},
+function holoMat(map,mask,amt,R){return new THREE.ShaderMaterial({uniforms:{map:{value:map},mask:{value:mask},amt:{value:amt},spk:{value:R.spk},gla:{value:R.glare},gloss:{value:R.gloss},glare:{value:-1},tm:{value:0}},
  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`uniform sampler2D map,mask;uniform float amt,glare,tm;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+ fragmentShader:`uniform sampler2D map,mask;uniform float amt,spk,gla,gloss,glare,tm;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
  vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  void main(){vec3 base=texture2D(map,vUv).rgb;float mk=texture2D(mask,vUv).r;vec3 n=normalize(vN);float fr=1.-max(dot(n,vV),0.);
   float h=vUv.x*.9+vUv.y*.7+n.x*1.8+n.y*1.4+tm*.08;vec3 rb=hue(fract(h));
   vec2 cell=floor(vUv*vec2(70.,98.));float sp=step(.965,hash(cell))*pow(.5+.5*sin(tm*9.+hash(cell+3.)*30.+n.x*25.),6.);
   float gd=vUv.x+vUv.y*.6-glare;float gl=exp(-gd*gd*90.)*.9;
-  vec3 c=base*(.9+.18*n.z)+rb*amt*(.18+.55*fr)*mk+vec3(sp)*amt*mk*.9+vec3(1.,.97,.9)*gl*(.35+.65*mk);
+  vec3 c=base*(1.-.1*gloss+.18*gloss*n.z)+rb*amt*(.18+.55*fr)*mk+vec3(sp)*spk*mk*.9+vec3(1.,.97,.9)*gl*gla*(.35+.65*mk);
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
  }`})}
@@ -240,8 +260,8 @@ export function cardPlay(slots,{dur,t0,cut,onError}){
  slots=slots.filter(s=>IMG.get(s.key)?.ok);if(!slots.length)throw new Error('画像が未読み込み');
  if(curK)curK.stop();
  const G=geos(),trash=[],cu=cut||{};
- const items=slots.map((s,i)=>{const [ft,mk]=faceTex(s,IMG.get(s.key).im),bt=backTex(s),R=RANK[s.rank];
-  const fm=holoMat(ft,mk,(R?R[1]:.6)*(s.holo||1)),bm=new THREE.MeshBasicMaterial({map:bt}),sm=new THREE.MeshPhongMaterial({color:new THREE.Color(R?R[0][1]:s.c1),shininess:80,specular:0xffffff});
+ const items=slots.map((s,i)=>{const [ft,mk,R]=faceTex(s,IMG.get(s.key).im),bt=backTex(s);
+  const fm=holoMat(ft,mk,R.holo*(R.none?(s.holo||1):1)*(R.holo>=1?(s.holo||1):1),R),bm=new THREE.MeshBasicMaterial({map:bt}),sm=new THREE.MeshPhongMaterial({color:new THREE.Color(R.m[1]),shininess:R.side,specular:R.side>50?0xffffff:0x333333});
   trash.push(ft,mk,bt,fm,bm,sm);const g=new THREE.Group();g.add(new THREE.Mesh(G.side,sm),new THREE.Mesh(G.front,fm),new THREE.Mesh(G.back,bm));
   s.g=s.canvas.getContext('2d');return{s,g,fm,dir:i%2?-1:1}});
  /* 時間の配分：カットインの帯は全体の84%の時点で画面外へ出ていくので、その前に hold 秒（最低0.35秒）正面で止まる時間を取る。

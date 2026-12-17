@@ -149,6 +149,7 @@ body:has(.game){overflow:hidden;overscroll-behavior:none}
 html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 .fxp{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:15;max-width:720px;margin:0 auto;background:#0b1433f2;border:1px solid #ffffff30;border-radius:14px;padding:8px 10px;box-shadow:0 8px 30px #000a}
 .fxph{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fxph b{flex:1 0 100%;font-size:15px}.fxph .chip{white-space:nowrap;min-height:32px;padding:0 10px;font-size:13px}
+.fxrk{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}.fxrk span{font-size:12px;color:var(--mute);margin-right:2px}.fxrk .chip{min-height:30px;padding:0 9px;font-size:12px}
 .fxp .chip.on{background:#2f8cff}
 .fxpb{max-height:38vh;overflow:auto}.fxp.min .fxpb{display:none}
 .fxpb p{margin:8px 0 4px;font-size:12px;color:var(--mute)}.fxpb div{display:flex;flex-wrap:wrap;gap:6px}
@@ -614,8 +615,24 @@ const avSvg=k=>tplSvg(k%8);
 const okPhoto=a=>typeof a==='string'&&a.length<24000&&/^p:data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a);
 /* 3Dカードに貼る画像：写真はそのまま、テンプレートはSVGを画像にする */
 const avKey=(av,i)=>okPhoto(av)?av:/^t:\d{1,2}$/.test(av||'')?av:'t:'+((i??0)%8);
-function avSrc(key){if(okPhoto(key))return key.slice(2);const m=/^t:(\d{1,2})$/.exec(key);if(!m)return'';
- return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tplSvg(+m[1]).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '))}
+/* テンプレートのアイコンは、SVGを画像として読み込まず（Safariで別の画像が描かれることがあるため）、図形をそのままCanvasに描く */
+function svgCanvas(svg,size=512){const root=new DOMParser().parseFromString(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '),'image/svg+xml').documentElement;
+ const vb=(root.getAttribute('viewBox')||'0 0 60 60').split(/[\s,]+/).map(Number),c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
+ g.scale(size/vb[2],size/vb[3]);g.translate(-vb[0],-vb[1]);
+ const draw=(el,inh)=>{for(const n of el.children){const st={...inh},A=k=>+(n.getAttribute(k)||0);for(const k of ['fill','stroke','stroke-width','stroke-linecap'])if(n.hasAttribute(k))st[k]=n.getAttribute(k);
+  st.a=(inh.a??1)*(n.hasAttribute('opacity')?+n.getAttribute('opacity'):1);g.save();g.globalAlpha=st.a;
+  const tr=/rotate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+)[\s,]+([-\d.]+))?\s*\)/.exec(n.getAttribute('transform')||'');if(tr){const cx=+(tr[2]||0),cy=+(tr[3]||0);g.translate(cx,cy);g.rotate(+tr[1]*Math.PI/180);g.translate(-cx,-cy)}
+  let p=null;const t=n.tagName.toLowerCase();
+  if(t==='g')draw(n,st);
+  else if(t==='rect'){p=new Path2D();const rx=A('rx');if(rx&&p.roundRect)p.roundRect(A('x'),A('y'),A('width'),A('height'),rx);else p.rect(A('x'),A('y'),A('width'),A('height'))}
+  else if(t==='circle'){p=new Path2D();p.arc(A('cx'),A('cy'),A('r'),0,Math.PI*2)}
+  else if(t==='ellipse'){p=new Path2D();p.ellipse(A('cx'),A('cy'),A('rx'),A('ry'),0,0,Math.PI*2)}
+  else if(t==='path')p=new Path2D(n.getAttribute('d')||'');
+  if(p){const f=st.fill??'#000';if(f!=='none'){g.fillStyle=f;g.fill(p)}if(st.stroke&&st.stroke!=='none'){g.strokeStyle=st.stroke;g.lineWidth=+(st['stroke-width']||1);g.lineCap=st['stroke-linecap']||'butt';g.stroke(p)}}
+  g.restore()}};
+ draw(root,{});return c}
+/* カードに貼る画像の用意：写真はJPEG/PNGをそのまま、テンプレートはCanvasに描いたもの */
+function avPrep(key){if(okPhoto(key))return{key,src:key.slice(2)};const m=/^t:(\d{1,2})$/.exec(key);if(!m)return null;try{return{key,canvas:svgCanvas(tplSvg(+m[1]))}}catch{return null}}
 const tplOnly=a=>typeof a==='string'&&/^t:\d{1,2}$/.test(a)?a:'';
 function avHTML(av,i){if(okPhoto(av))return`<img src="${av.slice(2)}" alt="">`;const m=/^t:(\d{1,2})$/.exec(av||'');return m?tplSvg(+m[1]):avSvg(i)}
 let myAv='',myAvS='';try{myAv=localStorage.getItem('dfg-av')||'';myAvS=localStorage.getItem('dfg-avs')||''}catch{}
@@ -747,9 +764,9 @@ const F3={mod:null,p:0,dead:false};let glOK=null;
 function hasGL(){if(glOK!==null)return glOK;try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');glOK=!!g;g?.getExtension('WEBGL_lose_context')?.loseContext()}catch{glOK=false}return glOK}
 let cardKey='';
 function fx3dCards(v){if(!F3.mod?.cardsPrep||F3.dead||!SET3D||RM.matches||!v?.s)return;const ks=v.s.map((_,k)=>avKey(seatAv(v,k),k));if(FXP)ks.push(avKey(myAv,0));const j=ks.join('|');if(j===cardKey)return;cardKey=j;
- F3.mod.cardsPrep(ks.map(key=>({key,src:avSrc(key)})))}
+ F3.mod.cardsPrep(ks.map(avPrep).filter(Boolean))}
 function fx3dPreload(){if(F3.p||F3.dead||!SET3D||RM.matches||!hasGL())return;F3.p=1;
- const go=()=>import('./fx3d.js').then(m=>{m.init({host:fx,onLost:()=>{F3.dead=true}});F3.mod=m;fx3dCards(curView())}).catch(e=>{console.warn('3D演出を使わない',e);F3.dead=true});
+ const go=()=>import('./fx3d.js?v=4').then(m=>{m.init({host:fx,onLost:()=>{F3.dead=true}});F3.mod=m;fx3dCards(curView())}).catch(e=>{console.warn('3D演出を使わない',e);F3.dead=true});
  (window.requestIdleCallback||(f=>setTimeout(f,300)))(go,{timeout:2500})}
 let lastEv=null,bt=0,oldField=null;
 const ctr=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
@@ -1338,9 +1355,9 @@ function fxPreview(){
   ['まれ',[['革命',[C(6),C(6,1),C(6,2),C(6,3)]],['革命返し',[C(10),C(10,1),C(10,2),C(10,3)]],['砂嵐',[C(0,1),C(0,2),C(0,3)]],['スペ3返し',[C(0)]],['都落ち',null]]],
   ['めったに出ない',[['階段革命',[C(3,2),C(4,2),C(5,2),C(6,2)]],['天変地異',null],['下克上！',null]]]];
  const el=document.createElement('div');el.className='fxp';
- el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="3d"></button><button class="chip" data-x="fps">FPS</button><button class="chip" data-x="cut"></button><button class="chip" data-x="rk"></button><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
+ el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="3d"></button><button class="chip" data-x="fps">FPS</button><button class="chip" data-x="cut"></button><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxrk"><span>格付け</span>${['席どおり','大富豪','富豪','平民','貧民','大貧民','身分なし'].map((n,i)=>`<button class="chip${i?'':' on'}" data-x="rk" data-k="${i}">${n}</button>`).join('')}</div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
  document.body.append(el);
- const lab=()=>{el.querySelector('[data-x="3d"]').textContent='3D '+(SET3D?'オン':'オフ');el.querySelector('[data-x="cut"]').textContent='型：'+CUTS[CUT].name;el.querySelector('[data-x="rk"]').textContent='格付け：'+(RKS[prk]||'席どおり')};
+ const lab=()=>{el.querySelector('[data-x="3d"]').textContent='3D '+(SET3D?'オン':'オフ');el.querySelector('[data-x="cut"]').textContent='型：'+CUTS[CUT].name;el.querySelectorAll('[data-x="rk"]').forEach(b=>b.classList.toggle('on',+b.dataset.k===prk))};
  const RKS=['','大富豪','富豪','平民','貧民','大貧民','なし'];let prk=0;lab();
  let fpsOn=false;const fpsRun=()=>{const d=document.createElement('div');d.className='fps';document.body.append(d);let n=0,t=performance.now();
   const f=now=>{if(!d.isConnected)return;n++;if(now-t>=500){d.textContent=Math.round(n*1000/(now-t))+' fps';n=0;t=now}requestAnimationFrame(f)};requestAnimationFrame(f)};
@@ -1351,7 +1368,7 @@ function fxPreview(){
  el.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x;
   if(x==='3d'){SET3D=!SET3D;try{localStorage.setItem('dfg-3d',SET3D?'1':'0')}catch{}lab();if(SET3D)fx3dPreload();return}
   if(x==='fps'){fpsOn=!fpsOn;b.classList.toggle('on',fpsOn);if(fpsOn)fpsRun();else document.querySelector('.fps')?.remove();return}
-  if(x==='rk'){prk=(prk+1)%RKS.length;lab();return}
+  if(x==='rk'){prk=+b.dataset.k;lab();return}
   if(x==='cut'){const ks=Object.keys(CUTS);CUT=ks[(ks.indexOf(CUT)+1)%ks.length];try{localStorage.setItem('dfg-cut',CUT)}catch{}lab();return}
   if(x==='min'){el.classList.toggle('min');b.textContent=el.classList.contains('min')?'▲':'▼';return}
   if(x==='all'){LIST.flatMap(g=>g[1]).forEach(([n])=>RFX.play(n,opts(n)));return}
