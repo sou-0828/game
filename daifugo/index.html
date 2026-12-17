@@ -493,6 +493,8 @@ const b64=u=>btoa(String.fromCharCode(...u)),unb64=s=>Uint8Array.from(atob(s),c=
 let kp=null,pub=null;const keyC=new Map();
 const sub=globalThis.crypto?.subtle;
 (async()=>{try{kp=await sub.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);pub=b64(new Uint8Array(await sub.exportKey('raw',kp.publicKey)))}catch{kp=null}})();
+/* 暗号処理が戻ってこなくても、そこで全体が止まらないように時間切れを付ける */
+const TO=(p,ms=4000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
 async function shared(pk){if(!keyC.has(pk))keyC.set(pk,(async()=>{const k=await sub.importKey('raw',unb64(pk),{name:'ECDH',namedCurve:'P-256'},false,[]);return sub.deriveKey({name:'ECDH',public:k},kp.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})());return keyC.get(pk)}
 async function enc(pk,obj){const k=await shared(pk),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await sub.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64(o)}
 async function dec(pk,s){const k=await shared(pk),u=unb64(s),pt=await sub.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12));return JSON.parse(new TextDecoder().decode(pt))}
@@ -509,7 +511,7 @@ async function publish(){
  if(mode!=='host'||!troom)return;
  if(NET==='peer'){const m={};humans().forEach(p=>{if(okPhoto(p.presence.av))m[p.peer]=p.presence.av});const j=JSON.stringify(m);if(j!==lastAvm){lastAvm=j;troom.presence({avm:m}).catch(()=>{})}}const v=G?pubView():lobbyView(),pk=JSON.stringify(v)+(G?JSON.stringify(G.seats.map(s=>[s.hand,s.key])):'');
  if(pk===lastPub)return;lastPub=pk;const my=++pubN;
- if(G){v.h={};for(let k=0;k<G.seats.length;k++){const s=G.seats[k];if((s.cpu&&!s.away)||!s.key||s.pid===myPeer)continue;try{v.h[k]=await enc(s.key,s.hand);if(s.place)(v.o||={})[k]=await enc(s.key,G.seats.map(x=>x.place?null:x.hand))}catch{}}}
+ if(G){v.h={};for(let k=0;k<G.seats.length;k++){const s=G.seats[k];if((s.cpu&&!s.away)||!s.key||s.pid===myPeer)continue;try{v.h[k]=await TO(enc(s.key,s.hand));if(s.place)(v.o||={})[k]=await TO(enc(s.key,G.seats.map(x=>x.place?null:x.hand)))}catch{}}}
  if(my!==pubN)return;
  if(JSON.stringify(v).length>3800){v.lg=v.lg.slice(-1);v.ev=v.ev.slice(-4)}
  troom.presence({g:v}).catch(()=>{});
@@ -525,7 +527,7 @@ function onTPeers(ch){
    /* 通信が切れていた人がもどってきたら、その席を本人に返す */
    for(const p of peersT){const k=G.seats.findIndex(s=>s.pid===p.peer&&s.away);if(k>=0&&!p.isMe){const s=G.seats[k];s.cpu=false;s.name=s.away;delete s.away;log(`${s.name}：もどってきました`)}}
    for(const p of peersT){const k=G.seats.findIndex(s=>s.pid===p.peer&&!s.cpu),a=p.presence?.a;
-    if(k>=0&&a&&a.s>(G.ack[k]||0)){G.ack[k]=a.s;const key=p.presence.k;hq=hq.then(async()=>{try{const o=await dec(key,a.x);act(k,o)}catch{}changed()})}}
+    if(k>=0&&a&&a.s>(G.ack[k]||0)){G.ack[k]=a.s;const key=p.presence.k;hq=hq.then(async()=>{try{const o=await TO(dec(key,a.x));act(k,o)}catch{}changed()})}}
   }
   changed();
  }else if(mode==='guest')guestUpdate();
@@ -536,9 +538,9 @@ async function guestUpdate(){
  hostPeer=h;clearTimeout(joinT);hostGone=false;
  const g=h.presence.g;if(!g||g===lastG){render();return}
  lastG=g;const my=g.s?g.s.findIndex(x=>x.pid===myPeer):-1;
- if(my>=0&&g.h&&g.h[my]){try{const hd=await dec(h.presence.k,g.h[my]);if(lastG!==g)return;myHand=hd}catch{}}
+ if(my>=0&&g.h&&g.h[my]){try{const hd=await TO(dec(h.presence.k,g.h[my]));if(lastG!==g)return;myHand=hd}catch{}}
  else if(my<0)myHand=[];
- let oh=null;if(my>=0&&g.o&&g.o[my]){try{oh=await dec(h.presence.k,g.o[my]);if(lastG!==g)return}catch{}}otherH=oh;
+ let oh=null;if(my>=0&&g.o&&g.o[my]){try{oh=await TO(dec(h.presence.k,g.o[my]));if(lastG!==g)return}catch{}}otherH=oh;
  if(lastG!==g)return;V=g;render();
 }
 function changed(){if(mode==='host'||mode==='solo')kick();publish();render()}
@@ -560,13 +562,17 @@ function peerNet(){
   /* 自分の端末が止まっていた（アプリ切替・画面ロック）あとは、相手の無応答とみなさない */
   const peers=()=>{const now=Date.now();if(now-tick>6000)for(const o of others.values())o.seen=Math.max(o.seen,now);tick=now;return[{peer:me,isMe:true,sameTab:true,presence:mine},...[...others.values()].filter(o=>now-o.seen<20000)]};
   const notify=()=>{if(nt||closed)return;nt=setTimeout(()=>{nt=0;const ps=peers(),ids=new Set(ps.map(p=>p.peer)),left=prev.filter(p=>!ids.has(p.peer));prev=ps;cbs.forEach(f=>{try{f({peers:ps,left})}catch(e){console.error(e)}})},20)};
-  const hb=setInterval(()=>{send({t:'h'});if(prev.length!==peers().length)notify()},2000);
+  const light=()=>{const o={...mine};delete o.av;delete o.avm;return o};let hbN=0;const hb=setInterval(()=>{/* 6秒ごとに自分の状態を丸ごと送り直す（途中で取りこぼした更新があっても追いつく） */send(++hbN%3?{t:'h'}:{t:'q',p:light()});if(prev.length!==peers().length)notify()},2000);
+  /* 通信サーバーとの線が切れたら、同じIDでつなぎ直す（ホストは自分を壊さない） */
+  let rs=0;const resig=(ms=2500)=>{if(closed||rs)return;rs=setTimeout(()=>{rs=0;if(closed||pk.destroyed)return;if(pk.disconnected){try{pk.reconnect()}catch{}resig(5000)}},ms)};
+  const onVis=()=>{if(document.visibilityState!=='visible'||closed||!joined)return;peers();if(pk.disconnected&&!pk.destroyed){try{pk.reconnect()}catch{}resig()}send({t:'q',p:light()});redial();notify()};
+  document.addEventListener('visibilitychange',onVis);addEventListener('pageshow',onVis);
   /* ゲスト：ホストとの線が切れたら、同じIDでつなぎ直す */
   const dial=()=>{const c=pk.connect(hostId,{reliable:true});wire(c);return c};
   const redial=()=>{if(asHost||closed||!joined||rd)return;rd=setTimeout(()=>{rd=0;if(closed||[...conns.values()].some(c=>c.open))return;try{if(pk.disconnected)pk.reconnect()}catch{}try{dial()}catch{}redial()},3000)};
   const api={presence:async patch=>{mine={...mine,...patch};for(const k in patch)if(patch[k]===null)delete mine[k];send({t:'q',p:patch});notify()},
    peers,onPeers:f=>{cbs.add(f);notify();return()=>cbs.delete(f)},
-   leave:async()=>{closed=true;clearInterval(hb);cbs.clear();try{pk.destroy()}catch{}}};
+   leave:async()=>{closed=true;clearInterval(hb);clearTimeout(rd);clearTimeout(rs);document.removeEventListener('visibilitychange',onVis);removeEventListener('pageshow',onVis);cbs.clear();try{pk.destroy()}catch{}}};
   const wire=c=>{conns.set(c.peer,c);
    c.on('data',m=>{if(!m||typeof m!=='object')return;const o=others.get(c.peer);
     if(m.t==='h'){if(o)o.seen=Date.now();return}
@@ -576,10 +582,10 @@ function peerNet(){
    c.on('open',()=>{try{c.send({t:'p',p:mine})}catch{}});
    c.on('close',()=>{if(conns.get(c.peer)!==c)return;conns.delete(c.peer);others.delete(c.peer);notify();redial()});};
   pk.on('open',id=>{me=id;
-   if(asHost){pk.on('connection',wire);res(api)}
-   else{const c=dial();let ok=0;c.on('open',()=>{ok=1;joined=true;res(api)});setTimeout(()=>{if(!ok){try{pk.destroy()}catch{}rej(Object.assign(new Error('host'),{type:'host-silent'}))}},9000)}});
-  pk.on('error',e=>{if(joined){redial();return}if(!me||e.type==='peer-unavailable'||e.type==='unavailable-id'){try{pk.destroy()}catch{}rej(e)}});
-  pk.on('disconnected',()=>{if(!closed)try{pk.reconnect()}catch{}});
+   if(asHost){if(joined)return;joined=true;pk.on('connection',wire);res(api)}
+   else{if(joined){redial();return}const c=dial();let ok=0;c.on('open',()=>{ok=1;joined=true;res(api)});setTimeout(()=>{if(!ok){try{pk.destroy()}catch{}rej(Object.assign(new Error('host'),{type:'host-silent'}))}},9000)}});
+  pk.on('error',e=>{if(joined){resig();redial();return}if(!me||e.type==='peer-unavailable'||e.type==='unavailable-id'){try{pk.destroy()}catch{}rej(e)}});
+  pk.on('disconnected',()=>{if(closed)return;try{pk.reconnect()}catch{}resig()});
   setTimeout(()=>{if(!me){try{pk.destroy()}catch{}rej(Object.assign(new Error('server'),{type:'server-timeout'}))}},9000);
  })}};
 }
