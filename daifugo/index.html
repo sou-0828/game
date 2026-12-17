@@ -57,6 +57,8 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:6px}
 .ranks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding-top:8px}
 .ranks button{min-width:44px;min-height:44px;border-radius:10px;border:2px solid #ffffff40;background:#00000030;font-weight:700}
+.mine .ranks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:6px 10px 0;max-width:430px;margin:0 auto}
+.mine .ranks button{min-width:0;min-height:38px;padding:0}
 .ranks button.on{background:var(--acc);border-color:var(--acc)}
 /* rules */
 .rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-top:10px}
@@ -78,11 +80,13 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 #sky::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 40% at 70% 30%,#6b4fd033,transparent 70%),radial-gradient(ellipse 50% 35% at 20% 70%,#2f8cff22,transparent 70%)}
 .gwrap{max-width:720px;margin:0 auto;padding:0}
 .game{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
-.gtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px 0}
+.gtop{position:relative;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px 0}
 .gtop .sp{flex:1}
 .chip{min-height:36px;border:0;border-radius:10px;background:#0b1433d9;border:1px solid #ffffff2a;padding:0 12px;font-weight:700;font-size:14px}
 .bd{display:inline-block}
-.tbl{flex:1;position:relative;min-height:300px}
+.tbl{flex:1;position:relative;min-height:0}
+body:has(.game){overflow:hidden;overscroll-behavior:none}
+@media(max-height:620px){.opp{scale:.8}.opp.sm{scale:.7}}
 .opp{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;width:104px;transition:filter .2s}
 .opp.sm{scale:.82}
 .fanb{position:relative;height:50px;width:100%;margin-bottom:-14px}
