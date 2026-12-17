@@ -3,98 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1222">
 <title>ドット＆ボックス</title>
-<link rel="stylesheet" href="../shared/ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-#board{width:min(440px,100%)}
-.db{display:grid;gap:0}
-.dot{width:10px;height:10px;border-radius:50%;background:#c9d2ea;place-self:center}
-.edge{border:none;background:#ffffff14;border-radius:4px;padding:0;min-height:14px}
-.edge.h{min-height:10px}.edge.v{min-width:10px}
-.edge.on0{background:#6ee7ff}.edge.on1{background:#ffd23f}
-.edge:not(:disabled):hover{background:#ffffff38}
-.box{display:grid;place-items:center;font-size:26px;font-weight:900;min-height:52px}
-.box.b0{background:#6ee7ff2b;color:#6ee7ff}.box.b1{background:#ffd23f2b;color:#ffd23f}
+:root{--accent:#5ecbff;--accent2:#2f8cff;--accent-ink:#00213d;--w:540px}
+.paper{width:min(480px,100%);margin:0 auto;aspect-ratio:1;border-radius:22px;padding:4%;
+  background:linear-gradient(180deg,#fdfcf7,#f2efe4);box-shadow:var(--shadow);position:relative}
+.paper::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(0deg,#0000 0 22px,#b9d3f0 22px 23px)}
+.paper svg{position:relative;width:100%;height:100%;overflow:visible;display:block}
+.dt{fill:#2b2f45}
+.e{stroke-linecap:round;stroke-width:.13}
+.e.p0{stroke:#2f8cff}.e.p1{stroke:#ff4d6d}
+.e.new{stroke-dasharray:1.2;stroke-dashoffset:1.2;animation:draw .3s var(--ease) forwards}
+.e.lm{filter:drop-shadow(0 0 .08px #000)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.h{stroke:transparent;stroke-width:.42;stroke-linecap:round;cursor:pointer}
+.pv{stroke:#2b2f4522;stroke-width:.1;stroke-linecap:round;stroke-dasharray:.08 .12;pointer-events:none}
+.hit:not(.off):hover+.pv{stroke:#2b2f4566;stroke-dasharray:none}
+.bx{transition:opacity .3s}
+.bx.p0{fill:#2f8cff33}.bx.p1{fill:#ff4d6d33}
+.bx.new{animation:bx .45s var(--spring)}
+@keyframes bx{from{opacity:0;transform:scale(.3)}}
+.bx-l{font-size:.42px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+.bx-l.p0{fill:#2f8cff}.bx-l.p1{fill:#ff4d6d}
+.pick{stroke:#ffd23f;stroke-width:.16;stroke-linecap:round;stroke-dasharray:.1 .1;animation:ants .6s linear infinite;pointer-events:none}
+@keyframes ants{to{stroke-dashoffset:-.2}}
+.conf{display:flex;justify-content:center;gap:8px;margin-top:10px;min-height:44px}
 </style>
 </head>
-<body>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>ドット＆ボックス</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
-<a class="back" href="../">← ゲームメニュー</a>
-<h1>ドット＆ボックス</h1>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><rect x="12" y="12" width="176" height="176" rx="24" fill="#fbf9f1"/><rect x="50" y="50" width="50" height="50" fill="#2f8cff33"/><rect x="100" y="100" width="50" height="50" fill="#ff4d6d33"/><g stroke-width="7" stroke-linecap="round"><path d="M50 50h50v50H50z" stroke="#2f8cff" fill="none"/><path d="M100 100h50v50h-50" stroke="#ff4d6d" fill="none"/><path d="M100 150V100" stroke="#ff4d6d"/><path d="M150 50v50" stroke="#2f8cff"/><path d="M50 150h50" stroke="#ff4d6d" stroke-dasharray="6 8"/></g><g fill="#2b2f45"><circle cx="50" cy="50" r="7"/><circle cx="100" cy="50" r="7"/><circle cx="150" cy="50" r="7"/><circle cx="50" cy="100" r="7"/><circle cx="100" cy="100" r="7"/><circle cx="150" cy="100" r="7"/><circle cx="50" cy="150" r="7"/><circle cx="100" cy="150" r="7"/><circle cx="150" cy="150" r="7"/></g><text x="75" y="84" font-size="28" text-anchor="middle" fill="#2f8cff" font-weight="800">A</text><text x="125" y="134" font-size="28" text-anchor="middle" fill="#ff4d6d" font-weight="800">B</text></svg></div>
+ <h2>ドット＆ボックス</h2><p class="tag">点と点を結んで、四角を完成させよう。<br>最後の1本を引いた人がそのマスをもらえる。</p>
+ <div id="opts" class="opts"></div>
+</section>
 <div id="status"></div>
 <div id="board"></div>
 <div id="panel" class="panel"></div>
-<p class="note">点と点の間に線を引いて、四角を完成させたらそのマスが自分のもの＆もう一回。多く取った方の勝ち。</p>
 </main>
+<template id="rules">
+<p>点と点の間に、交互に1本ずつ線を引いていきます。</p>
+<h4>マスの取り方</h4>
+<ul><li>線を引いて<b>四角形の4辺目</b>を閉じたら、そのマスは自分のもの。</li><li>マスを取ったら<b>続けてもう1本</b>引けます（取れなかったら相手の番）。</li></ul>
+<h4>勝ち負け</h4>
+<ul><li>全部の線が引かれたら終了。<b>マスを多く取った方</b>の勝ち。</li></ul>
+<h4>コツ</h4>
+<ul><li>3辺目を引くと、相手に4辺目を取られてしまいます。</li><li>終盤は「つながったマスの列（チェーン）」をどちらが先に渡すかの勝負。わざと2マス残して相手に渡す高等テクニックも。</li></ul>
+<p>線のあたりをタップすると黄色の点線で<b>選択</b>され、もう一度タップで確定します（設定で1タップにもできます）。</p>
+</template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-
-const N=4; // 4x4 boxes, 5x5 dots
-// edge id: horizontal h(r,c) r=0..4 c=0..3 -> r*4+c ; vertical v(r,c) r=0..3 c=0..4 -> 20+r*5+c
-const HID=(r,c)=>r*4+c, VID=(r,c)=>20+r*5+c;
-function boxEdges(r,c){return[HID(r,c),HID(r+1,c),VID(r,c),VID(r,c+1)];}
+const COL=['#2f8cff','#ff4d6d'],INI=['青','赤'];
+/* 盤: n×n マス。横線 (n+1)*n、縦線 n*(n+1) */
+function geo(n){
+  const H=(r,c)=>r*n+c,V=(r,c)=>(n+1)*n+r*(n+1)+c,E=2*n*(n+1);
+  const boxes=[];for(let r=0;r<n;r++)for(let c=0;c<n;c++)boxes.push([H(r,c),H(r+1,c),V(r,c),V(r,c+1)]);
+  const eb=Array.from({length:E},()=>[]);boxes.forEach((es,b)=>es.forEach(e=>eb[e].push(b)));
+  return{n,H,V,E,boxes,eb};
+}
+let G=geo(4);
+const sides=(e,b)=>G.boxes[b].reduce((a,x)=>a+(e[x]!=null),0);
+function play(s,p,m){ // 戻り値: 取ったマス数
+  s.e[m]=p;let made=0;
+  for(const b of G.eb[m])if(s.boxes[b]==null&&sides(s.e,b)===4){s.boxes[b]=p;s.score[p]++;made++;}
+  return made;
+}
+/* CPU */
+function analyze(e,boxes){
+  const free=[],cap=[],safe=[];
+  for(let i=0;i<G.E;i++){if(e[i]!=null)continue;free.push(i);
+    let c=false,bad=false;for(const b of G.eb[i]){if(boxes[b]!=null)continue;const k=sides(e,b);if(k===3)c=true;if(k===2)bad=true;}
+    if(c)cap.push(i);else if(!bad)safe.push(i);}
+  return{free,cap,safe};
+}
+function greedyGain(e,boxes){ // 相手が貪欲に取れる数
+  e=e.slice();boxes=boxes.slice();let n=0,go=true;
+  while(go){go=false;for(let i=0;i<G.E;i++){if(e[i]!=null)continue;
+    let c=0;for(const b of G.eb[i])if(boxes[b]==null&&sides(e,b)===3)c++;
+    if(c){e[i]=1;for(const b of G.eb[i])if(boxes[b]==null&&sides(e,b)===4){boxes[b]=1;n++;}go=true;}}}
+  return n;
+}
+function doubleDeal(s,cap){ // 2マス残しの手
+  for(const m of cap){
+    const b=G.eb[m].find(x=>s.boxes[x]==null&&sides(s.e,x)===3);
+    const nb=G.eb[m].find(x=>x!==b&&s.boxes[x]==null);
+    if(nb==null||sides(s.e,nb)!==2)continue;
+    // nb の残り辺のうち m 以外
+    const far=G.boxes[nb].find(x=>s.e[x]==null&&x!==m);
+    if(far==null)continue;
+    const other=G.eb[far].find(x=>x!==nb);
+    if(other!=null&&s.boxes[other]==null&&sides(s.e,other)>=2)continue; // チェーンの端でない
+    const rest=s.boxes.filter(v=>v==null).length-2;
+    if(rest>=3)return far;
+  }
+  return null;
+}
+let pend=null;
 GameApp({
   id:'dab',
-  newState:()=>({last:null,e:Array(40).fill(null),boxes:Array(16).fill(null),turn:0,over:false,win:null,score:[0,0]}),
+  newState(){pend=null;const n=+(Kit.opt('size')||4);G=geo(n);const first=(Kit.round+1)%2;
+    return{n,e:Array(G.E).fill(null),boxes:Array(n*n).fill(null),turn:first,first,over:false,win:null,score:[0,0],last:null,k:0};},
   apply(s,p,m){
-    if(s.e[m]!=null)return false;
-    s.e[m]=p;s.last=m;let made=0;
-    for(let r=0;r<4;r++)for(let c=0;c<4;c++){
-      const bi=r*4+c;
-      if(s.boxes[bi]==null&&boxEdges(r,c).every(i=>s.e[i]!=null)){
-        s.boxes[bi]=p;s.score[p]++;made++;
-      }
-    }
-    if(s.boxes.every(v=>v!=null)){s.over=true;
-      s.win=s.score[0]===s.score[1]?-1:(s.score[0]>s.score[1]?0:1);}
+    if(G.n!==s.n)G=geo(s.n);
+    if(typeof m!=='number'||m<0||m>=G.E||s.e[m]!=null)return false;
+    const made=play(s,p,m);s.last=m;s.k++;s.made=made;
+    if(s.boxes.every(v=>v!=null)){s.over=true;s.win=s.score[0]===s.score[1]?-1:(s.score[0]>s.score[1]?0:1);}
     else if(!made)s.turn=1-p;
     return true;
   },
   cpuMove(s,level){
-    const free=s.e.map((v,i)=>v==null?i:-1).filter(i=>i>=0);
-    const completes=i=>{let n=0;
-      for(let r=0;r<4;r++)for(let c=0;c<4;c++)
-        if(s.boxes[r*4+c]==null&&boxEdges(r,c).includes(i)&&
-           boxEdges(r,c).filter(j=>s.e[j]!=null).length===3)n++;
-      return n;};
-    const danger=i=>{let n=0;
-      for(let r=0;r<4;r++)for(let c=0;c<4;c++)
-        if(s.boxes[r*4+c]==null&&boxEdges(r,c).includes(i)&&
-           boxEdges(r,c).filter(j=>s.e[j]!=null).length===2)n++;
-      return n;};
-    if(level===0&&Math.random()<0.6)return free[Math.random()*free.length|0];
-    const win=free.filter(i=>completes(i)>0);
-    if(win.length)return win.sort((a,b)=>completes(b)-completes(a))[0];
-    const safe=free.filter(i=>danger(i)===0);
-    const pool=safe.length?safe:free;
-    return pool[Math.random()*pool.length|0];
+    if(G.n!==s.n)G=geo(s.n);
+    const{free,cap,safe}=analyze(s.e,s.boxes);
+    const rnd=a=>a[Math.random()*a.length|0];
+    if(level===0){
+      if(cap.length&&Math.random()<0.75)return rnd(cap);
+      if(safe.length&&Math.random()<0.6)return rnd(safe);
+      return rnd(free);
+    }
+    if(cap.length){
+      if(level===2&&!safe.length){const d=doubleDeal(s,cap);
+        if(d!=null)return d;
+      }
+      return cap[0];
+    }
+    if(safe.length&&!(level===1&&Math.random()<0.08))return rnd(safe);
+    // 渡すマスが最小になる手
+    let best=null,bv=1e9;
+    for(const m of free){const e=s.e.slice();e[m]=1;const v=greedyGain(e,s.boxes)+Math.random()*0.1;if(v<bv){bv=v;best=m;}}
+    return best;
   },
   status(s,me,mode){
-    const sc='あなた '+s.score[me]+' - '+(mode==='cpu'?'CPU':'相手')+' '+s.score[1-me];
-    if(s.over)return (s.win===-1?'引き分け':s.win===me?'あなたの勝ち！':(mode==='cpu'?'CPUの勝ち':'相手の勝ち'))+'（'+sc+'）';
-    return (s.turn===me?'あなたの番':'相手の番')+'　'+sc;
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.k===0&&s.turn===1)return '相手の参加を待っています…';
+    if(s.turn===me)return s.made&&s.k?'マスを取った！もう1本':'あなたの番：線を1本引こう';
+    return Kit.who(s.turn,me,mode)+'の番';
   },
-  render(el,s,me,mode,onCell){
-    let h='<div class="db" style="grid-template-columns:14px repeat(4,1fr 14px)">';
-    for(let r=0;r<5;r++){
-      for(let c=0;c<5;c++){
-        h+='<div class="dot"></div>';
-        if(c<4){const i=HID(r,c);
-          h+='<button class="edge h '+(s.e[i]!=null?'on'+s.e[i]:'')+(s.last===i?' lastmove':'')+'" data-i="'+i+'" '+(s.e[i]!=null||s.over?'disabled':'')+'></button>';}
-      }
-      if(r<4)for(let c=0;c<5;c++){
-        const i=VID(r,c);
-        h+='<button class="edge v '+(s.e[i]!=null?'on'+s.e[i]:'')+(s.last===i?' lastmove':'')+'" data-i="'+i+'" '+(s.e[i]!=null||s.over?'disabled':'')+'></button>';
-        if(c<4){const b=s.boxes[r*4+c];
-          h+='<div class="box '+(b!=null?'b'+b:'')+'">'+(b==null?'':b===me?'○':'×')+'</div>';}
-      }
-    }
-    el.innerHTML=h+'</div>';
-    el.querySelectorAll('.edge').forEach(c=>c.onclick=()=>onCell(+c.dataset.i));
+  result(s,me,mode){
+    const dt='<b>'+s.score[me]+'</b> マス 対 <b>'+s.score[1-me]+'</b> マス';
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  render(el,s,me,mode,onCell,prev){
+    if(G.n!==s.n)G=geo(s.n);
+    const n=s.n,can=!s.over&&s.turn===me;if(!can)pend=null;
+    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:INI[p]+(p===s.first?'・先手':''),score:s.score[p],on:!s.over&&s.turn===p,color:COL[p],
+      av:'<span style="display:block;width:18px;height:5px;border-radius:3px;background:'+COL[p]+'"></span>'}));
+    const fresh=prev&&prev.k===s.k-1;
+    const ends=m=>{if(m<(n+1)*n){const r=m/n|0,c=m%n;return[c,r,c+1,r];}const k=m-(n+1)*n,r=k/(n+1)|0,c=k%(n+1);return[c,r,c,r+1];};
+    let svg='<svg viewBox="-.1 -.1 '+(n+.2)+' '+(n+.2)+'">';
+    s.boxes.forEach((v,b)=>{if(v==null)return;const r=b/n|0,c=b%n,nw=fresh&&prev.boxes[b]==null;
+      svg+='<rect class="bx p'+v+(nw?' new':'')+'" x="'+(c+.06)+'" y="'+(r+.06)+'" width=".88" height=".88" rx=".08" style="transform-origin:'+(c+.5)+'px '+(r+.5)+'px"/>'+
+        '<text class="bx-l p'+v+'" x="'+(c+.5)+'" y="'+(r+.52)+'">'+(v===me?'★':'●')+'</text>';});
+    for(let m=0;m<G.E;m++){const[x1,y1,x2,y2]=ends(m);const v=s.e[m];
+      if(v!=null)svg+='<line class="e p'+v+(fresh&&s.last===m?' new':'')+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';
+      else{svg+='<line class="h hit'+(can?'':' off')+'" data-m="'+m+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/><line class="pv" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}}
+    if(pend!=null){const[x1,y1,x2,y2]=ends(pend);svg+='<line class="pick" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}
+    for(let r=0;r<=n;r++)for(let c=0;c<=n;c++)svg+='<circle class="dt" cx="'+c+'" cy="'+r+'" r=".09"/>';
+    el.innerHTML=Kit.players(pl)+'<div class="paper">'+svg+'</svg></div><div class="conf"></div>';
+    if(pend!=null){const cf=el.querySelector('.conf');cf.innerHTML='<button class="btn" data-x="c">やめる</button><button class="btn primary" data-x="ok">ここに引く</button>';
+      cf.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const m=pend;pend=null;if(b.dataset.x==='ok')onCell(m);else Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell,null);});}
+    if(can)el.querySelectorAll('.hit').forEach(l=>l.addEventListener('click',()=>{const m=+l.dataset.m;
+      if(Kit.opt('tap')==='1'||pend===m){pend=null;Kit.buzz(8);onCell(m);}else{pend=m;Kit.sfx.tap();Kit.cfg.render(el,Kit.s,Kit.me,Kit.mode,onCell,null);}}));
+    if(fresh){Kit.sfx.place();if(s.made)setTimeout(()=>Kit.sfx.coin(),200);}
   }
 });
-
+Kit.option('size','盤の大きさ',[['3','3×3'],['4','4×4'],['5','5×5']],'4');
+Kit.option('tap','引き方',[['2','確認してから'],['1','1タップ']],'1');
 </script>
 </body>
 </html>
