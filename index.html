@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ゲーム</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 0%,#24346b,#0b1030 60%,#05071a);display:flex;align-items:center;justify-content:center;padding:24px}
+main{width:min(560px,100%)}
+h1{margin:0 0 20px;font-size:28px;letter-spacing:.06em}
+.g{display:flex;align-items:center;gap:16px;padding:18px;margin-bottom:14px;border-radius:18px;background:#ffffff12;border:1px solid #ffffff24;color:inherit;text-decoration:none;transition:transform .15s,background .15s}
+.g:hover,.g:focus-visible{background:#ffffff1f;transform:translateY(-2px)}
+.g:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.i{flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:34px}
+.t1{background:linear-gradient(135deg,#ff8fab,#ffd166)}
+.t2{background:linear-gradient(135deg,#2ec4b6,#2f8cff)}
+b{display:block;font-size:20px;margin-bottom:4px}
+span{color:#c9d2ea;font-size:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<h1>ゲーム</h1>
+<a class="g" href="nokkete-tower/"><div class="i t1" aria-hidden="true">🗼</div><div><b>のっけてタワー</b><span>交代でピースを積み上げて、落としたら負けの物理パズル対戦</span></div></a>
+<a class="g" href="daifugo/"><div class="i t2" aria-hidden="true">🃏</div><div><b>大富豪</b><span>友だちやCPUとオンラインで遊べるトランプの大富豪</span></div></a>
+</main>
+</body>
+</html>
