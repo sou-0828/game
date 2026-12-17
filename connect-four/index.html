@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0e1222">
+<meta name="theme-color" content="#efe9df">
 <title>コネクトフォー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
@@ -15,24 +15,58 @@
 .lane .hov{place-self:center;width:72%;aspect-ratio:1;border-radius:50%;opacity:0;transition:opacity .15s}
 .lane .hov.on{opacity:.9;animation:bob 1s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(5px)}}
-.frame{position:relative;border-radius:20px;padding:3%;background:linear-gradient(180deg,#2f63e0,#1d3fae);box-shadow:var(--shadow),inset 0 2px 0 #ffffff40,inset 0 -6px 0 #0003}
+.scene{perspective:1100px;perspective-origin:50% 0%;padding-bottom:18px;position:relative}
+.stand{position:relative;transform:rotateX(9deg);transform-origin:50% 100%;transform-style:preserve-3d}
+/* 透明アクリルの盤 */
+.frame{position:relative;border-radius:16px;padding:3%;
+  background:linear-gradient(180deg,#ffffff66,#eef3f84d 45%,#dfe7ef59);
+  border:2px solid #ffffffd0;
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 #b9c6d366,inset 2px 0 0 #ffffffaa,inset -2px 0 0 #c7d2dd88,
+    0 6px 0 #cfd8e2,0 7px 0 #b3bfcb,0 18px 30px #6b5a3f30;
+  backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
 .cells{position:relative;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);aspect-ratio:7/6}
 .slot{position:relative;display:grid;place-items:center}
-.slot::before{content:"";position:absolute;width:80%;aspect-ratio:1;border-radius:50%;background:#0b1230;box-shadow:inset 0 4px 6px #000a,0 1px 0 #ffffff30}
-.disc{position:relative;z-index:1;width:78%;aspect-ratio:1;border-radius:50%}
-.disc.p0{background:radial-gradient(circle at 50% 50%,#0000 38%,#0001 39% 44%,#0000 45%),radial-gradient(circle at 35% 30%,#fff3b0,var(--y) 55%,#d99e00)}
-.disc.p1{background:radial-gradient(circle at 50% 50%,#0000 38%,#0001 39% 44%,#0000 45%),radial-gradient(circle at 35% 30%,#ffb3c1,var(--r) 55%,#c41f40)}
-.disc.drop{animation:drop var(--t) cubic-bezier(.5,0,1,.6) both}
-@keyframes drop{0%{transform:translateY(var(--from))}80%{transform:translateY(0)}88%{transform:translateY(-10%)}100%{transform:translateY(0)}}
-.disc.win{box-shadow:0 0 0 3px #fff,0 0 16px #fff;animation:wn .7s ease-in-out infinite alternate}
-@keyframes wn{to{transform:scale(.88)}}
-.disc.lm::after{content:"";position:absolute;inset:40%;border-radius:50%;background:#fff9}
+.slot::before{content:"";position:absolute;width:80%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#00000008 60%,#0000000f);
+  box-shadow:inset 0 3px 4px #00000026,inset 0 -2px 2px #ffffffd0,0 1px 0 #ffffffe0,0 -1px 0 #9fb0c255}
+/* 前面のアクリル板（光の反射） */
+.glass{position:absolute;inset:0;border-radius:14px;pointer-events:none;z-index:2;
+  background:linear-gradient(115deg,#ffffff00 8%,#ffffff55 14%,#ffffff00 22%,#ffffff00 58%,#ffffff33 63%,#ffffff00 70%),
+    linear-gradient(180deg,#ffffff40,#ffffff00 18%)}
+/* コマ：厚み（側面の濃い縁）＋上面の光沢 */
+.disc{position:relative;z-index:1;width:78%;aspect-ratio:1;border-radius:50%;--hi:#fff;--mid:#ccc;--lo:#888;--edge:#555;
+  background:
+    radial-gradient(circle at 50% 50%,#0000 30%,#ffffff40 31% 33%,#0000 34% 44%,#0000002a 45% 48%,#0000 49%),
+    radial-gradient(ellipse 60% 42% at 38% 24%,#ffffffd0,#ffffff00 70%),
+    radial-gradient(circle at 50% 55%,var(--mid) 50%,var(--lo) 72%);
+  box-shadow:inset 0 2px 1px #ffffffa0,inset 0 -3px 2px #00000030,0 3px 0 var(--edge),0 5px 6px #0000004d}
+.disc.p0{--mid:#ffd43b;--lo:#f0b400;--edge:#b98200;--hi:#fff6c4}
+.disc.p1{--mid:#ff4d63;--lo:#e01f3d;--edge:#9c1028;--hi:#ffc2cc}
+.disc.drop{animation:drop var(--t) linear both}
+@keyframes drop{
+  0%{transform:translateY(var(--from));animation-timing-function:cubic-bezier(.55,0,1,.45)}
+  62%{transform:translateY(0) scaleY(.9);animation-timing-function:cubic-bezier(0,.5,.5,1)}
+  76%{transform:translateY(-16%) scaleY(1.02);animation-timing-function:cubic-bezier(.5,0,1,.5)}
+  87%{transform:translateY(0) scaleY(.96);animation-timing-function:cubic-bezier(0,.5,.5,1)}
+  94%{transform:translateY(-4%);animation-timing-function:cubic-bezier(.5,0,1,.5)}
+  100%{transform:translateY(0)}}
+.disc.win{animation:wn .7s ease-in-out infinite alternate;box-shadow:inset 0 2px 1px #ffffffa0,inset 0 -3px 2px #00000030,0 3px 0 var(--edge),0 0 0 3px #fff,0 0 18px 4px #fff}
+@keyframes wn{to{transform:scale(.9)}}
+.disc.lm::after{content:"";position:absolute;inset:-7%;border-radius:50%;box-shadow:0 0 0 2px #ffffffd0;animation:lmp 1.4s ease-out 1}
+@keyframes lmp{from{box-shadow:0 0 0 8px #ffffff00,0 0 0 2px #fff}}
 .cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);z-index:3}
 .cols button{border:0;background:none;padding:0;cursor:pointer;border-radius:12px}
 .cols button:disabled{cursor:default}
-@media(hover:hover){.cols button:not(:disabled):hover{background:#ffffff12}}
-.legs{display:flex;justify-content:space-between;margin:0 6%}
-.legs i{width:18px;height:16px;background:#1d3fae;border-radius:0 0 6px 6px}
+@media(hover:hover){.cols button:not(:disabled):hover{background:linear-gradient(180deg,#ffffff55,#ffffff10)}}
+/* 金属の脚と台 */
+.post{position:absolute;bottom:-14px;width:3.2%;height:58%;border-radius:6px;z-index:4;
+  background:linear-gradient(90deg,#8d96a1,#f4f7fa 35%,#c3cad2 55%,#7c8590);box-shadow:0 2px 4px #0003}
+.post.l{left:-1.6%}.post.r{right:-1.6%}
+.base{position:relative;height:14px;margin:0 1%}
+.base::before{content:"";position:absolute;left:0;right:0;top:3px;height:6px;border-radius:4px;
+  background:linear-gradient(180deg,#f4f7fa,#aeb7c1 60%,#7c8590);box-shadow:0 2px 3px #0003}
+.base i{position:absolute;bottom:-4px;width:9%;height:6px;border-radius:4px;background:linear-gradient(180deg,#e9edf1,#8d96a1)}
+.base i.l{left:-3%}.base i.r{right:-3%}
+.floor{position:absolute;left:4%;right:4%;bottom:0;height:34px;border-radius:50%;background:radial-gradient(closest-side,#6b5a3f40,#6b5a3f00);z-index:-1}
 </style>
 </head>
 <body class="menu">
@@ -139,12 +173,12 @@ GameApp({
     const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:COLN[p]+(p===s.first?'・先手':''),on:!s.over&&s.turn===p,color:CC[p],
       av:'<span class="disc p'+p+'" style="width:22px;display:block"></span>'}));
     const isNew=s.last!=null&&shownN!==s.n;shownN=s.n;
-    let h=Kit.players(pl)+'<div class="c4"><div class="lane">'+[0,1,2,3,4,5,6].map(c=>'<span class="hov disc p'+me+'" data-h="'+c+'"></span>').join('')+'</div><div class="frame"><div class="cells">';
+    let h=Kit.players(pl)+'<div class="c4"><div class="lane">'+[0,1,2,3,4,5,6].map(c=>'<span class="hov disc p'+me+'" data-h="'+c+'"></span>').join('')+'</div><div class="scene"><div class="stand"><div class="frame"><div class="cells">';
     for(let i=0;i<W*H;i++){const v=s.b[i];let d='';
       if(v!=null){const y=i/W|0;const drop=isNew&&i===s.last;
         d='<span class="disc p'+v+(drop?' drop':'')+(s.line&&s.line.includes(i)?' win':'')+(i===s.last&&!s.line?' lm':'')+'" style="'+(drop?'--from:'+(-(y+1.3)*125)+'%;--t:'+(0.18+y*0.06)+'s':'')+'"></span>';}
       h+='<div class="slot">'+d+'</div>';}
-    h+='</div><div class="cols">'+[0,1,2,3,4,5,6].map(c=>'<button data-c="'+c+'" '+(can&&dropRow(s.b,c)>=0?'':'disabled')+' aria-label="'+(c+1)+'列目"></button>').join('')+'</div></div><div class="legs"><i></i><i></i></div></div>';
+    h+='</div><div class="cols">'+[0,1,2,3,4,5,6].map(c=>'<button data-c="'+c+'" '+(can&&dropRow(s.b,c)>=0?'':'disabled')+' aria-label="'+(c+1)+'列目"></button>').join('')+'</div><div class="glass"></div><i class="post l"></i><i class="post r"></i></div><div class="base"><i class="l"></i><i class="r"></i></div></div><div class="floor"></div></div></div>';
     el.innerHTML=h;
     el.querySelectorAll('.cols button').forEach(b=>{const c=+b.dataset.c,hv=el.querySelector('[data-h="'+c+'"]');
       b.onmouseenter=()=>hv.classList.add('on');b.onmouseleave=()=>hv.classList.remove('on');
