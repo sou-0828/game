@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>大富豪 オンライン</title>
 <meta name="claude:search" content="トランプゲーム大富豪（大貧民）を友だちとリアルタイムで対戦できるページ。テーブルを作ってルームコードで集まり、足りない席はCPUが埋める。革命・8切り・11バック・7渡し・10捨て・5スキップ・12ボンバー・都落ち・砂嵐・下克上などのローカルルールをオンオフできる。緑のフェルト卓にカードを並べた見た目で、CPU相手の練習もできる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -141,6 +141,7 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 .logl{display:grid;gap:4px;margin:8px 0 14px;font-size:14px;max-height:60vh;overflow:auto}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .fxc{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 .rfx{position:absolute;inset:0;z-index:3;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 .rfx .blk{position:absolute;inset:0;background:#000;opacity:0}
 .rfx .lb{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .35s cubic-bezier(.2,.9,.2,1)}
@@ -1193,6 +1194,10 @@ document.addEventListener('dragover',e=>{if(!avDropOK()||!e.dataTransfer?.types?
 document.addEventListener('dragleave',()=>{if(dragN>0&&--dragN===0)dragOn(false)});
 document.addEventListener('drop',e=>{dragN=0;dragOn(false);if(!avDropOK())return;const f=imgOf(e.dataTransfer?.files);if(!f)return;e.preventDefault();avFromFile(f)});
 document.addEventListener('paste',e=>{if(!avDropOK())return;const it=[...(e.clipboardData?.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(!it)return;e.preventDefault();avFromFile(it.getAsFile())});
+/* スマホで素早く2回タップしてもブラウザが拡大しないようにする（古いiOS向けの保険）。2回目のタップは自分でクリックとして届ける */
+let lastTouch=0;
+document.addEventListener('touchend',e=>{const now=Date.now(),t=e.target;if(now-lastTouch<350&&e.changedTouches.length===1&&!t.closest('input,textarea,select,label')){e.preventDefault();t.click()}lastTouch=now},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('input',e=>{if(e.target.id==='jc')jcv=e.target.value;if(e.target.id==='nm'){myName=e.target.value.trim().slice(0,10);try{localStorage.setItem('dfg-name',myName)}catch{}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jc')document.querySelector('[data-a=join]')?.click()});
 document.addEventListener('click',e=>{
