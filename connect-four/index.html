@@ -19,21 +19,21 @@
 @keyframes bob{to{transform:translateY(5px)}}
 .scene{perspective:1100px;perspective-origin:50% 0%;padding-bottom:18px;position:relative}
 .stand{position:relative;transform:rotateX(9deg);transform-origin:50% 100%;transform-style:preserve-3d}
-/* 透明アクリルの盤 */
+/* マットブラックの盤（ガンメタルの縁取り） */
 .frame{position:relative;border-radius:16px;padding:3%;
-  background:linear-gradient(180deg,#ffffff66,#eef3f84d 45%,#dfe7ef59);
-  border:2px solid #ffffffd0;
-  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 #b9c6d366,inset 2px 0 0 #ffffffaa,inset -2px 0 0 #c7d2dd88,
-    0 6px 0 #cfd8e2,0 7px 0 #b3bfcb,0 18px 30px #6b5a3f30;
-  backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
+  background:linear-gradient(165deg,#2b2f36,#16181d 38%,#101216 72%,#1d2026);
+  border:2px solid #3a3f47;
+  box-shadow:inset 0 1px 0 #ffffff38,inset 0 -3px 0 #00000090,inset 2px 0 0 #ffffff14,inset -2px 0 0 #00000066,
+    inset 0 0 0 5px #0c0d10,inset 0 0 0 6px #4a5058,
+    0 6px 0 #0b0c0e,0 7px 0 #26292f,0 18px 30px #3a2f1c45}
 .cells{position:relative;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);aspect-ratio:7/6}
 .slot{position:relative;display:grid;place-items:center}
-.slot::before{content:"";position:absolute;width:80%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#00000008 60%,#0000000f);
-  box-shadow:inset 0 3px 4px #00000026,inset 0 -2px 2px #ffffffd0,0 1px 0 #ffffffe0,0 -1px 0 #9fb0c255}
-/* 前面のアクリル板（光の反射） */
+.slot::before{content:"";position:absolute;width:84%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 42%,#26292f,#0a0b0d 68%);
+  box-shadow:inset 0 4px 6px #000000c8,inset 0 -2px 3px #ffffff22,0 0 0 2px #565d66,0 1px 0 #ffffff30,0 -1px 1px #000000a0}
+/* 前面の光の反射（マットブラックの艶） */
 .glass{position:absolute;inset:0;border-radius:14px;pointer-events:none;z-index:2;
-  background:linear-gradient(115deg,#ffffff00 8%,#ffffff55 14%,#ffffff00 22%,#ffffff00 58%,#ffffff33 63%,#ffffff00 70%),
-    linear-gradient(180deg,#ffffff40,#ffffff00 18%)}
+  background:linear-gradient(115deg,#ffffff00 8%,#ffffff1c 14%,#ffffff00 22%,#ffffff00 58%,#ffffff12 63%,#ffffff00 70%),
+    linear-gradient(180deg,#ffffff20,#ffffff00 18%)}
 /* コマ：厚み（側面の濃い縁）＋上面の光沢 */
 .disc{position:relative;z-index:1;width:78%;aspect-ratio:1;border-radius:50%;--hi:#fff;--mid:#ccc;--lo:#888;--edge:#555;
   background:
@@ -61,12 +61,12 @@
 @media(hover:hover){.cols button:not(:disabled):hover{background:linear-gradient(180deg,#ffffff55,#ffffff10)}}
 /* 金属の脚と台 */
 .post{position:absolute;bottom:-14px;width:3.2%;height:58%;border-radius:6px;z-index:4;
-  background:linear-gradient(90deg,#8d96a1,#f4f7fa 35%,#c3cad2 55%,#7c8590);box-shadow:0 2px 4px #0003}
+  background:linear-gradient(90deg,#14161a,#4a5058 35%,#23262c 55%,#0c0d10);box-shadow:0 2px 4px #0006}
 .post.l{left:-1.6%}.post.r{right:-1.6%}
 .base{position:relative;height:14px;margin:0 1%}
 .base::before{content:"";position:absolute;left:0;right:0;top:3px;height:6px;border-radius:4px;
-  background:linear-gradient(180deg,#f4f7fa,#aeb7c1 60%,#7c8590);box-shadow:0 2px 3px #0003}
-.base i{position:absolute;bottom:-4px;width:9%;height:6px;border-radius:4px;background:linear-gradient(180deg,#e9edf1,#8d96a1)}
+  background:linear-gradient(180deg,#4a5058,#1d2026 60%,#0c0d10);box-shadow:0 2px 3px #0006}
+.base i{position:absolute;bottom:-4px;width:9%;height:6px;border-radius:4px;background:linear-gradient(180deg,#33373e,#14161a)}
 .base i.l{left:-3%}.base i.r{right:-3%}
 .floor{position:absolute;left:4%;right:4%;bottom:0;height:34px;border-radius:50%;background:radial-gradient(closest-side,#6b5a3f40,#6b5a3f00);z-index:-1}
 .c3wrap{position:relative;width:min(560px,100%);margin:0 auto}
@@ -213,23 +213,49 @@ const C3={st:'idle',args:null,
     const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:0.2}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
     // 位置：列c→x、行y(0が上)→高さ
     const X=c=>c-3,Y=y=>(H-1-y)*1+0.75;
-    // アクリル板（穴あき）
-    const acr=new T.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:0.13,roughness:0.08,metalness:0,envMapIntensity:0.7,depthWrite:false,side:T.DoubleSide});
+    // マットブラックの盤（穴あき前後板＋ガンメタルの縁・穴リム）
+    const plateM=new T.MeshPhysicalMaterial({color:0x191c21,roughness:0.42,metalness:0.25,clearcoat:0.55,clearcoatRoughness:0.35,envMapIntensity:0.9});
+    const plateBackM=new T.MeshPhysicalMaterial({color:0x101216,roughness:0.5,metalness:0.2,clearcoat:0.35,clearcoatRoughness:0.4,envMapIntensity:0.7});
+    const innerM=new T.MeshStandardMaterial({color:0x14161a,roughness:0.62,metalness:0.3,envMapIntensity:0.55});
+    const gunM=new T.MeshStandardMaterial({color:0x6b747f,metalness:1,roughness:0.3,envMapIntensity:1.1});
+    const chromeM=new T.MeshStandardMaterial({color:0xb8c0c9,metalness:1,roughness:0.22,envMapIntensity:1.15});
     const sh=new T.Shape();const PW=3.62,PB=0.2,PT=6.42;
     sh.moveTo(-PW,PB);sh.lineTo(PW,PB);sh.lineTo(PW,PT);sh.lineTo(-PW,PT);sh.lineTo(-PW,PB);
-    for(let y=0;y<H;y++)for(let c=0;c<W;c++){const h=new T.Path();h.absarc(X(c),Y(y),0.4,0,Math.PI*2,true);sh.holes.push(h);}
-    const pg=new T.ExtrudeGeometry(sh,{depth:0.07,bevelEnabled:true,bevelThickness:0.015,bevelSize:0.015,bevelSegments:2,curveSegments:22});
-    const edgeM=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.55});
-    const front=new T.Mesh(pg,acr);front.position.z=0.19;const back=new T.Mesh(pg,acr);back.position.z=-0.26;
+    for(let y=0;y<H;y++)for(let c=0;c<W;c++){const h=new T.Path();h.absarc(X(c),Y(y),0.43,0,Math.PI*2,true);sh.holes.push(h);}
+    const pg=new T.ExtrudeGeometry(sh,{depth:0.07,bevelEnabled:true,bevelThickness:0.015,bevelSize:0.015,bevelSegments:2,curveSegments:26});
+    const front=new T.Mesh(pg,plateM);front.position.z=0.19;front.receiveShadow=true;
+    const back=new T.Mesh(pg,plateBackM);back.position.z=-0.26;back.receiveShadow=true;
     const board=new T.Group();board.add(front,back);
-    {const eg=new T.EdgesGeometry(pg,30);for(const z of[0.19,-0.26]){const l=new T.LineSegments(eg,edgeM);l.position.z=z;board.add(l);}}
-    // 仕切り・底
+    // 穴のリム（機械加工風のガンメタルリング。空き穴も一目で分かる）
+    const rimG=new T.TorusGeometry(0.43,0.019,12,44);
+    for(let y=0;y<H;y++)for(let c=0;c<W;c++){const r=new T.Mesh(rimG,gunM);r.position.set(X(c),Y(y),0.272);board.add(r);}
+    // 外周の縁取り（ガンメタルの額縁）
+    const trimS=new T.Shape();
+    trimS.moveTo(-3.66,0.12);trimS.lineTo(3.66,0.12);trimS.lineTo(3.66,6.5);trimS.lineTo(-3.66,6.5);trimS.lineTo(-3.66,0.12);
+    const trimH=new T.Path();
+    trimH.moveTo(-3.5,0.27);trimH.lineTo(3.5,0.27);trimH.lineTo(3.5,6.34);trimH.lineTo(-3.5,6.34);trimH.lineTo(-3.5,0.27);
+    trimS.holes.push(trimH);
+    const trim=new T.Mesh(new T.ExtrudeGeometry(trimS,{depth:0.035,bevelEnabled:true,bevelThickness:0.012,bevelSize:0.012,bevelSegments:2}),gunM);
+    trim.position.z=0.258;board.add(trim);
+    // 四隅のネジ（クロームの頭＋溝）
+    const screwG=new T.CylinderGeometry(0.052,0.052,0.03,20);screwG.rotateX(Math.PI/2);
+    const slotG=new T.BoxGeometry(0.07,0.014,0.012);
+    for(const sx of[-1,1])for(const sy of[0.195,6.42]){
+      const sc1=new T.Mesh(screwG,chromeM);sc1.position.set(sx*3.58,sy,0.305);board.add(sc1);
+      const sl=new T.Mesh(slotG,innerM);sl.position.set(sx*3.58,sy,0.32);sl.rotation.z=sx*sy;board.add(sl);}
+    // 仕切り・側壁・底（内側は一段暗いチャコール）
     const divG=new T.BoxGeometry(0.05,PT-PB,0.38);
-    for(let c=0;c<=W;c++){const d=new T.Mesh(divG,acr);d.position.set(X(c)-0.5,(PT+PB)/2,-0.02);if(c===0||c===W)d.scale.x=2.2;board.add(d);}
-    const bot=new T.Mesh(new T.BoxGeometry(PW*2,0.08,0.5),acr);bot.position.set(0,PB+0.02,-0.02);board.add(bot);
+    for(let c=0;c<=W;c++){const d=new T.Mesh(divG,innerM);d.position.set(X(c)-0.5,(PT+PB)/2,-0.02);if(c===0||c===W)d.scale.x=2.2;board.add(d);}
+    for(const sx of[-1,1]){const w=new T.Mesh(new T.BoxGeometry(0.09,PT-PB,0.56),plateBackM);w.position.set(sx*3.6,(PT+PB)/2,-0.02);board.add(w);}
+    const bot=new T.Mesh(new T.BoxGeometry(PW*2,0.08,0.5),innerM);bot.position.set(0,PB+0.02,-0.02);board.add(bot);
+    // 台座（ブラックの台＋細いアンバー色のライン）
+    const plinth=new T.Mesh(new T.BoxGeometry(7.5,0.17,0.86),plateM);plinth.position.set(0,0.085,-0.02);plinth.castShadow=true;plinth.receiveShadow=true;board.add(plinth);
+    const plinthEdge=new T.Mesh(new T.BoxGeometry(7.5,0.035,0.88),gunM);plinthEdge.position.set(0,0.178,-0.02);board.add(plinthEdge);
+    const accent=new T.Mesh(new T.BoxGeometry(2.4,0.028,0.02),new T.MeshStandardMaterial({color:0xffb400,roughness:0.35,metalness:0.4,emissive:0x7a4d00,emissiveIntensity:0.55}));
+    accent.position.set(0,0.085,0.42);board.add(accent);
     sc.add(board);
-    // 金属の支柱と脚
-    const metal=new T.MeshStandardMaterial({color:0xd9dee4,metalness:1,roughness:0.22});
+    // 黒金属の支柱と脚
+    const metal=new T.MeshStandardMaterial({color:0x23262c,metalness:0.9,roughness:0.34,envMapIntensity:1.0});
     const postG=new T.CylinderGeometry(0.08,0.08,3.4,20);const footG=new T.BoxGeometry(0.16,0.08,2.0);
     for(const sx of[-1,1]){const p=new T.Mesh(postG,metal);p.position.set(sx*3.78,1.7,-0.02);p.castShadow=true;sc.add(p);
       const f=new T.Mesh(footG,metal);f.position.set(sx*3.78,0.04,-0.02);f.castShadow=true;f.receiveShadow=true;sc.add(f);
