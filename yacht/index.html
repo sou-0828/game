@@ -57,6 +57,58 @@
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .c3wrap .rollrow{margin-top:4px}
 
+/* ===== スタート画面（本家寄せ：木目テーブル＋赤フェルトトレイ＋スコア表） ===== */
+body.menu{
+  background:
+    radial-gradient(120% 90% at 50% 0%,#ffffff2e,transparent 55%),
+    repeating-linear-gradient(0deg,transparent 0 118px,#6e451f66 118px 121px,transparent 121px 240px),
+    repeating-linear-gradient(1deg,#0000000d 0 1px,transparent 1px 26px,#ffffff12 26px 27px,transparent 27px 58px),
+    linear-gradient(180deg,#d9ac72,#c99a5f 45%,#b9854c);
+  background-attachment:fixed;color:#2b1c0e}
+body.menu .top h1{color:#2b1c0e}
+body.menu .ib{background:#fffdf4cc;border:2px solid #2a2a30;color:#2b1c0e;box-shadow:0 4px 0 #00000033}
+body.menu .hero{padding-top:2px}
+body.menu .hero .art{width:min(520px,94vw);aspect-ratio:4/3;margin:0;filter:drop-shadow(0 24px 24px #4a2c0c55)}
+body.menu .hero h2{font-size:clamp(44px,9vw,64px);color:#2b1c0e;background:none;-webkit-text-fill-color:#2b1c0e;
+  text-shadow:0 2px 0 #fff8,0 5px 0 #00000022}
+body.menu .hero h2::after{content:"";display:block;height:8px;margin:6px auto 0;width:72%;border-radius:99px;
+  background:linear-gradient(90deg,#b3242e,#e8364f);box-shadow:inset 0 2px 0 #ffffff55,0 3px 6px #0004}
+body.menu .hero p.tag{color:#4a341c;font-weight:700}
+.minisheet{width:min(340px,88vw);margin:2px auto 14px;background:#fffdf4;color:#1d1d22;border:2px solid #2a2a30;
+  border-radius:6px;overflow:hidden;box-shadow:0 8px 18px #4a2c0c44;transform:rotate(-1.2deg);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;font-size:12px;text-align:left}
+.minisheet div{display:flex;justify-content:space-between;padding:5px 12px;border-bottom:1px solid #9a958a}
+.minisheet div:last-child{border-bottom:0}
+.minisheet .hd{background:#232329;color:#fff;font-weight:800}
+.minisheet b{background:#ffe45c;border-left:1px solid #c9c3b4;margin:-5px -12px -5px 0;padding:5px 18px;min-width:74px;text-align:center}
+body.menu .opts{width:min(420px,100%)}
+body.menu .opt>span{color:#4a341c;font-weight:800}
+body.menu .pills{background:#fffdf4b3;border:2px solid #2a2a30}
+body.menu .pills button{color:#5a4630}
+body.menu .pills button.on{background:#232329;color:#ffe45c}
+body.menu .panel{background:#fffdf4;border:2px solid #2a2a30;border-radius:8px;color:#1d1d22;
+  box-shadow:0 10px 24px #4a2c0c55,inset 0 34px 0 #232329;position:relative;padding-top:48px}
+body.menu .panel::before{content:"得点表";position:absolute;top:0;left:0;right:0;height:34px;display:grid;place-items:center;
+  color:#fff;font-weight:800;letter-spacing:.3em;font-size:14px}
+body.menu .panel button{background:#fff;border:2px solid #2a2a30;color:#1d1d22;box-shadow:0 3px 0 #2a2a30}
+body.menu .panel button.primary{background:linear-gradient(180deg,#f04452,#c81e33);color:#fff;border-color:#7d121c;box-shadow:0 5px 0 #7d121c,0 10px 18px #7d121c55}
+body.menu .panel button[data-act=host]::before{color:#6b5636}
+body.menu .panel #joinCode{background:#fff;border:2px solid #2a2a30;color:#1d1d22}
+body.menu .panel button[data-act=sound]{background:none;border:0;box-shadow:none;color:#6b5636}
+@media (min-width:768px){
+  body.menu main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,.75fr);
+    grid-template-areas:"art side" "art panel";column-gap:44px;align-items:center;width:min(1280px,100%)}
+  body.menu .top{width:min(1280px,100%)}
+  body.menu .hero{display:contents}
+  body.menu .hero .art{grid-area:art;width:100%;max-width:720px;justify-self:center}
+  .hero-side{grid-area:side;text-align:center}
+  body.menu .panel{grid-area:panel;width:100%}
+}
+@media (max-width:767px){.hero-side{display:contents}
+  body.menu .hero .art{width:min(400px,92vw)}
+  body.menu .hero h2{font-size:42px}
+  .minisheet{margin-bottom:8px}.minisheet div{padding:4px 12px}.minisheet b{margin:-4px -12px -4px 0;padding:4px 18px}}
+
 /* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
 @media (min-width:768px){
   :root{--w:1540px}
@@ -98,9 +150,46 @@
 <header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>ヨット</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
 <section class="hero">
- <div class="art"><svg viewBox="0 0 200 200"><ellipse cx="100" cy="160" rx="80" ry="16" fill="#0004"/><g transform="rotate(-14 70 100)"><rect x="30" y="60" width="80" height="80" rx="18" fill="#fff"/><g fill="#222"><circle cx="50" cy="80" r="8"/><circle cx="90" cy="80" r="8"/><circle cx="70" cy="100" r="8"/><circle cx="50" cy="120" r="8"/><circle cx="90" cy="120" r="8"/></g></g><g transform="rotate(12 135 115)"><rect x="98" y="78" width="74" height="74" rx="17" fill="#fff"/><circle cx="135" cy="115" r="13" fill="#e8364f"/></g><g transform="rotate(30 150 50)"><rect x="125" y="25" width="50" height="50" rx="12" fill="#fff" opacity=".9"/><g fill="#222"><circle cx="138" cy="38" r="5"/><circle cx="162" cy="62" r="5"/><circle cx="150" cy="50" r="5"/></g></g></svg></div>
- <h2>ヨット</h2><p class="tag">5つのサイコロで役を作る、得点勝負のダイスゲーム。<br>どの役に記入するかの判断がカギ。</p>
- <div id="opts" class="opts"></div>
+ <div class="art"><svg viewBox="0 0 640 480" role="img" aria-label="赤いトレイとサイコロとダイスカップ">
+  <defs>
+   <radialGradient id="felt" cx="50%" cy="38%" r="75%"><stop offset="0%" stop-color="#c62b38"/><stop offset="70%" stop-color="#9e1b26"/><stop offset="100%" stop-color="#6d0e18"/></radialGradient>
+   <linearGradient id="die" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#eef0f6"/><stop offset="100%" stop-color="#c9cedd"/></linearGradient>
+   <linearGradient id="cup" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#3a3f4a"/><stop offset="35%" stop-color="#14161c"/><stop offset="100%" stop-color="#2b2e36"/></linearGradient>
+   <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#565d6b"/><stop offset="100%" stop-color="#1e2128"/></linearGradient>
+  </defs>
+  <ellipse cx="300" cy="432" rx="262" ry="30" fill="#4a2c0c" opacity=".35"/>
+  <rect x="52" y="84" width="452" height="338" rx="42" fill="url(#rim)"/>
+  <rect x="66" y="96" width="424" height="314" rx="36" fill="#2b2e36"/>
+  <rect x="80" y="108" width="396" height="290" rx="30" fill="#454c59"/>
+  <rect x="94" y="120" width="368" height="266" rx="24" fill="url(#felt)"/>
+  <g fill="#00000038" stroke="#ffffff2e"><rect x="112" y="134" width="58" height="34" rx="8"/><rect x="180" y="134" width="58" height="34" rx="8"/><rect x="248" y="134" width="58" height="34" rx="8"/><rect x="316" y="134" width="58" height="34" rx="8"/><rect x="384" y="134" width="58" height="34" rx="8"/></g>
+  <g>
+   <g transform="rotate(-12 170 268)"><rect x="122" y="220" width="96" height="96" rx="20" fill="url(#die)"/><rect x="122" y="292" width="96" height="24" rx="12" fill="#00000014"/><g fill="#1c1c22"><circle cx="146" cy="244" r="10"/><circle cx="194" cy="244" r="10"/><circle cx="170" cy="268" r="10"/><circle cx="146" cy="292" r="10"/><circle cx="194" cy="292" r="10"/></g></g>
+   <g transform="rotate(9 292 300)"><rect x="244" y="252" width="96" height="96" rx="20" fill="url(#die)"/><rect x="244" y="324" width="96" height="24" rx="12" fill="#00000014"/><circle cx="292" cy="300" r="17" fill="#d81f38"/></g>
+   <g transform="rotate(-6 392 240)"><rect x="352" y="200" width="80" height="80" rx="17" fill="url(#die)"/><g fill="#1c1c22"><circle cx="374" cy="222" r="8"/><circle cx="410" cy="258" r="8"/><circle cx="392" cy="240" r="8"/></g></g>
+   <g transform="rotate(16 180 362)"><rect x="146" y="328" width="68" height="68" rx="15" fill="url(#die)"/><g fill="#1c1c22"><circle cx="164" cy="346" r="7"/><circle cx="196" cy="346" r="7"/><circle cx="164" cy="378" r="7"/><circle cx="196" cy="378" r="7"/></g></g>
+   <g transform="rotate(-18 402 348)"><rect x="368" y="314" width="68" height="68" rx="15" fill="url(#die)"/><g fill="#1c1c22"><circle cx="386" cy="332" r="7"/><circle cx="418" cy="332" r="7"/><circle cx="386" cy="348" r="7"/><circle cx="418" cy="348" r="7"/><circle cx="386" cy="364" r="7"/><circle cx="418" cy="364" r="7"/></g></g>
+  </g>
+  <g transform="rotate(7 548 300)">
+   <ellipse cx="548" cy="428" rx="74" ry="16" fill="#4a2c0c" opacity=".35"/>
+   <path d="M486 196 L496 404 Q548 428 600 404 L610 196 Z" fill="url(#cup)"/>
+   <ellipse cx="548" cy="196" rx="62" ry="20" fill="#05070a"/>
+   <ellipse cx="548" cy="196" rx="62" ry="20" fill="none" stroke="#565d6b" stroke-width="6"/>
+   <path d="M492 250 Q548 272 604 250" fill="none" stroke="#e8364f" stroke-width="4" stroke-dasharray="9 7"/>
+   <path d="M498 392 Q548 414 598 392" fill="none" stroke="#e8364f" stroke-width="4" stroke-dasharray="9 7"/>
+   <rect x="510" y="214" width="16" height="176" rx="8" fill="#ffffff" opacity=".14"/>
+  </g>
+ </svg></div>
+ <div class="hero-side">
+  <h2>ヨット</h2><p class="tag">5つのサイコロで役を作る、得点勝負のダイスゲーム。<br>どの役に記入するかの判断がカギ。</p>
+  <div class="minisheet" aria-hidden="true">
+   <div class="hd"><span>役</span><span>得点</span></div>
+   <div><span>フルハウス</span><b>25</b></div>
+   <div><span>L.ストレート</span><b>30</b></div>
+   <div><span>ヨット</span><b>50</b></div>
+  </div>
+  <div id="opts" class="opts"></div>
+ </div>
 </section>
 <div id="status"></div>
 <div id="board"></div>
