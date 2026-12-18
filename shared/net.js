@@ -40,7 +40,8 @@ const SFX={
 
 window.GameApp=function(cfg){
   const $=id=>document.getElementById(id);
-  let mode='menu',me=0,state=null,peer=null,conn=null,code='';
+  let mode='menu',me=0,state=null,peer=null,conn=null,code='',waiting=false,hostSeq=0;
+  const emit=(name,detail)=>document.dispatchEvent(new CustomEvent(name,{detail}));
   let cpuTimer=null,tickTimer=null,level=+(localStorage.getItem('game-level')||1);
   let wins=[0,0],draws=0,counted=false,prevOver=false;
   const statusEl=$('status'),boardEl=$('board'),panelEl=$('panel');
@@ -52,7 +53,7 @@ window.GameApp=function(cfg){
     statusEl.className=cls||'';
   }
   function renderScore(){
-    if(mode==='menu'||cfg.solo||!state){scoreEl.innerHTML='';return;}
+    if(mode==='menu'||cfg.solo){scoreEl.innerHTML='';return;}
     const opp=mode==='cpu'?'CPU':'相手';
     scoreEl.innerHTML='<div>あなた<b>'+wins[me]+'</b></div><div>引き分け<b>'+draws+'</b></div><div>'+opp+'<b>'+wins[1-me]+'</b></div>';
   }
@@ -68,7 +69,7 @@ window.GameApp=function(cfg){
     }
   }
   function render(){
-    if(!state){if(mode==='host'||mode==='guest')lobby();else boardEl.innerHTML='';renderScore();return;}
+    if(!state){boardEl.innerHTML='';renderScore();return;}
     cfg.render(boardEl,state,me,mode,onCell);
     const myTurn=!state.over&&state.turn===me&&mode!=='menu';
     setStatus(cfg.status(state,me,mode),state.over?'over':myTurn?'myturn':'');
@@ -100,26 +101,6 @@ window.GameApp=function(cfg){
     panel((extra||'')+'<button class="primary" data-act="rematch">もう一回</button>'+
       '<button data-act="leave">やめる</button>'+soundBtn());
   }
-  let guestLost=false;
-  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-  function lobby(){
-    const host=mode==='host',ok=!!(conn&&conn.open)&&!guestLost,link=location.origin+location.pathname+'#'+code;
-    const pl=(name,sub,on)=>'<div class="lb-p'+(on?' on':'')+'"><span class="lb-av">'+(on?'●':'…')+'</span><b>'+name+'</b><small>'+sub+'</small></div>';
-    boardEl.innerHTML='<div class="lobby"><div class="lb-h">ルームコード</div><div class="lb-code">'+esc(code)+'</div>'+
-      (host?'<div class="lb-inv"><input readonly value="'+esc(link)+'"><button data-act="copy">コピー</button></div>'+
-        '<p class="lb-note">招待リンクを友だちに送るか、コードを伝えてね。友だちは同じゲームを開いて「参加する」を押すだけ。</p>':'')+
-      '<div class="lb-pl">'+(host?pl('あなた','ホスト',true)+pl(ok?'相手':'まだいません',ok?'参加しました':'参加を待っています…',ok)
-        :pl('ホスト',ok?'参加中':'接続が切れました',ok)+pl('あなた','参加しました',ok))+'</div>'+
-      (host?'<button class="primary lb-go" data-act="start"'+(ok?'':' disabled')+'>ゲーム開始</button>'
-        :'<p class="lb-note">'+(ok?'ホストが開始するのを待っています…':guestLost?'ホストが退出しました。「やめる」でメニューに戻れます。':'接続しています…')+'</p>')+'</div>';
-    boardEl.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
-    if(host)setStatus(ok?'相手が参加しました！「ゲーム開始」を押してね':'相手の参加を待っています… コード '+code,ok?'myturn':'');
-    else setStatus(ok?'ホストが開始するのを待っています…':guestLost?'ホストが退出しました':'接続中…');
-  }
-  function toLobby(){
-    clearTimeout(cpuTimer);clearTimeout(tickTimer);state=null;counted=false;prevOver=false;
-    cfg.onLobby&&cfg.onLobby();panel('<button data-act="leave">やめる</button>'+soundBtn());render();
-  }
   function broadcast(){if(conn&&conn.open)conn.send({t:'state',s:state});}
   function scheduleCpu(){
     clearTimeout(cpuTimer);
@@ -138,39 +119,30 @@ window.GameApp=function(cfg){
   function fresh(){state=cfg.newState();counted=false;prevOver=false;}
   function startCpu(){mode='cpu';me=0;fresh();gamePanel();render();scheduleCpu();
     if(cfg.solo&&cfg.onStart)cfg.onStart(state,render);}
-  function waiting(){return mode==='host'&&!(conn&&conn.open);}
-  function syncWait(){document.body.classList.toggle('net-wait',waiting());}
   function onCell(m){
     if(!state||state.over||state.lock||mode==='menu')return;
-    if(waiting()){SFX.bad();setStatus(conn?'相手が退出したよ':'相手の参加を待ってる… コードは '+code);return;}
     if(state.turn!==me){SFX.bad();return;}
     if(mode==='guest'){if(conn&&conn.open)conn.send({t:'move',m});SFX.place();return;}
     if(cfg.apply(state,me,m)){SFX.place();afterMove();}
     else SFX.bad();
   }
   async function act(a){
+    if(waiting&&a!=='leave')return;
     if(a==='cpu')startCpu();
     else if(a.startsWith('level')){level=+a.slice(5);localStorage.setItem('game-level',level);menuPanel();}
     else if(a==='sound'){soundOn=!soundOn;localStorage.setItem('game-sound',soundOn?'on':'off');
       mode==='menu'?menuPanel():gamePanel(lastExtra);}
     else if(a==='host')startHost();
-    else if(a==='start'){
-      if(mode!=='host'||!conn||!conn.open||state)return;
-      fresh();gamePanel(lastExtra);syncWait();render();broadcast();scheduleTick();
-    }
     else if(a==='join'){
       const c=($('joinCode').value||'').trim();
       if(!/^\d{4}$/.test(c)){setStatus('4桁のコードを入れてね');SFX.bad();return;}
       startGuest(c);
     }
     else if(a==='copy'){
-      const link=location.origin+location.pathname+'#'+code;
-      try{await navigator.clipboard.writeText(link);setStatus('招待リンクをコピーしたよ');}
-      catch(e){const i=boardEl.querySelector('.lb-inv input');if(i){i.select();}setStatus('リンクを長押ししてコピーしてね');}
+      try{await navigator.clipboard.writeText(code);setStatus('コード '+code+' をコピーしたよ');}
+      catch(e){setStatus('コードは '+code);}
     }
     else if(a==='rematch'){
-      if(waiting())return;
-      if(!state)return;
       if(mode==='guest'){if(conn&&conn.open)conn.send({t:'rematch'});setStatus('相手に再戦をお願いしたよ');return;}
       fresh();render();broadcast();scheduleCpu();
     }
@@ -178,58 +150,69 @@ window.GameApp=function(cfg){
   }
   let lastExtra='';
   function leave(){
+    hostSeq++;waiting=false;emit('hostwait-end');
     clearTimeout(cpuTimer);clearTimeout(tickTimer);
     try{conn&&conn.close()}catch(e){}
     try{peer&&peer.destroy()}catch(e){}
-    peer=null;conn=null;mode='menu';state=null;boardEl.innerHTML='';lastExtra='';guestLost=false;syncWait();
-    if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+    peer=null;conn=null;mode='menu';state=null;boardEl.innerHTML='';lastExtra='';
     setStatus('モードを選んでね');menuPanel();renderScore();
   }
   async function startHost(retry){
+    const seq=++hostSeq;
+    code=newCode();mode='host';me=0;fresh();waiting=true;
+    lastExtra='<span class="note">コード</span><span class="code">'+code+'</span><button data-act="copy">コピー</button>';
+    /* 待機中はスタート画面のまま。start.js が左側に待機カードを出す */
+    emit('hostwait',{code});
+    setStatus('相手の参加を待ってる… コードは '+code);
     await loadTurn();
-    code=newCode();mode='host';me=0;guestLost=false;
-    lastExtra='<span class="note">ルーム</span><span class="code">'+code+'</span>';
-    syncWait();toLobby();
+    if(seq!==hostSeq||!waiting)return;
     peer=new Peer(cfg.id+'-sou0828-'+code,ICE());
     peer.on('connection',c=>{
       if(conn&&conn.open){c.on('open',()=>c.send({t:'full'}));return;}
       conn=c;
-      c.on('open',()=>{SFX.join();syncWait();toLobby();c.send({t:'lobby'});});
+      c.on('open',()=>{
+        if(seq!==hostSeq)return;
+        waiting=false;emit('hostwait-end');
+        SFX.join();gamePanel(lastExtra);broadcast();render();
+        setStatus(cfg.status(state,me,mode));
+      });
       c.on('data',m=>{
         if(!m)return;
         if(m.t==='move'&&state.turn===1&&!state.over&&!state.lock){
           if(cfg.apply(state,1,m.m)){SFX.place();afterMove();}
-        }else if(m.t==='rematch'&&state){fresh();render();broadcast();}
+        }else if(m.t==='rematch'){fresh();render();broadcast();}
       });
-      c.on('close',()=>{if(conn!==c)return;conn=null;syncWait();if(mode!=='host')return;toLobby();setStatus('相手が退出しました。新しい相手を待っています… コード '+code);});
+      c.on('close',()=>{conn=null;setStatus('相手が退出したよ');});
     });
     peer.on('error',e=>{
+      if(seq!==hostSeq)return;
       if(e.type==='unavailable-id'&&!retry){try{peer.destroy()}catch(_){}startHost(true);}
-      else if(mode==='host'&&!conn)setStatus('接続できなかった。もう一度ためしてね');
+      else if(mode==='host'&&!conn){setStatus('接続できなかった。もう一度ためしてね');
+        emit('hostwait-error',{message:'接続できなかった。もう一度ためしてね'});}
     });
   }
   async function startGuest(c){
     await loadTurn();
-    mode='guest';me=1;code=c;state=null;guestLost=false;
-    lastExtra='<span class="note">ルーム</span><span class="code">'+c+'</span>';
-    toLobby();
+    mode='guest';me=1;code=c;state=null;boardEl.innerHTML='';
+    lastExtra='<span class="note">コード '+c+'</span>';
+    gamePanel(lastExtra);
+    setStatus('接続中…');
     peer=new Peer(ICE());
     peer.on('open',()=>{
       conn=peer.connect(cfg.id+'-sou0828-'+c,{reliable:true});
       let opened=false;
-      conn.on('open',()=>{opened=true;SFX.join();render();});
+      conn.on('open',()=>{opened=true;SFX.join();setStatus('接続できた。相手の開始を待ってる…');});
       conn.on('data',m=>{
         if(!m)return;
         if(m.t==='state'){
-          const wasOver=state&&state.over,first=!state;
-          state=m.s;if(first)gamePanel(lastExtra);
+          const wasOver=state&&state.over;
+          state=m.s;
           if(!wasOver&&!state.over)counted=false;
           render();
         }
-        else if(m.t==='lobby'){if(state)toLobby();else render();}
-        else if(m.t==='full'){opened=true;try{conn.close()}catch(e){}conn=null;boardEl.innerHTML='';setStatus('その部屋はもう対戦中だよ');}
+        else if(m.t==='full')setStatus('その部屋はもう対戦中だよ');
       });
-      conn.on('close',()=>{if(mode!=='guest'||!conn)return;guestLost=true;toLobby();});
+      conn.on('close',()=>setStatus('接続が切れたよ'));
       setTimeout(()=>{if(!opened&&mode==='guest')setStatus('部屋が見つからない。コードを確かめてね');},9000);
     });
     peer.on('error',e=>{
@@ -237,11 +220,8 @@ window.GameApp=function(cfg){
       else if(mode==='guest'&&!state)setStatus('接続できなかった。もう一度ためしてね');
     });
   }
+  window.GameHostWaitCancel=()=>{if(waiting)leave();};
   setStatus('モードを選んでね');
   menuPanel();
-  function fromHash(){const h=location.hash.slice(1);
-    if(mode==='menu'&&!cfg.solo&&/^\d{4}$/.test(h)&&$('joinCode')){$('joinCode').value=h;
-      setStatus('招待されたルーム '+h+'：「参加する」を押してね','myturn');}}
-  fromHash();window.addEventListener('hashchange',fromHash);
 };
 })();

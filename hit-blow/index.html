@@ -2,45 +2,47 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=3"></script>
 <meta name="theme-color" content="#0e1222">
 <title>ヒット＆ブロー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=3">
 <style>
-:root{--accent:#2ee6b6;--accent2:#12b48c;--accent-ink:#00281e;--w:520px;--hit:#ff5d73;--blow:#efae00}
+:root{--accent:#2ee6b6;--accent2:#12b48c;--accent-ink:#00281e;--w:520px;--hit:#ff5d73;--blow:#ffd23f}
 .secret{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-bottom:10px}
 .secret .lb{font-size:11px;color:var(--sub);font-weight:700;line-height:1.3}
 .digs{display:flex;gap:5px}
 .dg{width:clamp(34px,10vw,42px);height:clamp(42px,12vw,50px);border-radius:11px;display:grid;place-items:center;font-size:clamp(20px,6vw,26px);font-weight:800;font-variant-numeric:tabular-nums;
-  background:#fff;border:1.5px solid var(--line)}
-.dg.q{color:var(--mute)}
+  background:#0006;border:1px solid #ffffff22}
+.dg.q{color:#ffffff40}
 .dg.rv{background:linear-gradient(180deg,#fff,#dfe3ee);color:#1d2233;animation:rv .5s var(--spring) both}
 @keyframes rv{from{transform:rotateX(90deg)}}
 .dg.sm{width:24px;height:30px;font-size:16px;border-radius:7px}
 .inp{display:flex;justify-content:center;gap:8px;margin:4px 0 10px}
-.inp .dg{width:clamp(48px,14vw,58px);height:clamp(58px,17vw,70px);font-size:clamp(28px,9vw,36px);background:#fff;border:2px solid var(--line)}
+.inp .dg{width:clamp(48px,14vw,58px);height:clamp(58px,17vw,70px);font-size:clamp(28px,9vw,36px);background:#0005;border:2px solid #ffffff22}
 .inp .dg.cur{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
-.inp .dg.f{background:color-mix(in srgb,var(--accent) 12%,#fff);animation:pop .2s var(--spring)}
+.inp .dg.f{background:#ffffff14;animation:pop .2s var(--spring)}
 .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
-.pad button{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:0 3px 0 var(--line);font-size:22px;font-weight:800;cursor:pointer;transition:transform .1s}
+.pad button{min-height:50px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,#ffffff1c,#ffffff0c);font-size:22px;font-weight:800;cursor:pointer;transition:transform .1s}
 .pad button:active{transform:scale(.93)}
 .pad button:disabled{opacity:.25}
-.pad button.x{color:var(--mute);text-decoration:line-through}
+.pad button.x{color:#ffffff40;text-decoration:line-through}
 .acts{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:7px;margin-top:7px}
 .acts .btn{min-height:50px}
 .tabs{display:flex;gap:6px;margin:14px 0 8px}
 .tabs button{flex:1;min-height:38px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--sub);font-weight:700;cursor:pointer}
-.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button.on{background:var(--surface2);color:#fff}
 .log{display:flex;flex-direction:column;gap:6px;min-height:60px}
 .row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
 .row.nw{animation:rise .35s var(--ease)}
 .row .no{width:20px;color:var(--mute);font-size:12px;font-weight:800}
-.row .digs .dg{width:30px;height:36px;font-size:19px;background:var(--surface2)}
+.row .digs .dg{width:30px;height:36px;font-size:19px;background:#0004}
 .row .res{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
 .pegs{display:grid;grid-template-columns:repeat(2,12px);gap:3px}
-.pegs i{width:12px;height:12px;border-radius:50%;background:#0000001a}
+.pegs i{width:12px;height:12px;border-radius:50%;background:#ffffff14}
 .pegs i.h{background:var(--hit);box-shadow:0 0 6px var(--hit)}.pegs i.b{background:var(--blow)}
 .res .h{color:var(--hit)}.res .b{color:var(--blow)}
 .row.win{border-color:var(--hit);background:#ff5d7322}
@@ -53,6 +55,65 @@
 .setup h3{text-align:center;margin:6px 0 2px;font-size:17px}
 .setup p{text-align:center;color:var(--sub);font-size:12px;margin:0 0 10px}
 .wait{text-align:center;color:var(--sub);padding:30px 0}
+.c3wrap{position:relative;width:min(540px,100%);margin:0 auto 4px}
+.c3{position:relative;width:100%;height:min(345px,calc((100vw - 28px)*0.8),52vh);touch-action:manipulation}
+.c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+
+/* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
+@media (min-width:768px){
+  :root{--w:1540px}
+  main,.top{width:min(1540px,100%)}
+  .hero .art{width:330px}
+  #status{font-size:16px;padding:8px 26px}
+
+  body{padding:10px 28px 12px}
+  .top{height:46px}
+  #status{min-height:40px;margin:2px auto 8px}
+  .panel{margin-top:10px}.panel button{min-height:44px}
+  .scorebar{margin-top:8px}.scorebar div{padding:4px}.scorebar b{font-size:16px}
+  #board{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,470px);
+    grid-template-areas:"players players" "board secret" "board tabs" "board log" "board memo" "board acts";
+    grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+    column-gap:30px;height:calc(100dvh - 226px);min-height:540px}
+  .players{grid-area:players;margin:0 0 14px}
+  .pl{padding:12px 16px}.pl .sc{font-size:28px}.pl .nm{font-size:14px}
+  .secret{grid-area:secret;margin:0;padding:14px 18px}
+  .secret .lb{font-size:13px}
+  .dg{width:46px;height:56px;font-size:29px}
+  .dg.sm{width:32px;height:40px;font-size:20px}
+  .c3wrap{grid-area:board;width:100%;height:100%;margin:0;min-height:0}
+  .c3{height:100%}
+  .c3wrap .c3slot{height:100%}
+  .inp{grid-area:board;align-self:start;margin-top:10px}
+  .inp .dg{width:76px;height:92px;font-size:48px}
+  .pad{grid-area:board;align-self:end;gap:10px}
+  .pad button{min-height:78px;font-size:30px}
+  .tabs{grid-area:tabs;margin:14px 0 10px}
+  .tabs button{min-height:46px;font-size:15px}
+  .log{grid-area:log;overflow-y:auto;min-height:0;padding-right:4px;gap:8px}
+  .row{padding:10px 14px}
+  .row .digs .dg{width:38px;height:46px;font-size:23px}
+  .row .res{font-size:17px}
+  .pegs{grid-template-columns:repeat(2,14px)}.pegs i{width:14px;height:14px}
+  .memo{grid-area:memo;margin-top:12px;gap:6px}
+  .memo span{font-size:13px}
+  .memo button{width:38px;height:38px;font-size:16px}
+  .acts{grid-area:acts;margin-top:12px;gap:10px}
+  .acts .btn{min-height:60px;font-size:17px}
+  .wait{grid-area:secret;font-size:17px;line-height:1.7;padding:20px 0}
+  /* セットアップ画面も横並び */
+  #board:has(.setup){grid-template-areas:"players players" "setup setup";
+    grid-template-rows:auto minmax(0,1fr)}
+  .setup{grid-area:setup;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);
+    grid-template-rows:auto auto auto 1fr;column-gap:30px;align-content:start;min-height:0}
+  .setup h3{grid-column:2;font-size:24px;text-align:left;margin:26px 0 6px}
+  .setup p{grid-column:2;font-size:15px;text-align:left;line-height:1.7}
+  .setup .c3wrap{grid-column:1;grid-row:1/5}
+  .setup .inp{grid-column:1;grid-row:1/3}
+  .setup .pad{grid-column:1;grid-row:3/5}
+  .setup .acts{grid-column:2;margin-top:18px}
+  .panel button{min-height:44px;font-size:15px;padding:0 22px}
+}
 </style>
 </head>
 <body class="menu">
@@ -77,9 +138,11 @@
 <h4>メモ機能</h4>
 <p>画面下の0〜9をタップすると「✕ ない」→「○ ある」→「なし」の順にメモできます。</p>
 </template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=3"></script>
 <script>
 function judge(sec,g){let h=0,b=0;g.forEach((d,i)=>{if(sec[i]===d)h++;else if(sec.includes(d))b++;});return{h,b};}
 const rndSecret=n=>Kit.shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,n);
@@ -88,6 +151,176 @@ function allCodes(n){if(ALL[n])return ALL[n];const r=[];
   const rec=(a)=>{if(a.length===n){r.push(a.slice());return;}for(let d=0;d<10;d++)if(!a.includes(d)){a.push(d);rec(a);a.pop();}};rec([]);return ALL[n]=r;}
 const valid=(g,n)=>Array.isArray(g)&&g.length===n&&g.every(d=>Number.isInteger(d)&&d>=0&&d<=9)&&new Set(g).size===n;
 let input=[],tab=0,memo=Array(10).fill(0),seenRound=-1,lastLogLen=0;
+
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   読み込めない・WebGLが使えない環境では、従来のCSS版(renderDOM)で表示する */
+const C3={st:'idle',args:null,
+  use(el,s,me,mode,onCell,prev){
+    this.args=[el,s,me,mode,onCell,prev];
+    if(this.st==='idle'){this.st='loading';this.load();}
+    if(this.st!=='ready')return false;
+    this.draw(el,s,me,mode,onCell,prev);return true;},
+  async load(){
+    try{
+      const T=await import('three');const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      const {RoundedBoxGeometry}=await import('three/addons/geometries/RoundedBoxGeometry.js');
+      this.init(T,RoomEnvironment,RoundedBoxGeometry);this.st='ready';
+      if(this.args&&this.args[1]){const a=this.args.slice();a[5]=a[1];this.draw(...a);}
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment,RoundedBoxGeometry){
+    const R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.06;R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+    const cam=new T.PerspectiveCamera(30,1,0.1,100);
+    const sun=new T.DirectionalLight(0xfff1dd,2.5);sun.position.set(-5,11,7);sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6,right:6,top:5,bottom:-5,near:1,far:40});sun.shadow.radius=4;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+    const rimL=new T.DirectionalLight(0x9fe8d8,0.8);rimL.position.set(6,5,-7);
+    const fill=new T.DirectionalLight(0xbcd4ff,0.35);fill.position.set(5,3,8);
+    sc.add(sun,rimL,fill,new T.HemisphereLight(0xffffff,0x3a4148,0.3));
+    const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:0.32}));
+    floor.rotation.x=-Math.PI/2;floor.position.y=-0.45;floor.receiveShadow=true;sc.add(floor);
+    // 盤（スレート色の台＋穴）
+    const COLS=[0xd81f3e,0xe86a08,0xeaa800,0x4aa824,0x0da37e,0x0f83b8,0x2753d6,0x6d28d9,0xdb2777,0xe8e4da];
+    const mkTex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
+      const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;};
+    const boardTex=mkTex(256,256,(x,w,h)=>{x.fillStyle='#1a303c';x.fillRect(0,0,w,h);
+      for(let i=0;i<260;i++){x.strokeStyle='rgba('+(Math.random()<0.5?'10,24,32':'70,120,130')+','+(0.03+Math.random()*0.08)+')';
+        x.lineWidth=1;const y=Math.random()*h;x.beginPath();x.moveTo(0,y);x.lineTo(w,y+(Math.random()-0.5)*6);x.stroke();}
+      for(let i=0;i<2500;i++){x.fillStyle='rgba(255,255,255,'+(Math.random()*0.05)+')';x.fillRect(Math.random()*w,Math.random()*h,1.4,1.4);}});
+    const blobTex=mkTex(128,128,(x,w,h)=>{const g=x.createRadialGradient(64,64,4,64,64,62);
+      g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(0.55,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');
+      x.fillStyle=g;x.fillRect(0,0,w,h);});
+    const boardM=new T.MeshPhysicalMaterial({map:boardTex,color:0x86a6b4,roughness:0.4,clearcoat:0.55,clearcoatRoughness:0.28,envMapIntensity:0.5});
+    const panelM=new T.MeshPhysicalMaterial({map:boardTex,color:0xa8c4d0,roughness:0.46,clearcoat:0.4,clearcoatRoughness:0.3,envMapIntensity:0.45});
+    const holeM=new T.MeshStandardMaterial({color:0x132029,roughness:0.95});
+    const rimM=new T.MeshStandardMaterial({color:0x7e96a4,metalness:0.9,roughness:0.3,envMapIntensity:0.75});
+    const bd=new T.Mesh(new RoundedBoxGeometry(9.0,0.45,6.1,4,0.18),boardM);
+    bd.position.y=-0.23;bd.castShadow=true;bd.receiveShadow=true;sc.add(bd);
+    const pn=new T.Mesh(new RoundedBoxGeometry(8.45,0.14,5.55,3,0.1),panelM);
+    pn.position.y=0.03;pn.receiveShadow=true;sc.add(pn);
+    const trimM=new T.MeshPhysicalMaterial({color:0x1fbf9a,roughness:0.3,metalness:0.4,emissive:0x0a5c48,emissiveIntensity:0.2,envMapIntensity:0.7});
+    for(const sz of[-1,1]){const t=new T.Mesh(new T.BoxGeometry(8.5,0.04,0.06),trimM);t.position.set(0,0.11,sz*2.8);sc.add(t);}
+    for(const sx of[-1,1]){const t=new T.Mesh(new T.BoxGeometry(0.06,0.04,5.6),trimM);t.position.set(sx*4.25,0.11,0);sc.add(t);}
+    const grooveM=new T.MeshStandardMaterial({color:0x12222c,roughness:0.9});
+    for(const gz of[-1.47,0.05]){const g2=new T.Mesh(new T.BoxGeometry(8.1,0.03,0.07),grooveM);g2.position.set(0.2,0.105,gz);sc.add(g2);}
+    const labelTex=(txt,sq,dark)=>{const c=document.createElement('canvas');c.width=sq?160:256;c.height=sq?160:128;
+      const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';
+      if(!sq){x.fillStyle='rgba(8,26,34,.72)';x.beginPath();x.roundRect(18,26,220,76,38);x.fill();
+        x.strokeStyle='rgba(46,230,182,.55)';x.lineWidth=3;x.stroke();}
+      x.font='800 '+(sq?104:62)+'px "M PLUS Rounded 1c",sans-serif';
+      x.lineWidth=sq?14:8;x.strokeStyle=dark?'rgba(255,255,255,.85)':'rgba(10,16,24,.72)';x.lineJoin='round';
+      x.strokeText(txt,c.width/2,c.height/2+3);
+      x.fillStyle=dark?'#26313d':'#fff';x.fillText(txt,c.width/2,c.height/2+3);
+      const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;};
+    const rowLabel=(txt,z)=>{const m=new T.Mesh(new T.PlaneGeometry(1.15,0.58),
+      new T.MeshBasicMaterial({map:labelTex(txt),transparent:true,opacity:0.85,depthWrite:false}));
+      m.rotation.x=-Math.PI/2;m.position.set(-3.72,0.12,z);sc.add(m);};
+    rowLabel('ひみつ',-2.12);rowLabel('予想',-0.82);rowLabel('数字',1.42);
+    const SX=(i,n)=>(i-(n-1)/2)*1.18+0.45;
+    const hole=(x,z,r)=>{const g=new T.Group();
+      const h=new T.Mesh(new T.CylinderGeometry(r,r*0.92,0.1,28),holeM);
+      h.position.y=0.1;h.receiveShadow=true;g.add(h);
+      const rim=new T.Mesh(new T.TorusGeometry(r,0.035,10,36),rimM);
+      rim.rotation.x=Math.PI/2;rim.position.y=0.15;g.add(rim);
+      g.position.set(x,0,z);sc.add(g);return g;};
+    const secHoles=[0,1,2,3].map(i=>hole(SX(i,4),-2.12,0.43));
+    const inHoles=[0,1,2,3].map(i=>hole(SX(i,4),-0.82,0.43));
+    const PX=d=>(d%5-2)*1.42+0.45,PZ=d=>d<5?0.72:2.02;
+    for(let d=0;d<10;d++)hole(PX(d),PZ(d),0.4);
+    // ペグ（光沢の球＋数字ラベル）
+    const digTex={};for(let d=0;d<10;d++)digTex[d]=labelTex(String(d),true,d===9);digTex.q=labelTex('?',true);
+    function mkPeg(scale){
+      const g=new T.Group();
+      const mat=new T.MeshPhysicalMaterial({color:0xffffff,roughness:0.16,clearcoat:0.9,clearcoatRoughness:0.1,envMapIntensity:0.7,transparent:true});
+      const blob=new T.Mesh(new T.CircleGeometry(0.5,26),
+        new T.MeshBasicMaterial({map:blobTex,transparent:true,opacity:0.5,depthWrite:false}));
+      blob.rotation.x=-Math.PI/2;blob.position.set(0.05,0.015,0.04);g.add(blob);
+      const base=new T.Mesh(new T.CylinderGeometry(0.3,0.37,0.2,26),mat);base.position.y=0.1;base.castShadow=true;g.add(base);
+      const collar=new T.Mesh(new T.TorusGeometry(0.3,0.045,12,30),rimM);
+      collar.rotation.x=Math.PI/2;collar.position.y=0.21;collar.castShadow=true;g.add(collar);
+      const ball=new T.Mesh(new T.SphereGeometry(0.37,32,24),mat);ball.position.y=0.44;ball.castShadow=true;g.add(ball);
+      const labM=new T.MeshBasicMaterial({transparent:true,depthWrite:false});
+      const lab=new T.Mesh(new T.PlaneGeometry(0.52,0.52),labM);
+      lab.rotation.x=-0.85;lab.position.set(0,0.745,0.26);g.add(lab);
+      const hit=new T.Mesh(new T.CylinderGeometry(0.58,0.58,1.1,10),
+        new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+      hit.position.y=0.45;g.add(hit);
+      g.scale.setScalar(scale);sc.add(g);
+      return{g,mat,labM,hit,pop:0};
+    }
+    const setPeg=(p,dig,gray)=>{p.mat.color.set(gray?0x54626f:COLS[dig]);p.baseCol=p.mat.color.clone();p.labM.map=digTex[gray?'q':dig];p.labM.needsUpdate=true;};
+    const secPegs=[0,1,2,3].map(()=>mkPeg(1)),inPegs=[0,1,2,3].map(()=>mkPeg(1));
+    const palPegs=[];for(let d=0;d<10;d++){const p=mkPeg(0.86);setPeg(p,d,false);
+      p.g.position.set(PX(d),0.12,PZ(d));p.hit.userData={kind:'pal',d};palPegs.push(p);}
+    secPegs.forEach((p,i)=>{p.g.position.set(SX(i,4),0.12,-2.12);});
+    inPegs.forEach((p,i)=>{p.g.position.set(SX(i,4),0.12,-0.82);p.hit.userData={kind:'in',i};});
+    // メモ用リング（✕=赤 / ○=緑）
+    const memoRings=palPegs.map((p,d)=>{const mk=c=>{const r=new T.Mesh(new T.TorusGeometry(0.46,0.045,10,36),
+      new T.MeshPhysicalMaterial({color:c,roughness:0.3,emissive:c,emissiveIntensity:0.35}));
+      r.rotation.x=Math.PI/2;r.position.set(PX(d),0.16,PZ(d));r.visible=false;sc.add(r);return r;};
+      return[mk(0xff5d73),mk(0x2ee6b6)];});
+    const nextRing=new T.Mesh(new T.TorusGeometry(0.52,0.05,12,40),
+      new T.MeshPhysicalMaterial({color:0x2ee6b6,roughness:0.25,emissive:0x0d7a5f,emissiveIntensity:0.9,envMapIntensity:0.7}));
+    nextRing.rotation.x=Math.PI/2;nextRing.position.y=0.17;nextRing.visible=false;sc.add(nextRing);
+    const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
+    let dirty=true,active=false,prevInLen=0,wasOver=false;
+    function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
+      const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+      const d=Math.max((9.3/2)/Math.tan(hf/2),(6.45/2)/Math.tan(vf/2))*1.02,ang=1.45;
+      cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();dirty=true;}
+    new ResizeObserver(fit).observe(host);
+    const ray=new T.Raycaster(),ndc=new T.Vector2();
+    const pegAt=e=>{const b=R.domElement.getBoundingClientRect();
+      ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ndc,cam);
+      const hits=ray.intersectObjects([...palPegs.map(p=>p.hit),...inPegs.map(p=>p.hit)],false);
+      return hits.length?hits[0].object.userData:null;};
+    host.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')host.style.cursor=active&&pegAt(e)?'pointer':'default';});
+    host.addEventListener('click',e=>{const a=C3.args;if(!a||!active)return;const u=pegAt(e);if(!u)return;
+      const s=a[1];
+      if(u.kind==='pal'){if(input.length<s.n&&!input.includes(u.d)){input.push(u.d);Kit.sfx.tap();
+        Kit.cfg.render(a[0],Kit.s,Kit.me,Kit.mode,Kit.onCell);}}
+      else if(u.i<input.length){input.splice(u.i,1);Kit.sfx.tap();
+        Kit.cfg.render(a[0],Kit.s,Kit.me,Kit.mode,Kit.onCell);}});
+    function sync(s,me){
+      const n=s.n;active=!s.over&&s.turn===me&&!(s.phase==='setup'&&s.sec[me]);
+      secHoles.forEach((h,i)=>{h.visible=i<n;h.position.x=SX(i,n);});
+      inHoles.forEach((h,i)=>{h.visible=i<n;h.position.x=SX(i,n);});
+      secPegs.forEach((p,i)=>{p.g.visible=i<n;p.g.position.x=SX(i,n);
+        if(i<n)setPeg(p,s.over&&s.sec[1-me]?s.sec[1-me][i]:0,!(s.over&&s.sec[1-me]));});
+      inPegs.forEach((p,i)=>{p.g.visible=i<n&&input[i]!=null;p.g.position.x=SX(i,n);
+        if(input[i]!=null)setPeg(p,input[i],false);});
+      if(input.length>prevInLen&&inPegs[input.length-1])inPegs[input.length-1].pop=1;
+      prevInLen=input.length;
+      nextRing.visible=active&&input.length<n;
+      if(nextRing.visible)nextRing.position.x=SX(input.length,n),nextRing.position.z=-0.82;
+      if(s.over&&!wasOver)secPegs.forEach((p,i)=>p.pop=1+i*0.18);
+      wasOver=!!s.over;
+      palPegs.forEach((p,d)=>{const used=input.includes(d);
+        p.g.position.y=used?-0.02:0.12;
+        if(p.baseCol)p.mat.color.copy(p.baseCol).lerp(new T.Color(0x5a6672),used||!active?0.4:0);
+        p.mat.opacity=used||!active?0.85:1;p.labM.opacity=used||!active?0.6:1;
+        memoRings[d][0].visible=s.phase==='play'&&memo[d]===1;
+        memoRings[d][1].visible=s.phase==='play'&&memo[d]===2;});
+      dirty=true;}
+    let tPrev=performance.now();
+    function loop(t){requestAnimationFrame(loop);const dt=Math.min(0.033,(t-tPrev)/1000);tPrev=t;
+      if(!host.isConnected)return;
+      [...inPegs,...secPegs].forEach(p=>{if(p.pop>0){p.pop=Math.max(0,p.pop-dt*2.6);
+        const q=Math.min(1,p.pop),k=1+Math.sin(q*Math.PI)*0.2;p.g.scale.set(k,k,k);
+        p.g.position.y=0.12+Math.sin(q*Math.PI)*0.16;dirty=true;}
+        else if(p.g.scale.x!==1){p.g.scale.set(1,1,1);p.g.position.y=0.12;dirty=true;}});
+      if(nextRing.visible){const k=1+Math.sin(t/180)*0.07;nextRing.scale.set(k,k,1);dirty=true;}
+      if(dirty){R.render(sc,cam);dirty=false;}}
+    requestAnimationFrame(loop);
+    this.draw=(el,s,me,mode,onCell,prev)=>{
+      renderDOM(el,s,me,mode,onCell,prev,true);
+      const slot=el.querySelector('.c3slot');if(slot){slot.appendChild(host);requestAnimationFrame(fit);}
+      sync(s,me);};
+  }
+};
 GameApp({
   id:'hb',
   newState(){
@@ -131,7 +364,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
-    if(s.phase==='setup')return s.turn===me?'ひみつの数字を決めよう':(mode==='host'&&document.body.classList.contains('net-wait')?'相手の参加を待っています…':Kit.who(s.turn,me,mode)+'が数字を決めています…');
+    if(s.phase==='setup')return s.turn===me?'ひみつの数字を決めよう':(mode==='host'&&!s.k?'相手の参加を待っています…':Kit.who(s.turn,me,mode)+'が数字を決めています…');
     if(s.last)return s.turn===me?'最後のチャンス！当てれば引き分け':Kit.who(s.turn,me,mode)+'の最後のチャンス…';
     return s.turn===me?'あなたの番：数字を予想しよう':Kit.who(s.turn,me,mode)+'が考え中…';
   },
@@ -142,6 +375,11 @@ GameApp({
   },
   resultDelay:1300,
   render(el,s,me,mode,onCell,prev){
+    if(C3.use(el,s,me,mode,onCell,prev))return;
+    renderDOM(el,s,me,mode,onCell,prev);
+  }
+});
+function renderDOM(el,s,me,mode,onCell,prev,three){
     if(seenRound!==Kit.round+':'+s.n+':'+(s.phase==='setup'&&!s.k)){if(s.phase==='setup'&&!s.k){input=[];memo=Array(10).fill(0);tab=0;}seenRound=Kit.round+':'+s.n+':'+(s.phase==='setup'&&!s.k);}
     const n=s.n,my=!s.over&&s.turn===me;
     if(prev&&prev.k!==s.k&&(prev.phase!==s.phase||prev.turn!==s.turn))input=[];
@@ -149,14 +387,15 @@ GameApp({
     let h=Kit.players(pl);
     if(s.phase==='setup'){
       if(s.turn===me&&!s.sec[me]){
-        h+='<div class="setup"><h3>ひみつの数字を決めよう</h3><p>'+n+'けた・同じ数字は使えません。相手はこれを当てにきます。</p>'+inputHTML(n)+padHTML(n,'set')+'</div>';
-      }else h+='<div class="wait">'+(s.sec[me]?'あなたの数字は <b>'+s.sec[me].join('')+'</b><br><br>':'')+'相手が数字を決めるのを待っています…</div>';
+        h+='<div class="setup"><h3>ひみつの数字を決めよう</h3><p>'+n+'けた・同じ数字は使えません。相手はこれを当てにきます。</p>'+(three?'<div class="c3wrap"><div class="c3slot"></div></div>':inputHTML(n))+padHTML(n,'set',three)+'</div>';
+      }else h+=(three?'<div class="c3wrap"><div class="c3slot"></div></div>':'')+'<div class="wait">'+(s.sec[me]?'あなたの数字は <b>'+s.sec[me].join('')+'</b><br><br>':'')+'相手が数字を決めるのを待っています…</div>';
       el.innerHTML=h;bind(el,s,'set');return;
     }
     const oppSec=s.sec[1-me];
     h+='<div class="secret"><div><div class="lb">'+Kit.who(1-me,me,mode)+'の数字</div></div><div class="digs">'+oppSec.map(d=>s.over?'<span class="dg rv">'+d+'</span>':'<span class="dg q">?</span>').join('')+'</div>'+
       '<div style="text-align:right"><div class="lb">あなたの数字</div><div class="digs" style="justify-content:flex-end">'+s.sec[me].map(d=>'<span class="dg sm">'+d+'</span>').join('')+'</div></div></div>';
-    if(my)h+=inputHTML(n)+padHTML(n,'guess');
+    if(three)h+='<div class="c3wrap"><div class="c3slot"></div></div>';
+    if(my)h+=(three?'':inputHTML(n))+padHTML(n,'guess',three);
     h+='<div class="tabs"><button data-t="0" class="'+(tab===0?'on':'')+'">あなたの予想 '+s.log[me].length+'</button><button data-t="1" class="'+(tab===1?'on':'')+'">'+Kit.who(1-me,me,mode)+'の予想 '+s.log[1-me].length+'</button></div><div class="log">';
     const L=s.log[tab===0?me:1-me];
     if(!L.length)h+='<div class="empty">まだ予想していません</div>';
@@ -172,11 +411,10 @@ GameApp({
         Kit.sfx[e.h===n?'fanfare':e.h?'good':'tick']();
         if(p===me)Kit.toast(e.h===n?'🎯 正解！':e.h+' ヒット '+e.b+' ブロー',1300);}
     }
-  }
-});
+}
 function inputHTML(n){let h='<div class="inp">';for(let i=0;i<n;i++)h+='<span class="dg'+(input[i]!=null?' f':'')+(i===input.length?' cur':'')+'">'+(input[i]!=null?input[i]:'')+'</span>';return h+'</div>';}
-function padHTML(n,kind){
-  let h='<div class="pad">'+[1,2,3,4,5,6,7,8,9,0].map(d=>'<button data-d="'+d+'" class="'+(kind==='guess'&&memo[d]===1?'x':'')+'" '+(input.includes(d)||input.length>=n?'disabled':'')+'>'+d+'</button>').join('')+'</div>';
+function padHTML(n,kind,three){
+  let h=three?'':'<div class="pad">'+[1,2,3,4,5,6,7,8,9,0].map(d=>'<button data-d="'+d+'" class="'+(kind==='guess'&&memo[d]===1?'x':'')+'" '+(input.includes(d)||input.length>=n?'disabled':'')+'>'+d+'</button>').join('')+'</div>';
   h+='<div class="acts"><button class="btn" data-k="del">⌫ 消す</button>'+(kind==='set'?'<button class="btn" data-k="rnd">おまかせ</button>':'<button class="btn" data-k="clr">クリア</button>')+
     '<button class="btn primary" data-k="ok" '+(input.length===n?'':'disabled')+'>'+(kind==='set'?'この数字にする':'予想する')+'</button></div>';
   return h;

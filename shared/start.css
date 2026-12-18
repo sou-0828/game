@@ -1,0 +1,96 @@
+/* スタート画面（本家風）: body.menu の時だけ適用。ゲーム画面には影響しない */
+body.menu{background:#5cc8b1!important;background-attachment:fixed;padding:0!important;color:#10201e;min-height:100dvh;overflow-x:hidden}
+body.menu main{width:auto;margin:0}
+body.menu .top{width:auto;margin:0;padding:26px 38px 0;height:auto;justify-content:flex-start;gap:16px;position:relative;z-index:5}
+body.menu .top .ib{display:none!important}
+body.menu .top h1{flex:none;text-align:left;color:#0d1514;font-size:clamp(26px,3.4vw,40px);font-weight:800;letter-spacing:.02em}
+.start-num{display:none}
+body.menu .start-num{display:grid;place-items:center;flex:none;width:52px;height:52px;background:#0d1514;color:#fff;font-size:24px;font-weight:800}
+.start-players{display:none}
+body.menu .start-players{display:flex;gap:8px;margin-left:auto}
+body.menu .start-players span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:#fff;border:3px solid #ffffffcc;box-shadow:0 3px 8px #0003}
+body.menu .start-players span.cpu{background:#d9e6e4}
+body.menu .hero{display:block!important;padding:0;animation:none}
+body.menu .hero h2,body.menu .hero p.tag,body.menu .hero .minisheet,body.menu .hero .hero-side{display:none!important}
+body.menu .hero .art{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);width:min(260px,36vw);aspect-ratio:1;margin:0;filter:none;z-index:1;pointer-events:none}
+body.menu .hero .art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 26px 22px #00000038);animation:startfloat 3.2s ease-in-out infinite}
+@keyframes startfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+/* 設定行（右上） */
+body.menu #opts{position:fixed!important;top:104px;right:38px!important;left:auto!important;width:min(460px,44vw)!important;z-index:6;display:flex;flex-direction:column;gap:12px;margin:0}
+body.menu .opt{display:flex;align-items:center;gap:14px;justify-content:flex-end}
+body.menu .opt>span{color:#eafffd;font-size:16px;font-weight:700;text-shadow:0 1px 2px #0002;white-space:nowrap}
+body.menu .pills,body.menu .seg{flex:none;width:270px;max-width:62%;background:#9fd1c8;border:0;border-radius:999px;padding:4px;gap:2px;display:flex;box-shadow:inset 0 1px 3px #0002}
+body.menu .pills button,body.menu .seg button{flex:1;border:0;background:none;border-radius:999px;padding:7px 4px;color:#33514d;font-weight:800;font-size:14px;cursor:pointer;min-height:34px}
+body.menu .pills button.on,body.menu .seg button.on{background:#fff;color:#10201e;box-shadow:0 2px 6px #0002}
+body.menu .seg-row{display:flex;align-items:center;gap:14px;justify-content:flex-end}
+body.menu .seg-row>span{color:#eafffd;font-size:16px;font-weight:700;white-space:nowrap}
+/* 右下パネル */
+body.menu .panel{position:fixed!important;right:38px!important;left:auto!important;bottom:34px;width:min(430px,44vw)!important;z-index:6;display:flex!important;flex-direction:column;align-items:stretch;gap:10px;margin:0;padding:0;background:none!important;border:0!important;box-shadow:none!important;animation:none}
+body.menu .panel>*{grid-column:auto!important}
+body.menu .panel button{border:0;background:#ffffffd9;color:#17302c;border-radius:999px;min-height:46px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 3px 10px #0002}
+body.menu .panel button.primary{order:5;background:#f43f7f!important;color:#fff!important;min-height:58px;font-size:19px;border-radius:999px;box-shadow:0 8px 20px #0003!important;margin-top:6px}
+body.menu .panel button[data-act=host]{order:2;margin-top:0}
+body.menu .panel button[data-act=host]::before{content:none!important}
+body.menu .panel #joinCode{order:3;width:100%;min-height:46px;border-radius:999px;border:0;background:#ffffffd9;color:#17302c;text-align:center;letter-spacing:.3em;font-weight:800;font-size:16px}
+body.menu .panel button[data-act=join]{order:4}
+body.menu .panel button[data-act=sound]{order:7;background:none!important;box-shadow:none;color:#eafffd;min-height:30px;font-size:13px;align-self:flex-end}
+body.menu .start-rules{order:1;background:none!important;box-shadow:none!important;color:#17302c!important;text-align:right;padding-right:18px;min-height:34px!important;font-size:16px!important}
+body.menu .start-back{order:6;background:none!important;box-shadow:none!important;color:#eafffd!important;text-align:right;padding-right:18px;min-height:30px!important;font-size:14px!important;text-decoration:none;font-weight:700}
+body.menu #status,body.menu #board,body.menu .scorebar{display:none!important}
+body:not(.menu) .start-num,body:not(.menu) .start-players{display:none!important}
+@media (max-width:767px){
+ body.menu .top{padding:18px 18px 0;gap:10px}
+ body.menu .start-num{width:40px;height:40px;font-size:18px}
+ body.menu .top h1{font-size:23px}
+ body.menu .start-players span{width:34px;height:34px;font-size:17px;border-width:2px}
+ body.menu .hero .art{width:min(230px,58vw);top:40%}
+ body.menu #opts{top:76px;right:18px!important;width:min(400px,92vw)!important}
+ body.menu .opt>span,body.menu .seg-row>span{font-size:13px}
+ body.menu .pills,body.menu .seg{width:220px}
+ body.menu .panel{right:18px!important;left:18px!important;width:auto!important;bottom:20px}
+ body.menu .panel button.primary{min-height:54px}
+}
+body.menu .hero .hero-side{display:contents!important}
+body.menu .hero .art{width:min(260px,36vw)!important;height:auto!important;aspect-ratio:1!important}
+body.menu .panel button{border:0!important}
+body.menu .panel::before{content:none!important}
+body.nolevel.menu .seg-row{display:none!important}
+body.menu .pills button,body.menu .seg button{white-space:nowrap}
+@media (max-width:767px){body.menu .hero .art{width:min(230px,58vw)!important}body.menu .pills button{font-size:12px;padding:7px 2px}}
+
+body:not(.menu) .start-rules,body:not(.menu) .start-back{display:none!important}
+/* 個別ゲームの旧スタート画面スタイルに負けないよう統一（ヨット対策） */
+body.menu .panel button{background:#ffffffd9!important;color:#17302c!important;box-shadow:0 3px 10px #0002!important}
+body.menu .panel button.primary{background:#f43f7f!important;color:#fff!important}
+body.menu .panel #joinCode{background:#ffffffd9!important;border:0!important;color:#17302c!important;box-shadow:0 3px 10px #0002}
+body.menu .pills,body.menu .seg{background:#9fd1c8!important;border:0!important}
+body.menu .pills button,body.menu .seg button{color:#33514d!important}
+body.menu .pills button.on,body.menu .seg button.on{background:#fff!important;color:#10201e!important}
+body.menu .opt>span{color:#eafffd!important}
+body.menu .panel button[data-act=sound]{background:none!important;box-shadow:none!important;color:#eafffd!important}
+body.menu .panel button.start-rules,body.menu .panel button.start-back{background:none!important;box-shadow:none!important}
+/* オンライン待機カード（左側の空きスペース） */
+.hostwait-card{display:none}
+body.menu.hostwait .hostwait-card{display:block;position:fixed;left:38px;bottom:34px;width:min(340px,40vw);z-index:7;background:#ffffffee;color:#17302c;border-radius:24px;padding:24px 26px 18px;box-shadow:0 14px 34px #0003;text-align:center;animation:hwpop .25s ease-out}
+@keyframes hwpop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hw-title{font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:2px}
+.hw-dots{display:inline-flex;gap:3px;margin-left:5px}
+.hw-dots i{width:5px;height:5px;border-radius:50%;background:#f43f7f;animation:hwdot 1.2s infinite}
+.hw-dots i:nth-child(2){animation-delay:.2s}.hw-dots i:nth-child(3){animation-delay:.4s}
+@keyframes hwdot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.hw-label{margin-top:16px;font-size:12px;font-weight:800;letter-spacing:.25em;color:#5b7a75}
+.hw-code{font-size:56px;font-weight:800;letter-spacing:.18em;text-indent:.18em;line-height:1.15;color:#0d1514;font-variant-numeric:tabular-nums}
+.hw-note{font-size:13px;color:#4a6660;margin-bottom:16px}
+.hw-btns{display:flex;flex-direction:column;gap:9px}
+.hw-btns button{border:0;border-radius:999px;min-height:46px;font-weight:800;font-size:15px;cursor:pointer}
+.hw-copy{background:#f43f7f;color:#fff;box-shadow:0 6px 16px #f43f7f55}
+.hw-cancel{background:#9fd1c8;color:#17302c}
+.hw-msg{min-height:20px;margin-top:10px;font-size:13px;font-weight:700;color:#c2185b;word-break:break-all}
+/* 待機中は右側の設定・ボタンを触れないように */
+body.menu.hostwait #opts,body.menu.hostwait .panel{opacity:.45;pointer-events:none}
+@media (max-width:767px){
+ body.menu.hostwait .hostwait-card{left:18px;right:18px;bottom:20px;width:auto;padding:18px 20px 12px}
+ body.menu.hostwait #opts,body.menu.hostwait .panel{display:none!important}
+ body.menu.hostwait .hero .art{top:36%}
+ .hw-code{font-size:46px}
+}

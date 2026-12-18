@@ -2,12 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=3"></script>
 <meta name="theme-color" content="#0e1222">
 <title>的あて</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=3">
 <style>
 :root{--accent:#ff5d5d;--accent2:#d6283f;--accent-ink:#fff;--w:520px}
 .stage{position:relative;width:100%;aspect-ratio:4/4.6;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);touch-action:none;cursor:crosshair}
@@ -18,7 +20,7 @@
 .sb .h{background:none;color:var(--sub);font-weight:700;font-size:11px}
 .sb .nm{text-align:left;padding-left:8px;color:var(--sub)}
 .sb .cur{box-shadow:inset 0 0 0 2px var(--accent)}
-.sb .t{background:var(--surface2)}
+.sb .t{background:#ffffff1c}
 </style>
 </head>
 <body class="menu">
@@ -44,6 +46,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=3"></script>
 <script>
 const ROUNDS=4,DARTS=3,FLY=0.32;
 const RINGS=[[0.14,10],[0.36,8],[0.58,6],[0.8,4],[1,2]];
@@ -83,7 +86,7 @@ GameApp({
   status(s,me,mode){
     const tot=p=>s.sc[p].reduce((a,b)=>a+b,0);
     if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+'　'+tot(me)+' 対 '+tot(1-me);
-    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
     const rd='R'+(s.rd+1)+'/'+ROUNDS+'　';
     if(s.lock)return rd+'交代！';
     return rd+(s.turn===me?'あなたの番：あと'+(DARTS-s.thrown)+'本':Kit.who(s.turn,me,mode)+'が投げます');

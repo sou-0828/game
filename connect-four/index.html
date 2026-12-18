@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="../shared/gate.js?v=3"></script>
 <meta name="theme-color" content="#efe9df">
 <title>コネクトフォー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=3">
 <style>
 :root{--accent:#ffcc29;--accent2:#ff9f1c;--accent-ink:#2e1d00;--w:540px;--y:#ffcc29;--r:#ff4d6d}
 .c4{position:relative;width:min(480px,100%);margin:0 auto;padding-top:calc(min(480px,100%)/7*.9)}
@@ -70,6 +72,56 @@
 .c3wrap{position:relative;width:min(560px,100%);margin:0 auto}
 .c3{position:relative;width:100%;height:min(calc(min(560px,100vw - 28px)*1.02),66vh);touch-action:manipulation;cursor:pointer}
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+
+/* ===== PC横長レイアウト（PC前提・768px以上。スマホは従来の縦積み） =====
+   盤面を画面高さいっぱいに大きくし、status/対戦者/ボタン/スコアは右サイドパネルへ。
+   #board を display:contents にして、renderが #board 内に描く要素も
+   main のグリッドに直接配置する（DOM・ロジックは無変更）。 */
+@media (min-width:768px){
+  body{padding:10px 18px 14px}
+  .top{width:min(1560px,100%)}
+  /* メニュー：左にヒーロー、右に操作パネル */
+  body.menu .top{width:min(1180px,100%)}
+  body.menu main{width:min(1180px,100%);min-height:calc(100dvh - 86px);
+    display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:56px;align-items:center}
+  body.menu .hero{grid-column:1;grid-row:1;padding:0}
+  body.menu .hero .art{width:min(340px,36vw)}
+  body.menu .hero h2{font-size:48px}
+  body.menu .hero p.tag{font-size:16px}
+  body.menu .panel{grid-column:2;grid-row:1;width:100%}
+  /* プレイ中：左=盤面（高さいっぱい）、右=サイドパネル */
+  body:not(.menu) main{width:min(1560px,100%);min-height:calc(100dvh - 76px);
+    display:grid;grid-template-columns:minmax(0,1fr) 350px;column-gap:26px;row-gap:12px;align-content:start}
+  body:not(.menu) #board{display:contents}
+  #status{grid-area:status;margin:0;width:100%;min-height:48px;font-size:16px;padding:10px 18px}
+  .pls{grid-area:pls}
+  .pls .players,#board>.players{flex-direction:column;margin:0;width:100%}
+  .pl{padding:13px 16px;border-radius:18px}
+  .pl.r{flex-direction:row;text-align:left}
+  .pl .av{width:40px;height:40px;font-size:21px}
+  .pl .nm{font-size:15px}.pl .nm small{font-size:12px}
+  .pl .sc{font-size:30px}
+  body:not(.menu) .panel{grid-area:panel;margin:0;width:100%}
+  body:not(.menu) .panel button{flex:1 1 42%;min-height:52px;font-size:15px}
+  .scorebar{grid-area:score;margin:0;width:100%}
+  .scorebar div{padding:10px;font-size:12px}.scorebar b{font-size:23px}
+  .c3wrap{grid-area:board;justify-self:center;margin:0;height:calc(100dvh - 76px)}
+  .c3{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+}
+
+@media (min-width:768px){
+  body:not(.menu) main{grid-template-rows:auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"board status" "board pls" "board ." "board panel" "board score"}
+  /* 対戦者バーは .c3wrap の中にあるので、wrap自体もグリッドに溶かす */
+  body:not(.menu) .c3wrap{display:contents}
+  /* 正面盤面：高さいっぱい・横幅も活用 */
+  .c3{grid-area:board;justify-self:center;
+    width:min(100%,calc((100dvh - 76px)*0.94));height:calc(100dvh - 76px)}
+  /* 3Dが使えない時のCSS版も大きく */
+  .c4{grid-area:board;justify-self:center;align-self:center;margin:0;padding-top:96px;
+    width:min(100%,720px,calc((100dvh - 190px)*1.12))}
+  .lane{height:96px}
+}
 </style>
 </head>
 <body class="menu">
@@ -96,6 +148,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=3"></script>
 <script>
 const W=7,H=6,COLN=['黄','赤'],CC=['var(--y)','var(--r)'];
 function winAt(b,p,i){
@@ -151,7 +204,7 @@ const C3={st:'idle',args:null,
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
     const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
-    const cam=new T.PerspectiveCamera(30,1,0.1,100);
+    const cam=new T.PerspectiveCamera(26,1,0.1,100);
     // 光
     const sun=new T.DirectionalLight(0xfff4e6,2.0);sun.position.set(-2.5,14,7);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right:6,top:7,bottom:-4,near:1,far:40});sun.shadow.radius=5;sun.shadow.bias=-0.0006;
@@ -193,8 +246,8 @@ const C3={st:'idle',args:null,
     // カメラを盤に合わせる
     function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-      const dW=(8.1/2)/Math.tan(hf/2),dH=(8.8/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.02;
-      const ang=0.42;cam.position.set(0,3.2+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,3.5,0);cam.updateProjectionMatrix();dirty=true;}
+      const dW=(7.9/2)/Math.tan(hf/2),dH=(8.3/2)/Math.tan(vf/2),d=Math.max(dW,dH)*1.01;
+      const ang=0.17;cam.position.set(0,3.45+Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,3.45,0);cam.updateProjectionMatrix();dirty=true;}
     new ResizeObserver(fit).observe(host);
     // 入力：盤の面(z=0)上の位置から列を決める
     const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,0,1),0),hit=new T.Vector3(),ndc=new T.Vector2();

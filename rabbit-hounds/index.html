@@ -2,12 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=3"></script>
 <meta name="theme-color" content="#0e1222">
 <title>ウサギと猟犬</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=3">
 <style>
 :root{--accent:#9be15d;--accent2:#3fb950;--accent-ink:#0d2600;--w:600px}
 .field{position:relative;width:100%;aspect-ratio:5/3.3;margin:0 auto;border-radius:26px;overflow:hidden;
@@ -29,9 +31,59 @@
 .tgt{position:absolute;width:15%;aspect-ratio:1;margin:-7.5% 0 0 -7.5%;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;z-index:3}
 .tag2{position:absolute;font-size:11px;font-weight:800;color:#f6efd6;opacity:.85;transform:translate(-50%,0)}
 .info{white-space:nowrap;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--sub)}
-.stall{display:flex;gap:3px}.stall i{width:10px;height:10px;border-radius:3px;background:#0000001a}.stall i.on{background:#ff8a3d}
+.stall{display:flex;gap:3px}.stall i{width:10px;height:10px;border-radius:3px;background:#ffffff18}.stall i.on{background:#ff8a3d}
 .tok.trap{animation:trap .6s ease-in-out infinite alternate}
 @keyframes trap{to{transform:rotate(-10deg) scale(.9)}}
+.c3wrap{position:relative;width:min(600px,100%);margin:0 auto}
+.c3{position:relative;width:100%;height:min(330px,calc((100vw - 28px)*0.62),52vh);touch-action:manipulation}
+.c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+
+/* ===== PC横長レイアウト（768px以上。スマホは従来の縦積みのまま） ===== */
+@media (min-width:768px){
+  body{padding:8px 16px 12px}
+  .top{width:min(1568px,100%);height:46px}
+  main{width:min(1568px,100%);height:calc(100dvh - 66px)}
+  /* メニュー: 左ヒーロー・右パネルの2カラム */
+  body.menu main{display:grid;grid-template-columns:minmax(0,1fr) min(420px,44vw);
+    grid-template-areas:"hero panel";align-items:center;column-gap:32px}
+  body.menu .hero{grid-area:hero;padding:0}
+  body.menu .hero .art{width:min(400px,38vw)}
+  body.menu .hero h2{font-size:52px}
+  body.menu .hero p.tag{font-size:16px}
+  body.menu .opts{width:min(440px,100%)}
+  body.menu .panel{grid-area:panel;width:min(420px,100%);justify-self:end}
+  /* 対戦中: 左に盤面、右サイドにstatus/ボタン/score */
+  body:not(.menu) main{display:grid;gap:12px 16px;
+    grid-template-columns:minmax(0,1fr) clamp(240px,24vw,300px);
+    grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"board status" "board panel" "board score"}
+  body:not(.menu) #board{grid-area:board;height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center}
+  body:not(.menu) #status{grid-area:status;margin:0;width:100%;align-self:start;
+    font-size:16px;padding:14px 16px;border-radius:18px}
+  body:not(.menu) #panel{grid-area:panel;margin:0;justify-content:flex-start}
+  body:not(.menu) #panel button{flex:1 1 40%;min-height:52px;font-size:15px}
+  body:not(.menu) .scorebar{grid-area:score;margin:0;width:100%;align-self:start}
+  body:not(.menu) .scorebar div{padding:10px 6px;font-size:12px}
+  body:not(.menu) .scorebar b{font-size:24px}
+  /* 盤面キャンバスを残り全部に広げる（fitは実サイズ追従済み） */
+  .c3wrap{width:100%;flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+  .c3{height:auto;min-height:0}
+  .players{margin:0 0 8px;justify-content:space-between}
+  .pl{padding:7px 14px;flex:0 1 480px}
+  .pl .av{width:34px;height:34px;font-size:18px}
+  .pl .nm{font-size:13px}
+  .pl .sc{font-size:26px}
+}
+
+@media (min-width:768px){
+  /* rabbitはpls/c3wrap/infoが#board直下。c3wrapが残り全部 */
+  .c3wrap{display:block}
+  .c3slot{height:100%}
+  .c3{height:100%}
+  .info{font-size:13px;margin-top:8px}
+  .info .st{display:flex;align-items:center;gap:6px}
+  .field{width:min(100%,calc((100dvh - 220px)*1.52))} /* DOMフォールバック */
+}
 </style>
 </head>
 <body class="menu">
@@ -55,9 +107,11 @@
 <h4>操作</h4>
 <p>動かすコマをタップ → 光った点をタップ。</p>
 </template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=3"></script>
 <script>
 const P=[[0,1],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2],[3,0],[3,1],[3,2],[4,1]];
 const EDGES=[[0,1],[0,2],[0,3],[1,2],[2,3],[4,5],[5,6],[7,8],[8,9],[1,4],[4,7],[2,5],[5,8],[3,6],[6,9],[10,7],[10,8],[10,9],[1,5],[5,9],[3,5],[5,7]];
@@ -95,6 +149,257 @@ function mm(s,d){
 }
 const roleText=p=>Kit.s&&p===Kit.s.hare?'ウサギ':'猟犬';
 let sel=null,built=-1;
+
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   読み込めない・WebGLが使えない環境では、従来のCSS版(renderDOM)で表示する */
+const C3={st:'idle',args:null,
+  use(el,s,me,mode,onCell,prev){
+    this.args=[el,s,me,mode,onCell,prev];
+    if(this.st==='idle'){this.st='loading';this.load();}
+    if(this.st!=='ready')return false;
+    this.draw(el,s,me,mode,onCell,prev);return true;},
+  async load(){
+    try{
+      const T=await import('three');const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      const {RoundedBoxGeometry}=await import('three/addons/geometries/RoundedBoxGeometry.js');
+      this.init(T,RoomEnvironment,RoundedBoxGeometry);this.st='ready';
+      if(this.args&&this.args[1]){const a=this.args.slice();a[5]=a[1];this.draw(...a);}
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment,RoundedBoxGeometry){
+    const R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.02;R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+    const cam=new T.PerspectiveCamera(25,1,0.1,100);
+    const sun=new T.DirectionalLight(0xfff1dd,2.5);sun.position.set(-6,11,7);sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:1,far:40});sun.shadow.radius=4;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+    const rimL=new T.DirectionalLight(0xc4ffb0,0.75);rimL.position.set(6,5,-7);
+    const fill=new T.DirectionalLight(0xbcd4ff,0.35);fill.position.set(5,3,8);
+    sc.add(sun,rimL,fill,new T.HemisphereLight(0xffffff,0x3d4a38,0.3));
+    const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:0.32}));
+    floor.rotation.x=-Math.PI/2;floor.position.y=-0.5;floor.receiveShadow=true;sc.add(floor);
+    // 盤（木枠＋緑フェルト＋線＋点）
+    const POS=i=>new T.Vector3((X(i)-2)*1.95,0,(P[i][1]-1)*1.8);
+    const mkTex=(w,h,fn,rx,ry)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
+      const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=8;return t;};
+    const woodTex=mkTex(512,128,(x,w,h)=>{x.fillStyle='#5d3a1e';x.fillRect(0,0,w,h);
+      for(let i=0;i<70;i++){const y=Math.random()*h;x.strokeStyle='rgba('+(Math.random()<0.5?'38,20,8':'146,96,52')+','+(0.12+Math.random()*0.3)+')';
+        x.lineWidth=0.6+Math.random()*2.4;x.beginPath();x.moveTo(0,y);
+        for(let px=0;px<=w;px+=32)x.lineTo(px,y+Math.sin(px*0.02+i)*2.5+(Math.random()-0.5)*2);x.stroke();}},2,1);
+    const grassTex=mkTex(512,288,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#2f6e33':'#367c39';x.fillRect(i*w/8,0,w/8,h);}
+      for(let i=0;i<16000;i++){x.fillStyle='rgba('+(Math.random()<0.5?'22,80,30':'140,220,110')+','+(0.08+Math.random()*0.22)+')';
+        x.fillRect(Math.random()*w,Math.random()*h,1.6,2.6);}
+      const g=x.createRadialGradient(w/2,h/2,40,w/2,h/2,w*0.62);g.addColorStop(0,'rgba(255,255,220,.09)');g.addColorStop(1,'rgba(0,40,0,.3)');
+      x.fillStyle=g;x.fillRect(0,0,w,h);});
+    const blobTex=mkTex(128,128,(x,w,h)=>{const g=x.createRadialGradient(64,64,4,64,64,62);
+      g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(0.55,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');
+      x.fillStyle=g;x.fillRect(0,0,w,h);});
+    const wood=new T.MeshPhysicalMaterial({map:woodTex,color:0xc79a68,roughness:0.42,clearcoat:0.55,clearcoatRoughness:0.28,envMapIntensity:0.5});
+    const felt=new T.MeshStandardMaterial({map:grassTex,roughness:0.96,envMapIntensity:0.12});
+    const frame=new T.Mesh(new RoundedBoxGeometry(10.6,0.62,6.4,4,0.22),wood);
+    frame.position.y=-0.28;frame.castShadow=true;frame.receiveShadow=true;sc.add(frame);
+    const top=new T.Mesh(new RoundedBoxGeometry(9.9,0.34,5.7,3,0.13),felt);
+    top.position.y=-0.05;top.receiveShadow=true;sc.add(top);
+    const goldM=new T.MeshPhysicalMaterial({color:0xd9a441,roughness:0.28,metalness:0.85,envMapIntensity:0.9});
+    for(const sx of[-1,1])for(const sz of[-1,1]){const c=new T.Mesh(new T.SphereGeometry(0.3,20,14),goldM);
+      c.scale.y=0.6;c.position.set(sx*5.1,0.05,sz*3.0);c.castShadow=true;sc.add(c);}
+    // 飾り（茂み・花・にんじん・ゴール旗）
+    const bushM=new T.MeshStandardMaterial({color:0x276b2e,roughness:0.95});
+    const bushM2=new T.MeshStandardMaterial({color:0x35853c,roughness:0.95});
+    [[-4.55,-2.35],[4.55,-2.35],[-4.55,2.35],[4.6,2.3]].forEach(([bx,bz],bi)=>{
+      [[0,0.3,0,0.42],[0.36,0.22,0.14,0.3],[-0.34,0.24,-0.1,0.32],[0.05,0.52,-0.08,0.3]].forEach(([ox,oy,oz,r],k)=>{
+        const b=new T.Mesh(new T.SphereGeometry(r,18,12),k%2?bushM2:bushM);
+        b.position.set(bx+ox,oy,bz+oz);b.castShadow=true;b.receiveShadow=true;sc.add(b);});});
+    const flowerCols=[0xff8fb3,0xffd23f,0xffffff,0xff9f1c];
+    for(let i=0;i<26;i++){const fx=(Math.random()-0.5)*9.2,fz=(Math.random()<0.5?-1:1)*(2.15+Math.random()*0.45);
+      const f=new T.Mesh(new T.SphereGeometry(0.055,10,8),
+        new T.MeshStandardMaterial({color:flowerCols[i%4],roughness:0.6,emissive:flowerCols[i%4],emissiveIntensity:0.15}));
+      f.position.set(fx,0.16,fz);sc.add(f);}
+    {const pole=new T.Mesh(new T.CylinderGeometry(0.035,0.035,1.15,10),
+       new T.MeshStandardMaterial({color:0xf3e3c8,roughness:0.5}));
+     pole.position.set(-4.62,0.65,-0.95);pole.castShadow=true;sc.add(pole);
+     const flag=new T.Mesh(new T.ConeGeometry(0.3,0.62,4),
+       new T.MeshPhysicalMaterial({color:0xe8364f,roughness:0.4,clearcoat:0.4,side:T.DoubleSide}));
+     flag.rotation.z=Math.PI/2;flag.scale.z=0.18;flag.position.set(-4.3,1.08,-0.95);flag.castShadow=true;sc.add(flag);
+     const ball=new T.Mesh(new T.SphereGeometry(0.09,14,10),goldM);ball.position.set(-4.62,1.26,-0.95);sc.add(ball);}
+    const lineM=new T.MeshStandardMaterial({color:0xf8f0d4,roughness:0.65,emissive:0x554a28,emissiveIntensity:0.25});
+    EDGES.forEach(([a,b])=>{const A=POS(a),B=POS(b),len=A.distanceTo(B);
+      const l=new T.Mesh(new T.BoxGeometry(len,0.045,0.08),lineM);
+      l.position.copy(A).add(B).multiplyScalar(0.5);l.position.y=0.12;
+      l.rotation.y=-Math.atan2(B.z-A.z,B.x-A.x);l.receiveShadow=true;sc.add(l);});
+    const ptM=new T.MeshPhysicalMaterial({color:0x6e4a26,roughness:0.4,clearcoat:0.5,envMapIntensity:0.5});
+    P.forEach((_,i)=>{const p=POS(i);
+      const d=new T.Mesh(new T.CylinderGeometry(0.35,0.4,0.11,30),i===0?goldM:ptM);
+      d.position.set(p.x,0.14,p.z);d.receiveShadow=true;d.castShadow=true;sc.add(d);
+      const rim=new T.Mesh(new T.TorusGeometry(0.35,0.032,10,40),i===0?goldM:lineM);
+      rim.rotation.x=Math.PI/2;rim.position.set(p.x,0.2,p.z);sc.add(rim);
+      const dot=new T.Mesh(new T.CircleGeometry(0.07,20),lineM);
+      dot.rotation.x=-Math.PI/2;dot.position.set(p.x,0.2,p.z);sc.add(dot);});
+    // 行き先マーカー
+    const dests=P.map((_,i)=>{const p=POS(i),g=new T.Group();
+      const ring=new T.Mesh(new T.TorusGeometry(0.54,0.065,12,42),
+        new T.MeshPhysicalMaterial({color:0xffd23f,roughness:0.25,emissive:0xa87b00,emissiveIntensity:0.7,envMapIntensity:0.7}));
+      ring.rotation.x=Math.PI/2;ring.position.y=0.2;g.add(ring);
+      const disc=new T.Mesh(new T.CircleGeometry(0.5,32),
+        new T.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:0.3,depthWrite:false}));
+      disc.rotation.x=-Math.PI/2;disc.position.y=0.2;g.add(disc);
+      const hit=new T.Mesh(new T.CylinderGeometry(0.68,0.68,0.9,10),
+        new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+      hit.position.y=0.45;hit.userData={kind:'dest',i};g.add(hit);
+      g.position.set(p.x,0,p.z);g.visible=false;sc.add(g);return{g,ring,hit};});
+    // コマ（簡易モデル）
+    const M=c=>new T.MeshPhysicalMaterial({color:c,roughness:0.5,clearcoat:0.35,clearcoatRoughness:0.4,envMapIntensity:0.45});
+    const sph=(mat,sx,sy,sz,x,y,z)=>{const m=new T.Mesh(new T.SphereGeometry(1,26,18),mat);
+      m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.castShadow=true;return m;};
+    function mkHare(){
+      const g=new T.Group(),cream=M(0xfdf6ec),pink=M(0xffa8c5),dark=M(0x22222a),ears=[];
+      const base=new T.Mesh(new T.CylinderGeometry(0.46,0.52,0.11,30),goldM);
+      base.position.y=0.22;base.castShadow=true;g.add(base);
+      const a=new T.Group();a.position.y=0.27;a.scale.setScalar(1.27);g.add(a);
+      a.add(sph(cream,0.44,0.37,0.34,-0.06,0.36,0));                 // 体
+      a.add(sph(M(0xffffff),0.34,0.27,0.27,0.05,0.28,0));            // おなか
+      a.add(sph(cream,0.3,0.29,0.28,0.38,0.62,0));                   // 頭
+      a.add(sph(M(0xffffff),0.17,0.17,0.17,-0.47,0.45,0));           // しっぽ
+      for(const sz of[-1,1]){
+        const eg=new T.Group();eg.position.set(0.3,0.85,sz*0.14);eg.rotation.z=0.2;eg.rotation.x=sz*0.16;a.add(eg);
+        const ear=new T.Mesh(new T.CapsuleGeometry(0.1,0.52,6,16),cream);
+        ear.position.y=0.32;ear.castShadow=true;eg.add(ear);
+        const inner=new T.Mesh(new T.CapsuleGeometry(0.052,0.4,6,12),pink);
+        inner.position.set(0.055,0.32,0);eg.add(inner);ears.push(eg);
+        a.add(sph(dark,0.055,0.065,0.055,0.58,0.7,sz*0.17));         // 目
+        a.add(sph(M(0xffffff),0.02,0.02,0.02,0.62,0.74,sz*0.2));     // 目の光
+        const cheek=sph(pink,0.09,0.06,0.05,0.56,0.52,sz*0.23);a.add(cheek);
+        a.add(sph(cream,0.17,0.09,0.1,0.32,0.09,sz*0.2));            // 前足
+        a.add(sph(cream,0.23,0.1,0.12,-0.3,0.1,sz*0.24));}           // 後ろ足
+      a.add(sph(M(0xe84393),0.055,0.045,0.055,0.67,0.59,0));         // 鼻
+      return{g,a,ears};
+    }
+    function mkHound(){
+      const g=new T.Group(),tan=M(0xc98d54),dark=M(0x6e4520),cream=M(0xf7ead2);
+      const base=new T.Mesh(new T.CylinderGeometry(0.46,0.52,0.11,30),ptM);
+      base.position.y=0.22;base.castShadow=true;g.add(base);
+      const a=new T.Group();a.position.y=0.27;a.scale.setScalar(1.24);g.add(a);
+      a.add(sph(tan,0.52,0.33,0.29,0,0.55,0));                       // 体
+      a.add(sph(cream,0.43,0.24,0.23,0.03,0.44,0));                  // おなか
+      a.add(sph(dark,0.26,0.16,0.2,-0.18,0.78,0.05));                // 背中の模様
+      a.add(sph(tan,0.28,0.27,0.26,0.55,0.83,0));                    // 頭
+      a.add(sph(cream,0.22,0.15,0.16,0.8,0.72,0));                   // 鼻先
+      a.add(sph(M(0x22222a),0.07,0.06,0.07,1.0,0.77,0));             // 鼻
+      a.add(sph(M(0xff8fb3),0.09,0.035,0.06,0.88,0.6,0));            // 舌
+      const collar=new T.Mesh(new T.TorusGeometry(0.26,0.06,12,30),M(0xe8364f));
+      collar.position.set(0.38,0.76,0);collar.rotation.y=Math.PI/2;collar.rotation.x=0.3;collar.castShadow=true;a.add(collar);
+      const tag=new T.Mesh(new T.CylinderGeometry(0.09,0.09,0.035,18),goldM);
+      tag.rotation.x=Math.PI/2;tag.position.set(0.55,0.55,0);a.add(tag);
+      for(const sz of[-1,1]){
+        const ear=sph(dark,0.13,0.34,0.08,0.46,0.74,sz*0.25);ear.rotation.x=sz*0.3;a.add(ear);
+        a.add(sph(M(0x22222a),0.048,0.055,0.048,0.73,0.92,sz*0.15)); // 目
+        a.add(sph(M(0xffffff),0.018,0.018,0.018,0.76,0.96,sz*0.18));
+        for(const lx of[0.34,-0.36]){const leg=new T.Mesh(new T.CylinderGeometry(0.09,0.075,0.44,14),tan);
+          leg.position.set(lx,0.22,sz*0.17);leg.castShadow=true;a.add(leg);
+          a.add(sph(cream,0.13,0.065,0.09,lx+0.05,0.05,sz*0.17));}}
+      const tailG=new T.Group();tailG.position.set(-0.48,0.68,0);a.add(tailG);
+      const tail=new T.Mesh(new T.CapsuleGeometry(0.07,0.36,6,12),tan);
+      tail.position.set(-0.14,0.16,0);tail.rotation.z=0.85;tail.castShadow=true;tailG.add(tail);
+      const tip=sph(cream,0.09,0.09,0.09,-0.32,0.34,0);tailG.add(tip);
+      return{g,a,tail:tailG};
+    }
+    const toks={};let dirty=true,anim=null,animN=-1,stateFlags={};
+    const mkTok=(key,model,face)=>{const{g,a,ears,tail}=model;
+      const blob=new T.Mesh(new T.CircleGeometry(0.62,28),
+        new T.MeshBasicMaterial({map:blobTex,transparent:true,opacity:0.48,depthWrite:false}));
+      blob.rotation.x=-Math.PI/2;blob.position.y=0.215;sc.add(blob);
+      const ring=new T.Mesh(new T.TorusGeometry(0.56,0.05,12,42),
+        new T.MeshPhysicalMaterial({color:0xffffff,roughness:0.25,emissive:0x666666,emissiveIntensity:0.5}));
+      ring.rotation.x=Math.PI/2;ring.position.y=0.24;ring.visible=false;g.add(ring);
+      const hit=new T.Mesh(new T.CylinderGeometry(0.66,0.66,1.7,10),
+        new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+      hit.position.y=0.8;hit.userData={kind:'tok',key};g.add(hit);
+      a.rotation.y=face;sc.add(g);
+      toks[key]={g,a,ring,hit,face,ty:0,blob,ears,tail,ph:Math.random()*6};};
+    mkTok('r',mkHare(),Math.PI-0.38);[0,1,2].forEach(k=>mkTok(String(k),mkHound(),-0.42));
+    const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
+    function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;R.setSize(w,h,false);cam.aspect=w/h;
+      const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+      const d=Math.max((11.9/2)/Math.tan(hf/2),(7.1/2)/Math.tan(vf/2))*1.02,ang=1.396; // 仰角80°（ほぼ真上・本家寄り）
+      cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d);cam.lookAt(0,0,0.15);cam.updateProjectionMatrix();dirty=true;}
+    new ResizeObserver(fit).observe(host);
+    const ray=new T.Raycaster(),ndc=new T.Vector2();
+    const pickAt=e=>{const b=R.domElement.getBoundingClientRect();
+      ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ndc,cam);
+      const objs=[...dests.filter(d=>d.g.visible).map(d=>d.hit),...Object.values(toks).map(t=>t.hit)];
+      const hits=ray.intersectObjects(objs,false);return hits.length?hits[0].object.userData:null;};
+    host.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')host.style.cursor=pickAt(e)?'pointer':'default';});
+    host.addEventListener('click',e=>{const a=C3.args;if(!a)return;const[el,s,me,mode,onCell]=a;
+      if(s.over||s.turn!==me)return;const u=pickAt(e);if(!u)return;const mh=me===s.hare;
+      if(u.kind==='dest'){if(sel==null)return;const sv=sel;sel=null;Kit.buzz(8);onCell(mh?u.i:[sv,u.i]);return;}
+      const T2=u.key;
+      if(mh&&T2==='r'){sel=sel==='r'?null:'r';}
+      else if(!mh&&T2!=='r'){sel=sel===+T2?null:+T2;}
+      else{Kit.sfx.bad();return;}
+      Kit.sfx.tap();Kit.cfg.render(el,s,me,mode,onCell);});
+    function sync(s,me,prev){
+      const my=!s.over&&s.turn===me,meHare=me===s.hare;
+      const dest=new Set();
+      if(my&&sel!=null){if(meHare&&sel==='r')hareMoves(s).forEach(j=>dest.add(j));
+        else if(!meHare)houndMoves(s).filter(m=>m[0]===sel).forEach(m=>dest.add(m[1]));}
+      dests.forEach((d,i)=>d.g.visible=dest.has(i));
+      const movable=new Set();
+      if(my){if(meHare){if(hareMoves(s).length)movable.add('r');}else houndMoves(s).forEach(m=>movable.add(String(m[0])));}
+      const at={r:s.r,0:s.h[0],1:s.h[1],2:s.h[2]};
+      // 移動アニメーション
+      if(prev&&prev!==s&&prev.n!==s.n&&s.last&&animN!==s.n){
+        animN=s.n;const key=Object.keys(at).find(k=>at[k]===s.last.to);
+        if(key){const A=POS(s.last.from),B=POS(s.last.to);
+          anim={tok:toks[key],t:0,dur:0.5,fp:A,tp:B,
+            face:-Math.atan2(B.z-A.z,B.x-A.x)};}}
+      for(const k in toks){const tk=toks[k],p=POS(at[k]);
+        if(!anim||anim.tok!==tk){tk.g.position.set(p.x,tk.g.position.y,p.z);}
+        const isSel=String(sel)===k,can=movable.has(k);
+        tk.ring.visible=isSel||can;
+        tk.ring.material.color.set(isSel?0xffffff:0xffd23f);
+        tk.ring.material.emissive.set(isSel?0x888888:0xa87b00);
+        tk.ty=isSel?0.3:0;}
+      stateFlags={trap:s.over&&s.win!==s.hare,winKey:s.over?(s.win===s.hare?'r':null):null,
+        houndWin:s.over&&s.win!==s.hare};
+      dirty=true;}
+    let tPrev=performance.now();
+    function loop(t){requestAnimationFrame(loop);const dt=Math.min(0.033,(t-tPrev)/1000);tPrev=t;
+      if(!host.isConnected)return;
+      if(anim){anim.t+=dt/anim.dur;const p=Math.min(1,anim.t),e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+        const tk=anim.tok;tk.g.position.lerpVectors(anim.fp,anim.tp,e);
+        tk.g.position.y=Math.sin(p*Math.PI)*0.6;
+        const st=Math.sin(p*Math.PI)*0.13,sq=p>0.85?Math.sin((p-0.85)/0.15*Math.PI)*0.12:0;
+        tk.a.scale.set(tk.a.scale.x,tk.a.scale.x*(1+st-sq),tk.a.scale.x);
+        let df=anim.face-tk.a.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));
+        tk.a.rotation.y+=df*Math.min(1,dt*10);dirty=true;
+        if(p>=1){tk.g.position.set(anim.tp.x,0,anim.tp.z);tk.a.scale.y=tk.a.scale.x;anim=null;Kit.sfx.thud&&Kit.sfx.thud();}}
+      for(const k in toks){const tk=toks[k];
+        tk.blob.position.x=tk.g.position.x+0.08;tk.blob.position.z=tk.g.position.z+0.05;
+        const bh=Math.max(0,tk.g.position.y),bs=1+bh*0.4;
+        tk.blob.scale.set(bs,bs*0.85,1);tk.blob.material.opacity=Math.max(0.18,0.48-bh*0.35);
+        if(tk.ears)tk.ears.forEach((eg,i)=>{eg.rotation.z=0.2+Math.sin(t/420+i*1.3)*0.06
+          +(anim&&anim.tok===tk?Math.sin(t/90)*0.22:0);});
+        if(tk.tail)tk.tail.rotation.y=Math.sin(t/160+tk.ph)*0.45;
+        if(tk.ears||tk.tail)dirty=true;
+        if(!anim||anim.tok!==tk){
+          let y=tk.ty;
+          if(stateFlags.trap&&k==='r')y+=Math.abs(Math.sin(t/140))*0.12;
+          if(stateFlags.winKey===k||(stateFlags.houndWin&&k!=='r'))y+=Math.abs(Math.sin(t/180))*0.22;
+          if(Math.abs(tk.g.position.y-y)>0.003){tk.g.position.y+=(y-tk.g.position.y)*Math.min(1,dt*12);dirty=true;}
+          let df=tk.face-tk.a.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));
+          if(Math.abs(df)>0.01){tk.a.rotation.y+=df*Math.min(1,dt*6);dirty=true;}}
+        if(tk.ring.visible){const s2=1+Math.sin(t/200)*0.06;tk.ring.scale.set(s2,s2,1);dirty=true;}}
+      dests.forEach(d=>{if(d.g.visible){const s2=1+Math.sin(t/170)*0.1;d.ring.scale.set(s2,s2,1);dirty=true;}});
+      if(dirty){R.render(sc,cam);dirty=false;}}
+    requestAnimationFrame(loop);
+    this.draw=(el,s,me,mode,onCell,prev)=>{
+      renderDOM(el,s,me,mode,onCell,prev,true);
+      const slot=el.querySelector('.c3slot');if(slot){slot.appendChild(host);requestAnimationFrame(fit);}
+      sync(s,me,prev);};
+  }
+};
 GameApp({
   id:'rab',
   newState(){sel=null;
@@ -127,7 +432,7 @@ GameApp({
   },
   status(s,me,mode){
     if(s.over)return Kit.who(s.win,me,mode)+'の勝ち（'+s.why+'）';
-    if(mode==='host'&&document.body.classList.contains('net-wait'))return '相手の参加を待っています…';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
     const r=me===s.hare?'ウサギ🐰':'猟犬🐶';
     return s.turn===me?'あなたの番（'+r+'）：'+(sel==null?'コマをタップ':'行き先をタップ'):Kit.who(s.turn,me,mode)+'の番';
   },
@@ -137,25 +442,32 @@ GameApp({
   },
   resultDelay:1100,
   render(el,s,me,mode,onCell,prev){
+    if(C3.use(el,s,me,mode,onCell,prev))return;
+    renderDOM(el,s,me,mode,onCell,prev);
+  }
+});
+function renderDOM(el,s,me,mode,onCell,prev,three){
     const my=!s.over&&s.turn===me,meHare=me===s.hare;
     if(!my)sel=null;
     const pos=i=>({l:(11+X(i)*19.5)+'%',t:(16+P[i][1]*34)+'%'});
-    const id=Kit.round+':'+s.hare;
+    const id=Kit.round+':'+s.hare+(three?'3':'d');
     const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===s.hare?'ウサギ':'猟犬',on:!s.over&&s.turn===p,av:p===s.hare?'🐰':'🐶'}));
-    if(built!==id||!el.querySelector('.field')){built=id;
+    if(built!==id||!el.querySelector(three?'.c3slot':'.field')){built=id;
       let svg='<svg viewBox="0 0 100 66" preserveAspectRatio="none">';
       const c=i=>[11+X(i)*19.5,(16+P[i][1]*34)*0.66];
       EDGES.forEach(([a,b])=>{const A=c(a),B=c(b);svg+='<line x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'" style="stroke-width:.7"/>';});
       svg+='</svg>';
-      el.innerHTML='<div class="pls"></div><div class="field">'+svg+'<div class="pts"></div><div class="toks">'+
-        '<button class="tok hare" data-t="r" aria-label="ウサギ">🐰</button>'+[0,1,2].map(k=>'<button class="tok" data-t="'+k+'" aria-label="猟犬">🐶</button>').join('')+'</div><div class="tgts"></div></div>'+
-        '<div class="info"><span>← 猟犬のスタート側</span><span class="st"></span></div>';
+      el.innerHTML='<div class="pls"></div>'+(three?'<div class="c3wrap"><div class="c3slot"></div></div>'
+        :'<div class="field">'+svg+'<div class="pts"></div><div class="toks">'
+        +'<button class="tok hare" data-t="r" aria-label="ウサギ">🐰</button>'+[0,1,2].map(k=>'<button class="tok" data-t="'+k+'" aria-label="猟犬">🐶</button>').join('')+'</div><div class="tgts"></div></div>')
+        +'<div class="info"><span>← 猟犬のスタート側</span><span class="st"></span></div>';
       el.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{const S=Kit.s;if(!S||S.over||S.turn!==Kit.me)return;
         const T=t.dataset.t,mh=Kit.me===S.hare;
         if(mh&&T==='r'){sel=sel==='r'?null:'r';}else if(!mh&&T!=='r'){sel=sel===+T?null:+T;}else{Kit.sfx.bad();return;}
         Kit.sfx.tap();Kit.cfg.render(el,S,Kit.me,Kit.mode,Kit.onCell);});
     }
     el.querySelector('.pls').innerHTML=Kit.players(pl);
+    if(!three){
     // 点
     const dest=new Set();
     if(my&&sel!=null){if(meHare&&sel==='r')hareMoves(s).forEach(j=>dest.add(j));
@@ -172,10 +484,10 @@ GameApp({
       t.classList.toggle('trap',T==='r'&&s.over&&s.win!==s.hare);});
     el.querySelector('.tgts').innerHTML=[...dest].map(i=>{const p=pos(i);return '<button class="tgt" data-i="'+i+'" style="left:'+p.l+';top:'+p.t+'" aria-label="ここへ移動"></button>';}).join('');
     el.querySelectorAll('.tgt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,sv=sel;sel=null;Kit.buzz(8);onCell(meHare?i:[sv,i]);});
+    }
     el.querySelector('.st').innerHTML='足ぶみ <span class="stall">'+Array.from({length:10},(_,k)=>'<i class="'+(k<s.stall?'on':'')+'"></i>').join('')+'</span> '+s.stall+'/10';
     if(prev&&prev.n!==s.n)Kit.sfx.place();
-  }
-});
+}
 Kit.option('role','あなたの役',[['hare','🐰ウサギ'],['hound','🐶猟犬'],['alt','交互']],'hare');
 </script>
 </body>
