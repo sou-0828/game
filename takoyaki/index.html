@@ -132,6 +132,7 @@
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
+<script src="../shared/player.js?v=1"></script>
 <script>
 const val=c=>c.r<=9?c.r+1:c.r===12?'K':null; // A..10 →1..10, K→ワイルド, J/Q→null
 function canPlace(s,p,c){const v=val(c);if(v===null)return[];if(v==='K')return s.up[p].map((u,i)=>u?-1:i).filter(i=>i>=0);return s.up[p][v-1]?[]:[v-1];}
