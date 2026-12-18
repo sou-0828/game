@@ -59,3 +59,13 @@ body.menu .pills button,body.menu .seg button{white-space:nowrap}
 @media (max-width:767px){body.menu .hero .art{width:min(230px,58vw)!important}body.menu .pills button{font-size:12px;padding:7px 2px}}
 
 body:not(.menu) .start-rules,body:not(.menu) .start-back{display:none!important}
+/* 個別ゲームの旧スタート画面スタイルに負けないよう統一（ヨット対策） */
+body.menu .panel button{background:#ffffffd9!important;color:#17302c!important;box-shadow:0 3px 10px #0002!important}
+body.menu .panel button.primary{background:#f43f7f!important;color:#fff!important}
+body.menu .panel #joinCode{background:#ffffffd9!important;border:0!important;color:#17302c!important;box-shadow:0 3px 10px #0002}
+body.menu .pills,body.menu .seg{background:#9fd1c8!important;border:0!important}
+body.menu .pills button,body.menu .seg button{color:#33514d!important}
+body.menu .pills button.on,body.menu .seg button.on{background:#fff!important;color:#10201e!important}
+body.menu .opt>span{color:#eafffd!important}
+body.menu .panel button[data-act=sound]{background:none!important;box-shadow:none!important;color:#eafffd!important}
+body.menu .panel button.start-rules,body.menu .panel button.start-back{background:none!important;box-shadow:none!important}
