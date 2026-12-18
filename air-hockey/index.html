@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=4"></script>
+<meta name="theme-color" content="#0e1222">
+<title>エアホッケー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=5">
+<style>
+:root{--accent:#5ecbff;--accent2:#2f7dff;--accent-ink:#06263f;--w:560px}
+#status{width:min(1240px,100%)}
+.ah-layout{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ah-side{display:flex;gap:8px;width:min(460px,100%)}
+.ah-box{flex:1;border-radius:14px;background:var(--surface);border:1px solid var(--line);padding:7px 6px;text-align:center;font-size:11px;color:var(--sub);font-weight:700}
+.ah-box b{display:block;font-size:24px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.25}
+.ah-box.me b{color:#7dd7ff}.ah-box.opp b{color:#ff9db0}
+.ah-box .sub{display:block;font-size:10px;color:var(--mute)}
+.ah-table{position:relative;width:min(460px,100%,calc((100dvh - 330px)*0.62));min-width:min(300px,100%);aspect-ratio:4.9/7.9;
+  border-radius:22px;overflow:hidden;background:#0a1430;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;cursor:none}
+.ah-table canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.ah-msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;
+  font-size:clamp(34px,9vw,54px);font-weight:800;color:#fff;white-space:nowrap;text-align:center;
+  text-shadow:0 4px 0 #0007,0 0 26px #5ecbff;display:none}
+.ah-msg.pop{animation:ahpop .45s var(--spring)}
+@keyframes ahpop{from{opacity:0;transform:translate(-50%,-50%) scale(.65)}}
+.ah-tip{text-align:center;font-size:11px;color:var(--mute)}
+/* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
+@media (min-width:768px){
+  :root{--w:1240px}
+  body{padding:14px 28px 18px}
+  main,.top{width:min(1240px,100%)}
+  #status{min-height:50px;font-size:16px;margin:4px auto 12px}
+  .ah-layout{display:grid;grid-template-columns:auto 300px;justify-content:center;column-gap:34px;align-items:start}
+  .ah-table{grid-row:1/3;width:min(560px,calc((100dvh - 295px)*0.62));border-radius:26px}
+  .ah-side{flex-direction:column;width:300px;gap:12px}
+  .ah-box{font-size:14px;padding:14px 10px;border-radius:18px}
+  .ah-box b{font-size:44px}
+  .ah-box .sub{font-size:12px;margin-top:2px}
+  .ah-tip{grid-column:2;font-size:13px;line-height:1.7;text-align:left}
+  .panel{margin-top:16px}
+  .panel button{min-height:50px;font-size:15px;padding:0 22px}
+  .scorebar{width:min(620px,100%)}
+}
+</style>
+</head>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>エアホッケー</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
+<main>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200" role="img" aria-label="エアホッケーのテーブルとマレット">
+  <rect x="42" y="8" width="116" height="184" rx="18" fill="#123a7a"/>
+  <rect x="52" y="18" width="96" height="164" rx="10" fill="#eaf6ff"/>
+  <rect x="52" y="96" width="96" height="7" fill="#ff4757"/>
+  <circle cx="100" cy="100" r="22" fill="none" stroke="#2f7dff" stroke-width="5"/>
+  <rect x="78" y="12" width="44" height="12" rx="4" fill="#0a1430"/>
+  <rect x="78" y="176" width="44" height="12" rx="4" fill="#0a1430"/>
+  <circle cx="100" cy="52" r="17" fill="#ff4757"/><circle cx="100" cy="52" r="8" fill="#c9183a"/>
+  <circle cx="84" cy="128" r="10" fill="#ffb020" stroke="#e07b00" stroke-width="3"/>
+  <circle cx="116" cy="152" r="17" fill="#2f7dff"/><circle cx="116" cy="152" r="8" fill="#1553b8"/>
+ </svg></div>
+ <h2>エアホッケー</h2><p class="tag">マレットを動かしてパックをはじき、相手のゴールに入れよう。<br>先に決めた点数を取った方の勝ち！</p>
+ <div id="opts" class="opts"></div>
+</section>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+</main>
+<template id="rules">
+<p>2人用（CPU対戦・オンライン対戦）。マレットでパックをはじいて、相手側のゴールに入れると1点です。</p>
+<h4>遊び方</h4>
+<ul>
+<li>マウスを動かす／指でドラッグすると、青いマレットがついてきます。マレットは<b>自分の陣地（下半分）</b>の中だけ動けます。</li>
+<li>パックは壁で跳ね返り、少しずつ減速します。マレットを速く動かして当てると、パックも速く飛びます。</li>
+<li>ゴールに入ると得点。得点のあとは中央から再開し、失点した側へパックが流れます。</li>
+<li>スタート画面で<b>先取点（3点・5点・7点）</b>とCPUのつよさを選べます。オンラインでは部屋を作った人の先取点になります。</li>
+</ul>
+<h4>コツ</h4>
+<ul>
+<li>自分のゴール前では、マレットをゴールに寄せて守ろう。</li>
+<li>壁に当てて角度を変えると、相手の守りを崩しやすいよ。</li>
+</ul>
+</template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=4"></script>
+<script>
+/* エアホッケー: 2人用リアルタイム。共通エンジン shared/net.js の GameApp を使う。
+   物理判定はホスト（CPU対戦では自分）が行い、ゲストはマレット位置だけ送る。
+   net.js の turn チェックを通すため turn は 1 固定で、ホストが同期を送る瞬間だけ
+   0 にする（スピード・6ボールと同じ方式）。同期は約20回/秒。
+   座標: テーブル中心が原点、x は左右（-2..2）、y は上下（-3.5..3.5）。
+   プレイヤー0が下（ホスト）、プレイヤー1が上（CPU/ゲスト）。
+   ゲスト画面では盤面を180度回して、自分のマレットが下に来るように表示する。 */
+const TW=2,TH=3.5,PR=0.22,MR=0.38,GOAL=0.8,MAXV=12.5;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const level=()=>clamp(+(localStorage.getItem('game-level')||1),0,2);
+const CPUCFG=[
+  {speed:3.4,think:0.30,err:0.55,aim:0.75},  /* やさしい */
+  {speed:5.6,think:0.17,err:0.27,aim:0.45},  /* ふつう */
+  {speed:9.0,think:0.08,err:0.09,aim:0.18},  /* つよい */
+];
+function stats(){try{return JSON.parse(localStorage.getItem('ah-stats')||'{"w":0,"l":0}');}catch(e){return{w:0,l:0};}}
+function clampMal(p,m){
+  m.x=clamp(m.x,-TW+MR,TW-MR);
+  m.y=p===0?clamp(m.y,0,TH-MR):clamp(m.y,-TH+MR,0);
+  return m;
+}
+let G=null,builtRound=-1;
+function newRuntime(s,me,mode,el){
+  return{s,me,mode,el,raf:0,last:0,acc:0,
+    ptr:{x:0,y:2.6,active:false},
+    malV:[{x:0,y:0},{x:0,y:0}],
+    disp:{puck:{x:s.puck.x,y:s.puck.y},mal:[{x:s.mal[0].x,y:s.mal[0].y},{x:s.mal[1].x,y:s.mal[1].y}]},
+    cpu:{tx:0,ty:-2.7,t:0,aimX:0},own:{x:s.mal[me].x,y:s.mal[me].y},
+    sendT:0,syncT:0,msg:'',msgUntil:0,lastGoalN:s.goalN,trail:[],counted:false,hudKey:''};
+}
+function submit(m){
+  if(!Kit.onCell||!G)return;
+  if(G.mode==='guest'){Kit.onCell(m);return;}
+  if(Kit.s)Kit.s.turn=0;
+  Kit.onCell(m);
+  if(Kit.s)Kit.s.turn=1;
+}
+function showMsg(t,ms){
+  if(!G)return;G.msg=t;G.msgUntil=performance.now()+(ms||1100);
+  const e=G.el.querySelector('.ah-msg');if(!e)return;
+  e.textContent=t;e.style.display='block';
+  e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');
+}
+function sfxHit(v){Kit.noise(0.05,{freq:2400,q:1.2,vol:clamp(0.05+v*0.02,0.05,0.3)});Kit.tone(300+v*40,0.05,{type:'triangle',vol:0.05});}
+function sfxWall(){Kit.noise(0.04,{freq:1500,q:1,vol:0.12});}
+function sfxGoal(mine){
+  if(mine)[659,880,1175].forEach((f,i)=>Kit.tone(f,0.2,{type:'triangle',vol:0.13,delay:i*0.09}));
+  else[440,349].forEach((f,i)=>Kit.tone(f,0.25,{type:'triangle',vol:0.1,delay:i*0.12}));
+  Kit.buzz(mine?25:40);
+}
+/* ---------- 物理（ホスト/CPU側のみ） ---------- */
+function moveMal(s,p,tx,ty,maxSpeed,dt){
+  const m=s.mal[p],ox=m.x,oy=m.y;
+  let dx=tx-m.x,dy=ty-m.y;const d=Math.hypot(dx,dy),max=maxSpeed*dt;
+  if(d>max&&d>0){dx*=max/d;dy*=max/d;}
+  m.x+=dx;m.y+=dy;clampMal(p,m);
+  if(dt>0){G.malV[p].x=(m.x-ox)/dt;G.malV[p].y=(m.y-oy)/dt;}
+}
+function cpuThink(s,dt){
+  const c=CPUCFG[level()],cpu=G.cpu,pk=s.puck,m=s.mal[1];
+  cpu.t-=dt;
+  if(cpu.t<=0){
+    cpu.t=c.think;
+    const ex=(Math.random()*2-1)*c.err;
+    if(s.phase==='play'&&(pk.y<0.45||pk.vy<-1)){
+      /* 攻撃: パックの後ろ（自ゴール側）に回って、相手ゴールへ打ち込む */
+      cpu.aimX=clamp((Math.random()*2-1)*c.aim,-GOAL+0.15,GOAL-0.15);
+      let gx=pk.x-cpu.aimX,gy=pk.y-TH;const gl=Math.hypot(gx,gy)||1;gx/=gl;gy/=gl;
+      const bx=pk.x+gx*(MR+PR+0.06),by=pk.y+gy*(MR+PR+0.06);
+      if(Math.hypot(m.x-bx,m.y-by)<0.3){cpu.tx=pk.x-gx*0.9;cpu.ty=pk.y-gy*0.9;}
+      else{cpu.tx=bx+ex*0.5;cpu.ty=by;}
+      /* パックが速く迫っている時は、進路に合わせて受ける */
+      if(pk.vy<-3.5&&pk.y>-2.6){
+        const t=(m.y-pk.y)/pk.vy;
+        if(t>0&&t<1.2){cpu.tx=clamp(pk.x+pk.vx*t+ex,-1.4,1.4);cpu.ty=clamp(pk.y-0.1,-TH+MR,-0.4);}
+      }
+    }else{
+      /* 守備: ゴール前でパックのxに寄せる */
+      cpu.tx=clamp(pk.x*0.72+ex,-1.15,1.15);cpu.ty=-2.72;
+    }
+    cpu.tx=clamp(cpu.tx,-TW+MR,TW-MR);cpu.ty=clamp(cpu.ty,-TH+MR,0);
+  }
+  moveMal(s,1,cpu.tx,cpu.ty,c.speed,dt);
+}
+function goal(s,scorer){
+  s.score[scorer]++;s.goalN++;s.lastScorer=scorer;
+  if(s.score[scorer]>=s.target){
+    /* over は render 側で立てる（先に立てると net.js が同期送信を止めてしまう） */
+    s.win=scorer;s.phase='over';
+    s.puck.vx=0;s.puck.vy=0;
+  }else{
+    s.phase='serve';s.serve=1.0;s.serveTo=1-scorer;
+    s.puck={x:0,y:0,vx:0,vy:0};
+  }
+  submit({k:'sync'});
+}
+function stepPhysics(dt){
+  const s=G.s;if(s.over||s.phase==='over')return;
+  /* マレット移動 */
+  moveMal(s,0,G.ptr.x,G.ptr.y,34,dt);
+  if(G.mode==='cpu')cpuThink(s,dt);
+  else moveMal(s,1,s.malT[1].x,s.malT[1].y,34,dt);
+  if(s.phase==='serve'){
+    s.serve-=dt;
+    if(s.serve<=0){
+      s.phase='play';
+      const dir=s.serveTo===0?1:-1;
+      s.puck.vx=(Math.random()*2-1)*1.1;s.puck.vy=dir*3.4;
+      submit({k:'sync'});
+    }
+    return;
+  }
+  if(s.phase!=='play')return;
+  const pk=s.puck;
+  const sub=Math.max(1,Math.ceil(dt/(1/240))),h=dt/sub;
+  for(let i=0;i<sub;i++){
+    pk.x+=pk.vx*h;pk.y+=pk.vy*h;
+    const damp=Math.exp(-0.14*h);pk.vx*=damp;pk.vy*=damp;
+    /* 左右の壁 */
+    if(pk.x<-TW+PR){pk.x=-TW+PR;if(pk.vx<0){pk.vx=-pk.vx*0.92;sfxWall();}}
+    if(pk.x>TW-PR){pk.x=TW-PR;if(pk.vx>0){pk.vx=-pk.vx*0.92;sfxWall();}}
+    /* ゴールポスト */
+    for(const sy of[-1,1])for(const sx of[-1,1]){
+      const px=sx*GOAL,py=sy*TH,dx=pk.x-px,dy=pk.y-py,d=Math.hypot(dx,dy);
+      if(d<PR+0.07&&d>0.0001){
+        const nx=dx/d,ny=dy/d;pk.x=px+nx*(PR+0.07);pk.y=py+ny*(PR+0.07);
+        const vn=pk.vx*nx+pk.vy*ny;
+        if(vn<0){pk.vx-=1.92*vn*nx;pk.vy-=1.92*vn*ny;sfxWall();}
+      }
+    }
+    /* 上下の壁とゴール */
+    if(pk.y<-TH+PR&&Math.abs(pk.x)>=GOAL){pk.y=-TH+PR;if(pk.vy<0){pk.vy=-pk.vy*0.92;sfxWall();}}
+    if(pk.y>TH-PR&&Math.abs(pk.x)>=GOAL){pk.y=TH-PR;if(pk.vy>0){pk.vy=-pk.vy*0.92;sfxWall();}}
+    if(pk.y<-TH-0.12){goal(s,0);return;}
+    if(pk.y>TH+0.12){goal(s,1);return;}
+    /* マレットとの衝突 */
+    for(let p=0;p<2;p++){
+      const m=s.mal[p],dx=pk.x-m.x,dy=pk.y-m.y,d=Math.hypot(dx,dy),rr=MR+PR;
+      if(d<rr){
+        let nx,ny;
+        if(d<0.0001){nx=0;ny=p===0?-1:1;}else{nx=dx/d;ny=dy/d;}
+        pk.x=m.x+nx*rr;pk.y=m.y+ny*rr;
+        const mvx=G.malV[p].x,mvy=G.malV[p].y;
+        const rvx=pk.vx-mvx,rvy=pk.vy-mvy,vn=rvx*nx+rvy*ny;
+        if(vn<0.5){
+          pk.vx-=1.94*vn*nx;pk.vy-=1.94*vn*ny;
+          /* マレットの勢いを少し上乗せ */
+          pk.vx+=mvx*0.22;pk.vy+=mvy*0.22;
+          const sp=Math.hypot(pk.vx,pk.vy);
+          if(sp>MAXV){pk.vx*=MAXV/sp;pk.vy*=MAXV/sp;}
+          else if(sp<2.2&&sp>0.01){pk.vx*=2.2/sp;pk.vy*=2.2/sp;}
+          sfxHit(Math.abs(vn)+Math.hypot(mvx,mvy)*0.4);
+        }
+      }
+    }
+    /* 止まりかけたら、近い側へゆるく流して膠着を防ぐ */
+    const sp=Math.hypot(pk.vx,pk.vy);
+    if(sp<0.55){pk.vy+=(pk.y>=0?-1:1)*2.2*h*8;}
+  }
+}
+/* ---------- 表示座標（ゲストは180度回転） ---------- */
+const flip=()=>G&&G.me===1;
+const DX=x=>flip()?-x:x, DY=y=>flip()?-y:y;
+function updateDisp(dt){
+  const s=G.s,d=G.disp;
+  if(G.mode==='guest'){
+    /* 自分のマレットは即時、相手とパックは補間（速度で少し先読み） */
+    d.mal[G.me].x=G.own.x;d.mal[G.me].y=G.own.y;
+    const k=Math.min(1,dt*16);
+    const tx=s.puck.x+s.puck.vx*0.045,ty=s.puck.y+s.puck.vy*0.045;
+    if(Math.hypot(tx-d.puck.x,ty-d.puck.y)>1.3){d.puck.x=s.puck.x;d.puck.y=s.puck.y;}
+    else{d.puck.x+=(tx-d.puck.x)*k;d.puck.y+=(ty-d.puck.y)*k;}
+    const o=1-G.me;
+    d.mal[o].x+=(s.mal[o].x-d.mal[o].x)*k;
+    d.mal[o].y+=(s.mal[o].y-d.mal[o].y)*k;
+  }else{
+    d.puck.x=s.puck.x;d.puck.y=s.puck.y;
+    d.mal[0].x=s.mal[0].x;d.mal[0].y=s.mal[0].y;
+    d.mal[1].x=s.mal[1].x;d.mal[1].y=s.mal[1].y;
+  }
+  G.trail.unshift({x:d.puck.x,y:d.puck.y});
+  if(G.trail.length>14)G.trail.pop();
+}
+function hud(){
+  const s=G.s,opp=G.mode==='cpu'?'CPU':'相手',st=stats();
+  const key=s.score.join('-')+'/'+s.target+'/'+st.w+'-'+st.l+'/'+opp;
+  if(key===G.hudKey)return;G.hudKey=key;
+  const q=id=>G.el.querySelector('#'+id);
+  if(q('ahMe'))q('ahMe').textContent=s.score[G.me];
+  if(q('ahOpp'))q('ahOpp').textContent=s.score[1-G.me];
+  if(q('ahOppName'))q('ahOppName').textContent=opp;
+  if(q('ahTarget'))q('ahTarget').textContent=s.target+'点先取';
+  if(q('ahStats'))q('ahStats').textContent=st.w+'勝 '+st.l+'敗';
+}
+function onGoalSeen(){
+  const s=G.s;
+  if(s.goalN===G.lastGoalN)return;
+  const first=G.lastGoalN===0&&s.goalN>0;
+  G.lastGoalN=s.goalN;
+  if(s.lastScorer==null)return;
+  const mine=s.lastScorer===G.me;
+  if(!s.over)showMsg(mine?'ゴール！':'失点…',1150);
+  sfxGoal(mine);
+  if(mine&&!s.over)Kit.confetti(26);
+}
+function countResult(){
+  const s=G.s;
+  if(!s.over||G.counted)return;G.counted=true;
+  const st=stats();
+  if(s.win===G.me)st.w++;else st.l++;
+  try{localStorage.setItem('ah-stats',JSON.stringify(st));}catch(e){}
+  G.hudKey='';
+}
+function loop(t){
+  if(!G)return;
+  G.raf=requestAnimationFrame(loop);
+  const dt=clamp((t-(G.last||t))/1000,0,0.25);G.last=t;
+  const s=G.s;
+  if(G.mode==='guest'){
+    /* 自分のマレットをローカルで動かして送る */
+    const m=G.own;
+    let dx=G.ptr.x-m.x,dy=G.ptr.y-m.y;const d=Math.hypot(dx,dy),max=34*dt;
+    if(d>max&&d>0){dx*=max/d;dy*=max/d;}
+    m.x+=dx;m.y+=dy;clampMal(G.me,m);
+    G.sendT-=dt;
+    if(G.sendT<=0){G.sendT=0.04;submit({k:'mal',x:m.x,y:m.y});}
+  }else{
+    let remain=dt;
+    while(remain>0){const h=Math.min(remain,1/60);stepPhysics(h);remain-=h;if(G.s.over)break;}
+    G.syncT-=dt;
+    if(G.syncT<=0){G.syncT=G.mode==='host'?0.05:0.4;submit({k:'sync'});}
+  }
+  updateDisp(dt);
+  onGoalSeen();countResult();hud();
+  const msgEl=G.el.querySelector('.ah-msg');
+  if(msgEl&&G.msg&&performance.now()>G.msgUntil){msgEl.style.display='none';G.msg='';}
+  if(s.phase==='serve'&&!s.over){
+    const e=G.el.querySelector('.ah-msg');
+    if(e&&!G.msg){e.textContent='まもなく開始';e.style.display='block';e.classList.remove('pop');}
+  }else if(!G.msg&&msgEl){msgEl.style.display='none';}
+  draw();
+}
+function buildBoard(el,s,me,mode){
+  const opp=mode==='cpu'?'CPU':'相手';
+  el.innerHTML='<div class="ah-layout">'+
+    '<div class="ah-table"><canvas></canvas><div class="ah-msg"></div></div>'+
+    '<div class="ah-side">'+
+      '<div class="ah-box me">あなた<b id="ahMe">0</b><span class="sub" id="ahTarget"></span></div>'+
+      '<div class="ah-box opp"><span id="ahOppName">'+opp+'</span><b id="ahOpp">0</b><span class="sub">通算 <span id="ahStats"></span></span></div>'+
+    '</div>'+
+    '<div class="ah-tip">マウス／指でマレットを動かしてね。速く当てるとパックも速く飛ぶよ。</div>'+
+    '</div>';
+  const table=el.querySelector('.ah-table');
+  const setPtr=e=>{
+    const r=table.getBoundingClientRect();
+    let p=null;
+    if(C3.st==='ready'&&C3.pick)p=C3.pick(e.clientX,e.clientY,r);
+    if(!p){
+      /* フォールバック: テーブル外周（4.9×7.9）で換算 */
+      p={x:((e.clientX-r.left)/r.width-0.5)*4.9,y:((e.clientY-r.top)/r.height-0.5)*7.9};
+    }
+    if(!G)return;
+    G.ptr.x=DX(p.x);G.ptr.y=DY(p.y);G.ptr.active=true;
+    clampMal(G.me,G.ptr);
+    /* ゲストは描画フレームを待たずに送って遅延を減らす */
+    if(G.mode==='guest'){
+      const now=performance.now();
+      if(now-(G.lastSend||0)>30){G.lastSend=now;submit({k:'mal',x:G.ptr.x,y:G.ptr.y});}
+    }
+  };
+  table.addEventListener('pointermove',setPtr);
+  table.addEventListener('pointerdown',e=>{setPtr(e);try{table.setPointerCapture(e.pointerId);}catch(_){}});
+  C3.use(table);
+}
+/* ---------- 2Dフォールバック描画 ---------- */
+function draw2D(){
+  const table=G.el.querySelector('.ah-table'),cv=table.querySelector('canvas');
+  const r=table.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+  const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const w=r.width,h=r.height,sc=Math.min(w/4.9,h/7.9);
+  const X=x=>w/2+DX(x)*sc,Y=y=>h/2+DY(y)*sc;
+  g.fillStyle='#123a7a';g.fillRect(0,0,w,h);
+  const tx=w/2-TW*sc,ty=h/2-TH*sc,tw=TW*2*sc,th=TH*2*sc;
+  const grad=g.createLinearGradient(0,ty,0,ty+th);
+  grad.addColorStop(0,'#dff2ff');grad.addColorStop(0.5,'#f4fbff');grad.addColorStop(1,'#dff2ff');
+  g.fillStyle=grad;
+  g.beginPath();g.roundRect(tx,ty,tw,th,14);g.fill();
+  g.strokeStyle='#ff4757';g.lineWidth=Math.max(3,sc*0.07);
+  g.beginPath();g.moveTo(tx,h/2);g.lineTo(tx+tw,h/2);g.stroke();
+  g.strokeStyle='#2f7dff';g.lineWidth=Math.max(3,sc*0.06);
+  g.beginPath();g.arc(w/2,h/2,sc*0.72,0,7);g.stroke();
+  for(const sy of[-1,1]){
+    g.strokeStyle='#2f7dff';
+    g.beginPath();g.arc(w/2,h/2+sy*TH*sc,sc*0.85,sy<0?0:Math.PI,sy<0?Math.PI:Math.PI*2);g.stroke();
+    g.fillStyle='#0a1430';
+    g.fillRect(w/2-GOAL*sc,h/2+sy*TH*sc-(sy<0?sc*0.22:0),GOAL*2*sc,sc*0.22);
+  }
+  g.fillStyle='#2f7dff33';
+  for(const[fx,fy]of[[-1.2,-1.8],[1.2,-1.8],[-1.2,1.8],[1.2,1.8]]){
+    g.beginPath();g.arc(X(fx),Y(fy),sc*0.3,0,7);g.fill();
+  }
+  /* 軌跡 */
+  G.trail.forEach((p,i)=>{
+    g.globalAlpha=0.16*(1-i/G.trail.length);g.fillStyle='#ffb020';
+    g.beginPath();g.arc(X(p.x),Y(p.y),PR*sc*(1-i/G.trail.length*0.5),0,7);g.fill();
+  });
+  g.globalAlpha=1;
+  const mal=(p,color,dark)=>{
+    const m=G.disp.mal[p],x=X(m.x),y=Y(m.y);
+    g.fillStyle='#0003';g.beginPath();g.ellipse(x,y+sc*0.06,MR*sc,MR*sc*0.92,0,0,7);g.fill();
+    const rg=g.createRadialGradient(x-MR*sc*0.35,y-MR*sc*0.4,sc*0.05,x,y,MR*sc);
+    rg.addColorStop(0,'#ffffff');rg.addColorStop(0.25,color);rg.addColorStop(1,dark);
+    g.fillStyle=rg;g.beginPath();g.arc(x,y,MR*sc,0,7);g.fill();
+    g.fillStyle=dark;g.beginPath();g.arc(x,y,MR*sc*0.46,0,7);g.fill();
+    g.fillStyle='#ffffff55';g.beginPath();g.arc(x-MR*sc*0.14,y-MR*sc*0.16,MR*sc*0.16,0,7);g.fill();
+  };
+  mal(1-G.me,'#ff5d73','#c9183a');
+  mal(G.me,'#4f9dff','#1553b8');
+  const pk=G.disp.puck,px=X(pk.x),py=Y(pk.y);
+  g.fillStyle='#0003';g.beginPath();g.ellipse(px,py+sc*0.04,PR*sc,PR*sc*0.9,0,0,7);g.fill();
+  const pg=g.createRadialGradient(px-PR*sc*0.35,py-PR*sc*0.4,sc*0.03,px,py,PR*sc);
+  pg.addColorStop(0,'#fff3d6');pg.addColorStop(0.35,'#ffb020');pg.addColorStop(1,'#e07b00');
+  g.fillStyle=pg;g.beginPath();g.arc(px,py,PR*sc,0,7);g.fill();
+}
+function draw(){
+  if(!G)return;
+  if(C3.st==='ready'&&C3.sync3D){C3.sync3D();return;}
+  draw2D();
+}
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   importmap で jsDelivr から読み込む。読み込めない・WebGLが使えない環境では
+   Canvas版(draw2D)で表示する。カメラはほぼ真上（仰角80°前後）。 */
+const C3={st:'idle',table:null,sync3D:null,pick:null,
+  use(table){
+    this.table=table;
+    if(this.st==='idle'){this.st='loading';this.load();}
+    if(this.st==='ready'&&this.attach)this.attach(table);
+  },
+  async load(){
+    try{
+      const T=await import('three');
+      const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      this.init(T,RoomEnvironment);this.st='ready';
+      if(this.table&&this.attach)this.attach(this.table);
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment){
+    const R=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+    R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.05;R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();sc.background=new T.Color(0x0a1430);
+    const pm=new T.PMREMGenerator(R);
+    sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;sc.environmentIntensity=0.5;
+    const cam=new T.PerspectiveCamera(32,0.62,0.1,100);
+    const sun=new T.DirectionalLight(0xfff1dc,2.4);sun.position.set(-4,12,5);sun.castShadow=true;
+    sun.shadow.mapSize.set(1024,1024);
+    Object.assign(sun.shadow.camera,{left:-5,right:5,top:6,bottom:-6,near:1,far:40});
+    sun.shadow.radius=4;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+    const rim=new T.DirectionalLight(0x8fb7ff,0.8);rim.position.set(5,8,-6);
+    sc.add(sun,rim,new T.HemisphereLight(0xcfe0ff,0x1a2040,0.35));
+    /* テーブル面テクスチャ */
+    const tc=document.createElement('canvas');tc.width=512;tc.height=896;
+    {const g=tc.getContext('2d'),W=512,H=896,sx=W/4,sy=H/7;
+     const grad=g.createLinearGradient(0,0,0,H);
+     grad.addColorStop(0,'#d8efff');grad.addColorStop(0.5,'#f6fcff');grad.addColorStop(1,'#d8efff');
+     g.fillStyle=grad;g.fillRect(0,0,W,H);
+     g.fillStyle='#2f7dff14';
+     for(let x=16;x<W;x+=32)for(let y=16;y<H;y+=32){g.beginPath();g.arc(x,y,2.4,0,7);g.fill();}
+     g.fillStyle='#ff4757';g.fillRect(0,H/2-5,W,10);
+     g.strokeStyle='#2f7dff';g.lineWidth=7;
+     g.beginPath();g.arc(W/2,H/2,0.72*sx,0,7);g.stroke();
+     g.fillStyle='#2f7dff';g.beginPath();g.arc(W/2,H/2,9,0,7);g.fill();
+     for(const sgn of[-1,1]){
+       g.strokeStyle='#2f7dff';g.lineWidth=6;
+       g.beginPath();g.arc(W/2,sgn<0?0:H,0.85*sx,sgn<0?0:Math.PI,sgn<0?Math.PI:Math.PI*2);g.stroke();
+       g.fillStyle='#ff475722';
+       g.beginPath();g.arc(W/2,sgn<0?0:H,0.85*sx,sgn<0?0:Math.PI,sgn<0?Math.PI:Math.PI*2);g.fill();
+     }
+     g.fillStyle='#2f7dff2e';g.strokeStyle='#2f7dff88';g.lineWidth=4;
+     for(const[fx,fy]of[[-1.2,-1.8],[1.2,-1.8],[-1.2,1.8],[1.2,1.8]]){
+       const cx=W/2+fx*sx,cy=H/2+fy*sy;
+       g.beginPath();g.arc(cx,cy,0.3*sx,0,7);g.fill();g.stroke();
+       g.fillStyle='#ff4757';g.beginPath();g.arc(cx,cy,6,0,7);g.fill();g.fillStyle='#2f7dff2e';
+     }}
+    const tex=new T.CanvasTexture(tc);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+    const grp=new T.Group();sc.add(grp);
+    const base=new T.Mesh(new T.BoxGeometry(4.9,0.42,7.9),
+      new T.MeshStandardMaterial({color:0x123a7a,roughness:0.35,metalness:0.25,envMapIntensity:0.7}));
+    base.position.y=-0.24;base.receiveShadow=true;base.castShadow=true;grp.add(base);
+    const surf=new T.Mesh(new T.PlaneGeometry(4,7),
+      new T.MeshPhysicalMaterial({map:tex,roughness:0.16,metalness:0,clearcoat:0.7,clearcoatRoughness:0.2,envMapIntensity:0.65}));
+    surf.rotation.x=-Math.PI/2;surf.position.y=0.001;surf.receiveShadow=true;grp.add(surf);
+    const railM=new T.MeshPhysicalMaterial({color:0x1b4fb0,roughness:0.22,metalness:0.1,clearcoat:0.8,envMapIntensity:0.8});
+    const glowM=new T.MeshStandardMaterial({color:0x111111,emissive:new T.Color(0x5ecbff),emissiveIntensity:1.6,roughness:0.4});
+    for(const sx of[-1,1]){
+      const rail=new T.Mesh(new T.BoxGeometry(0.34,0.34,7.9),railM);
+      rail.position.set(sx*(TW+0.17),0.14,0);rail.castShadow=true;rail.receiveShadow=true;grp.add(rail);
+      const glow=new T.Mesh(new T.BoxGeometry(0.05,0.05,7.7),glowM);
+      glow.position.set(sx*(TW+0.02),0.33,0);grp.add(glow);
+    }
+    for(const sy of[-1,1]){
+      const segW=TW-GOAL;
+      for(const sx of[-1,1]){
+        const rail=new T.Mesh(new T.BoxGeometry(segW+0.34,0.34,0.34),railM);
+        rail.position.set(sx*(GOAL+segW/2+0.0),0.14,sy*(TH+0.17));
+        rail.castShadow=true;rail.receiveShadow=true;grp.add(rail);
+        const post=new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,20),
+          new T.MeshPhysicalMaterial({color:0xff4757,roughness:0.25,clearcoat:0.8,envMapIntensity:0.8}));
+        post.position.set(sx*GOAL,0.18,sy*TH);post.castShadow=true;grp.add(post);
+      }
+      /* ゴールの奥 */
+      const goalBox=new T.Mesh(new T.BoxGeometry(GOAL*2,0.3,0.4),
+        new T.MeshStandardMaterial({color:0x0a1430,roughness:0.7}));
+      goalBox.position.set(0,0.1,sy*(TH+0.28));grp.add(goalBox);
+      const goalGlow=new T.Mesh(new T.BoxGeometry(GOAL*2,0.05,0.05),
+        new T.MeshStandardMaterial({color:0x111111,emissive:new T.Color(sy<0?0xff4757:0x2f7dff),emissiveIntensity:1.8,roughness:0.4}));
+      goalGlow.position.set(0,0.26,sy*(TH+0.46));grp.add(goalGlow);
+    }
+    function makeMallet(color,dark){
+      const m=new T.Group();
+      const mat=new T.MeshPhysicalMaterial({color,roughness:0.18,metalness:0,clearcoat:1,clearcoatRoughness:0.12,envMapIntensity:0.95});
+      const darkM=new T.MeshPhysicalMaterial({color:dark,roughness:0.25,metalness:0,clearcoat:0.8,envMapIntensity:0.8});
+      const disc=new T.Mesh(new T.CylinderGeometry(MR,MR*1.04,0.16,44),mat);
+      disc.position.y=0.08;disc.castShadow=true;disc.receiveShadow=true;m.add(disc);
+      const rim2=new T.Mesh(new T.TorusGeometry(MR*0.97,0.028,12,48),darkM);
+      rim2.rotation.x=Math.PI/2;rim2.position.y=0.16;m.add(rim2);
+      const knob=new T.Mesh(new T.CylinderGeometry(0.17,0.21,0.24,36),darkM);
+      knob.position.y=0.27;knob.castShadow=true;m.add(knob);
+      const cap=new T.Mesh(new T.SphereGeometry(0.17,32,20),mat);
+      cap.scale.y=0.62;cap.position.y=0.39;cap.castShadow=true;m.add(cap);
+      grp.add(m);return m;
+    }
+    const malMesh=[makeMallet(0x2f7dff,0x1553b8),makeMallet(0xff4757,0xc9183a)];
+    const puck=new T.Group();
+    const puckBody=new T.Mesh(new T.CylinderGeometry(PR,PR,0.13,40),
+      new T.MeshPhysicalMaterial({color:0xffb020,roughness:0.2,metalness:0,clearcoat:1,clearcoatRoughness:0.1,
+        emissive:new T.Color(0xcc6600),emissiveIntensity:0.35,envMapIntensity:0.9}));
+    puckBody.position.y=0.065;puckBody.castShadow=true;puck.add(puckBody);
+    const puckTop=new T.Mesh(new T.CylinderGeometry(PR*0.55,PR*0.55,0.02,32),
+      new T.MeshStandardMaterial({color:0xfff3d6,roughness:0.35}));
+    puckTop.position.y=0.135;puck.add(puckTop);
+    grp.add(puck);
+    const trailM=new T.MeshBasicMaterial({color:0xffb020,transparent:true,opacity:0.14,depthWrite:false});
+    const trailMeshes=[];
+    for(let i=0;i<12;i++){
+      const t=new T.Mesh(new T.CircleGeometry(PR*0.85,24),trailM.clone());
+      t.rotation.x=-Math.PI/2;t.position.y=0.012;t.visible=false;t.renderOrder=1;
+      grp.add(t);trailMeshes.push(t);
+    }
+    const host=document.createElement('div');
+    host.style.cssText='position:absolute;inset:0';
+    host.appendChild(R.domElement);
+    let dirty=true;
+    function fit(){
+      const el=host.parentElement;if(!el)return;
+      const w=el.clientWidth||300,h=el.clientHeight||480;
+      R.setSize(w,h,false);cam.aspect=w/h;
+      const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+      const elev=80*Math.PI/180;
+      const needW=5.35,needH=8.35*Math.sin(elev)+0.6;
+      const d=Math.max((needW/2)/Math.tan(hf/2),(needH/2)/Math.tan(vf/2))*1.01;
+      cam.position.set(0,Math.sin(elev)*d,Math.cos(elev)*d);
+      cam.lookAt(0,0,0.12);cam.updateProjectionMatrix();dirty=true;
+    }
+    new ResizeObserver(fit).observe(host);
+    this.attach=table=>{
+      if(host.parentElement!==table)table.insertBefore(host,table.querySelector('.ah-msg'));
+      table.querySelectorAll(':scope > canvas').forEach(c=>c.style.display='none');
+      requestAnimationFrame(fit);dirty=true;
+    };
+    const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),hitP=new T.Vector3();
+    this.pick=(cx,cy,r)=>{
+      const nx=((cx-r.left)/r.width)*2-1,ny=-(((cy-r.top)/r.height)*2-1);
+      ray.setFromCamera(new T.Vector2(nx,ny),cam);
+      if(!ray.ray.intersectPlane(plane,hitP))return null;
+      return{x:hitP.x,y:hitP.z};
+    };
+    this.sync3D=()=>{
+      if(!G||!host.isConnected)return;
+      const own=malMesh[0],opp=malMesh[1];
+      /* 自分=青が下、相手=赤が上（表示座標） */
+      const meM=G.disp.mal[G.me],opM=G.disp.mal[1-G.me];
+      own.position.set(DX(meM.x),0,DY(meM.y));
+      opp.position.set(DX(opM.x),0,DY(opM.y));
+      puck.position.set(DX(G.disp.puck.x),0,DY(G.disp.puck.y));
+      puck.rotation.y-=0.04;
+      trailMeshes.forEach((t,i)=>{
+        const p=G.trail[i+2];
+        if(!p){t.visible=false;return;}
+        t.visible=true;t.position.x=DX(p.x);t.position.z=DY(p.y);
+        t.material.opacity=0.13*(1-i/trailMeshes.length);
+        const sc2=1-i/trailMeshes.length*0.45;t.scale.set(sc2,sc2,1);
+      });
+      R.render(sc,cam);
+    };
+  }
+};
+const CFG={
+  id:'airhockey',
+  newState(){
+    const target=clamp(+(Kit.opt('target')||5),3,7);
+    return{turn:1,over:false,win:null,gid:Math.random().toString(36).slice(2),
+      phase:'serve',serve:1.2,serveTo:0,target,score:[0,0],goalN:0,lastScorer:null,
+      puck:{x:0,y:0,vx:0,vy:0},
+      mal:[{x:0,y:2.6},{x:0,y:-2.6}],malT:[{x:0,y:2.6},{x:0,y:-2.6}]};
+  },
+  apply(s,p,m){
+    s.turn=1;
+    if(!m)return false;
+    if(m.k==='mal'&&p===1){s.malT[1]=clampMal(1,{x:+m.x||0,y:+m.y||0});return true;}
+    if(m.k==='sync'&&p===0)return true;
+    return false;
+  },
+  cpuMove(){return null;}, /* CPUはローカル物理で駆動する */
+  status(s,me,mode){
+    if(s.over||s.phase==='over')return s.win===me?'あなたの勝ち！':Kit.who(s.win,me,mode)+'の勝ち';
+    const sc=s.score[me]+' - '+s.score[1-me];
+    if(s.phase==='serve')return 'まもなく開始（'+sc+'／'+s.target+'点先取）';
+    return 'パックをはじいてゴールを狙おう（'+sc+'／'+s.target+'点先取）';
+  },
+  result(s,me,mode){
+    const dt='スコア <b>'+s.score[me]+'</b> - <b>'+s.score[1-me]+'</b>（'+s.target+'点先取）';
+    if(s.win===me)return{kind:'win',title:'あなたの勝ち！',detail:dt};
+    return{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1200,
+  onMenu(){
+    if(G){cancelAnimationFrame(G.raf);G=null;}
+    builtRound=-1;
+  },
+  render(el,s,me,mode){
+    if(s.phase==='over')s.over=true;
+    if(!G||builtRound!==Kit.round||G.s.gid!==s.gid){
+      builtRound=Kit.round;
+      if(G)cancelAnimationFrame(G.raf);
+      G=newRuntime(s,me,mode,el);
+      G.ptr={x:s.mal[me].x,y:s.mal[me].y,active:false};
+      buildBoard(el,s,me,mode);
+      G.last=0;G.raf=requestAnimationFrame(loop);
+    }
+    G.s=s;G.me=me;G.mode=mode;
+    hud();
+  }
+};
+GameApp(CFG);
+Kit.option('target','先取点',[[3,'3点'],[5,'5点'],[7,'7点']],5);
+/* スタート画面の番号バッジ（shared/start.js の表に未登録のため、このゲーム側で足す） */
+(function(){
+  const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
+  if(top&&h1&&!top.querySelector('.start-num')){
+    const n=document.createElement('span');n.className='start-num';n.textContent='36';
+    top.insertBefore(n,h1);
+    const p=document.createElement('div');p.className='start-players';
+    p.innerHTML='<span>👤</span><span class="cpu">🤖</span>';
+    top.appendChild(p);
+  }
+})();
+window.__ah={get G(){return G;},stepPhysics,clampMal,CPUCFG,C3};
+</script>
+</body>
+</html>
