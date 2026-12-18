@@ -12,15 +12,27 @@
 <link rel="stylesheet" href="../shared/start.css?v=5">
 <style>
 :root{--accent:#5ecbff;--accent2:#2f7dff;--accent-ink:#06263f;--w:560px}
-#status{width:min(1240px,100%)}
-.ah-layout{display:flex;flex-direction:column;align-items:center;gap:10px}
-.ah-side{display:flex;gap:8px;width:min(460px,100%)}
-.ah-box{flex:1;border-radius:14px;background:var(--surface);border:1px solid var(--line);padding:7px 6px;text-align:center;font-size:11px;color:var(--sub);font-weight:700}
-.ah-box b{display:block;font-size:24px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.25}
+/* ===== プレイ画面は盤面主役: 周辺UIを圧縮し、余った高さ・幅を全部テーブルへ =====
+   スタート画面(body.menu)には一切効かせない。スコアは盤面脇/下の.ah-sideと
+   ステータスに出るので、net.jsの重複スコアバー(.scorebar)は出さない。 */
+body:not(.menu){padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+body:not(.menu) main{width:100%}
+body:not(.menu) .top{height:40px;width:100%}
+body:not(.menu) .top .ib{width:36px;height:36px;border-radius:12px}
+body:not(.menu) .top h1{font-size:17px}
+body:not(.menu) #status{width:100%;min-height:34px;margin:3px auto 6px;padding:5px 10px;font-size:13px}
+body:not(.menu) .panel{margin-top:8px}
+body:not(.menu) .panel button{min-height:44px;padding:0 16px}
+body:not(.menu) .scorebar{display:none}
+.ah-layout{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ah-side{display:flex;gap:8px;width:100%}
+.ah-box{flex:1;border-radius:14px;background:var(--surface);border:1px solid var(--line);padding:5px 6px;text-align:center;font-size:11px;color:var(--sub);font-weight:700}
+.ah-box b{display:block;font-size:24px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
 .ah-box.me b{color:#7dd7ff}.ah-box.opp b{color:#ff9db0}
 .ah-box .sub{display:block;font-size:10px;color:var(--mute)}
-.ah-table{position:relative;width:min(460px,100%,calc((100dvh - 330px)*0.62));min-width:min(300px,100%);aspect-ratio:4.9/7.9;
-  border-radius:22px;overflow:hidden;background:#0a1430;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;cursor:none}
+/* 幅は画面いっぱい、高さは周辺UI分(約232px)を引いた残り全部。短い画面でもスクロールなしで収まる */
+.ah-table{position:relative;width:min(100%,calc((100dvh - 232px)*0.62025));aspect-ratio:4.9/7.9;
+  border-radius:18px;overflow:hidden;background:#0a1430;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;cursor:none}
 .ah-table canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .ah-msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;
   font-size:clamp(34px,9vw,54px);font-weight:800;color:#fff;white-space:nowrap;text-align:center;
@@ -31,19 +43,20 @@
 /* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
 @media (min-width:768px){
   :root{--w:1240px}
-  body{padding:14px 28px 18px}
-  main,.top{width:min(1240px,100%)}
-  #status{min-height:50px;font-size:16px;margin:4px auto 12px}
-  .ah-layout{display:grid;grid-template-columns:auto 300px;justify-content:center;column-gap:34px;align-items:start}
-  .ah-table{grid-row:1/3;width:min(560px,calc((100dvh - 295px)*0.62));border-radius:26px}
-  .ah-side{flex-direction:column;width:300px;gap:12px}
-  .ah-box{font-size:14px;padding:14px 10px;border-radius:18px}
-  .ah-box b{font-size:44px}
+  body:not(.menu){padding:8px 16px}
+  body:not(.menu) .top{height:42px;width:min(920px,100%)}
+  body:not(.menu) .top h1{font-size:19px}
+  body:not(.menu) #status{width:min(920px,100%);min-height:36px;font-size:15px;margin:4px auto 6px}
+  .ah-layout{display:grid;grid-template-columns:auto 240px;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:22px;row-gap:12px}
+  /* 周辺UI合計は約150px。残りの高さを全部テーブルに回す */
+  .ah-table{grid-row:1/3;align-self:center;width:min(640px,calc((100dvh - 158px)*0.62025),calc(100vw - 330px));border-radius:22px}
+  .ah-side{flex-direction:column;width:240px;gap:12px}
+  .ah-box{font-size:14px;padding:12px 10px;border-radius:18px}
+  .ah-box b{font-size:40px}
   .ah-box .sub{font-size:12px;margin-top:2px}
   .ah-tip{grid-column:2;font-size:13px;line-height:1.7;text-align:left}
-  .panel{margin-top:16px}
-  .panel button{min-height:50px;font-size:15px;padding:0 22px}
-  .scorebar{width:min(620px,100%)}
+  body:not(.menu) .panel{margin-top:6px}
+  body:not(.menu) .panel button{min-height:40px;font-size:15px;padding:0 20px}
 }
 </style>
 </head>
@@ -510,7 +523,7 @@ const C3={st:'idle',table:null,sync3D:null,pick:null,
       goalBox.position.set(0,0.1,sy*(TH+0.28));grp.add(goalBox);
       const goalGlow=new T.Mesh(new T.BoxGeometry(GOAL*2,0.05,0.05),
         new T.MeshStandardMaterial({color:0x111111,emissive:new T.Color(sy<0?0xff4757:0x2f7dff),emissiveIntensity:1.8,roughness:0.4}));
-      goalGlow.position.set(0,0.26,sy*(TH+0.46));grp.add(goalGlow);
+      goalGlow.position.set(0,0.26,sy*(TH+0.30));grp.add(goalGlow);
     }
     function makeMallet(color,dark){
       const m=new T.Group();
@@ -553,8 +566,9 @@ const C3={st:'idle',table:null,sync3D:null,pick:null,
       R.setSize(w,h,false);cam.aspect=w/h;
       const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
       const elev=80*Math.PI/180;
-      const needW=5.35,needH=8.35*Math.sin(elev)+0.6;
-      const d=Math.max((needW/2)/Math.tan(hf/2),(needH/2)/Math.tan(vf/2))*1.01;
+      /* テーブル外周(4.9×7.9)がキャンバスいっぱいに来るまで寄せる（内側の余白削減） */
+      const needW=5.05,needH=8.05*Math.sin(elev)+0.25;
+      const d=Math.max((needW/2)/Math.tan(hf/2),(needH/2)/Math.tan(vf/2))*1.005;
       cam.position.set(0,Math.sin(elev)*d,Math.cos(elev)*d);
       cam.lookAt(0,0,0.12);cam.updateProjectionMatrix();dirty=true;
     }
