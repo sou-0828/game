@@ -669,7 +669,7 @@ let mode='menu',me=0,S=null,H=null,peer=null,code='',waiting=false,hostSeq=0;
 const conns=new Map(); /* host: seat -> conn */
 let guestConn=null;
 let level=+(localStorage.getItem('game-level')||1);
-let pendingBet=50,lastExtra='';
+let pendingBet=0,lastExtra='';
 let timers=[];
 let totals={win:0,lose:0,draw:0,match:0},countedRound=-1,countedMatch=-1,matchSeq=0;
 const statusEl=$('status'),boardEl=$('board'),panelEl=$('panel');
@@ -916,7 +916,7 @@ window.GameHostWaitCancel=()=>{if(waiting)leave();};
 async function act(a){
   if(waiting&&a!=='leave')return;
   if(a==='cpu'){
-    mode='cpu';me=0;lastExtra='';pendingBet=50;
+    mode='cpu';me=0;lastExtra='';pendingBet=0;
     enterGame();startMatch(['human','cpu','cpu','cpu']);
   }
   else if(a.startsWith('level')){
@@ -1142,7 +1142,7 @@ function wireCtl(el){
     else if(a.startsWith('chip')){
       pendingBet=Math.min(500,pendingBet+(+a.slice(4)));Kit.sfx.coin();render();
     }
-    else if(a==='clear'){pendingBet=10;render();}
+    else if(a==='clear'){pendingBet=0;render();}
     else if(a==='bet'){Kit.sfx.coin();sendOrApply('bet',{amt:pendingBet});}
     else if(a==='next'){if(mode!=='guest')nextRound();}
     else{Kit.sfx.card();sendOrApply('act',{a});}
