@@ -8,6 +8,53 @@ const get=()=>{try{return localStorage.getItem(ICON_KEY)||''}catch(e){return ''}
 const getName=()=>{try{return localStorage.getItem(NAME_KEY)||''}catch(e){return ''}};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const imgHTML=(cls)=>{const v=get();return v?'<img class="player-icon-img '+(cls||'')+'" src="'+v+'" alt="">':'';};
+/* ---------- オンライン相手のアイコン・名前 ---------- */
+const peers={};let mySeat=null;const helloConns=new Map(); /* conn -> seat or fn */
+const validIcon=v=>typeof v==='string'&&v.length<=60000&&
+  /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
+const cleanName=v=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>&\"']/g,'').trim().slice(0,12):'';
+const peerOf=seat=>peers[seat]||null;
+const peerImgHTML=seat=>{const q=peers[seat];return q&&q.icon?'<img class="player-icon-img" src="'+q.icon+'" alt="">':'';};
+function payload(seat){return{t:'player',seat:seat,icon:get(),name:getName()};}
+function sendProfile(conn,seat,prof){
+  if(!conn)return;
+  const msg={t:'player',seat:seat,icon:prof?prof.icon:get(),name:prof?prof.name:getName()};
+  const go=()=>{try{conn.send(msg)}catch(e){}};
+  if(conn.open)go();else if(conn.on)conn.on('open',go);
+}
+/* 接続時に自分のプロフィールを送る（seat は数値か取得関数）。設定変更時にも再送される */
+function hello(conn,seat){
+  if(!conn)return;
+  helloConns.set(conn,seat);
+  sendProfile(conn,typeof seat==='function'?seat():seat);
+  if(conn.on)conn.on('close',()=>helloConns.delete(conn));
+}
+/* 既に知っている相手全員のプロフィールを新しい接続先へ送る（ホスト用） */
+function sendPeers(conn){for(const seat in peers)sendProfile(conn,+seat,peers[seat]);}
+/* 受信したプロフィールを検証して保存。forcedSeat があればそちらを正とする */
+function accept(m,forcedSeat){
+  if(!m||m.t!=='player')return false;
+  const seat=forcedSeat!=null?forcedSeat:m.seat;
+  if(!Number.isInteger(seat)||seat<0||seat>7)return false;
+  const icon=validIcon(m.icon)?m.icon:'',name=cleanName(m.name);
+  if(!icon&&!name){delete peers[seat];}
+  else peers[seat]={icon:icon,name:name};
+  paintStartPlayers(document);
+  document.dispatchEvent(new CustomEvent('player-peer',{detail:{seat:seat}}));
+  return true;
+}
+/* ホストがゲストのプロフィールを他のゲストへ配る（conns は object / Map 両対応） */
+function relay(conns,exceptSeat){
+  const prof=peers[exceptSeat];if(!prof)return;
+  const each=conns instanceof Map?[...conns.entries()]:Object.entries(conns);
+  for(const[seat,c]of each)if(+seat!==exceptSeat&&c&&c.open)sendProfile(c,exceptSeat,prof);
+}
+function forget(seat){
+  if(peers[seat]){delete peers[seat];paintStartPlayers(document);
+    document.dispatchEvent(new CustomEvent('player-peer',{detail:{seat:seat}}));}
+}
+function resetPeers(){for(const k in peers)delete peers[k];helloConns.clear();mySeat=null;paintStartPlayers(document);}
+
 
 /* ---------- 共通CSS ---------- */
 const css=document.createElement('style');
@@ -46,7 +93,7 @@ css.textContent=
 '.player-save:active{transform:translateY(3px);box-shadow:0 1px 0 #a51f18}'+
 '.player-del{background:#eee7da;color:#77726a;flex:0 0 auto!important;padding:12px 16px!important}'+
 '.player-cancel{background:#eee7da;color:#3b3b3b}'+
-'.player-note{margin-top:10px;font-size:12px;color:#99938a;font-weight:700;text-align:center}';
+'.hw-seats img,.lobby .seat img{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:5px}'+'.player-note{margin-top:10px;font-size:12px;color:#99938a;font-weight:700;text-align:center}';
 (document.head||document.documentElement).appendChild(css);
 
 /* ---------- 設定モーダル ---------- */
@@ -143,9 +190,17 @@ document.addEventListener('keydown',e=>{
 /* ---------- ゲーム側への反映 ---------- */
 /* スタート画面右上の 👤 を自分のアイコンに */
 function paintStartPlayers(root){
-  const v=get();if(!v)return;
-  (root||document).querySelectorAll('.start-players>span').forEach(sp=>{
-    if(sp.textContent.trim()==='👤'&&!sp.querySelector('img'))sp.innerHTML=imgHTML();
+  const v=get();
+  (root||document).querySelectorAll('.start-players').forEach(box=>{
+    const spans=box.querySelectorAll(':scope>span');
+    spans.forEach((sp,i)=>{
+      const seat=spans.length>2?i:(i===0?mySeat:(Object.keys(peers).map(Number)[0]));
+      const mine=spans.length>2&&mySeat!=null?i===mySeat:i===0;
+      if(mine&&v){if(!sp.querySelector('img'))sp.innerHTML=imgHTML();}
+      else if(seat!=null&&peers[seat]&&peers[seat].icon){
+        if(!sp.querySelector('img'))sp.innerHTML=peerImgHTML(seat);
+      }
+    });
   });
 }
 new MutationObserver(muts=>{
@@ -161,19 +216,33 @@ function wrapKit(){
   Kit.__playerWrapped=true;
   const orig=Kit.players;
   Kit.players=function(list){
-    const v=get(),nm=getName();
-    if(v||nm){
-      list=list.map(p=>{
-        if(p&&typeof p.name==='string'&&p.name.indexOf('あなた')===0){
+    const v=get(),nm=getName(),peerSeats=Object.keys(peers).map(Number);
+    if(v||nm||peerSeats.length){
+      list=list.map((p,i)=>{
+        if(!p||typeof p.name!=='string')return p;
+        if(p.name.indexOf('あなた')===0){
           const q=Object.assign({},p);
           if(v)q.av=imgHTML();
-          if(nm)q.name=esc(nm);
+          if(nm)q.name=esc(nm)+p.name.slice(3);
           return q;
         }
-        return p;
+        /* 相手: seat 明示があればそれ、なければ2人用として唯一の相手 */
+        let seat=p.seat!=null?p.seat:(list.length<=2&&peerSeats.length===1?peerSeats[0]:null);
+        const q0=seat!=null?peers[seat]:null;
+        if(!q0)return p;
+        const q=Object.assign({},p);
+        if(q0.icon)q.av=peerImgHTML(seat);
+        if(q0.name&&p.name.indexOf(q0.name)!==0&&/^(相手|プレイヤー\d+|P\d+|ホスト)/.test(p.name))
+          q.name=esc(q0.name)+p.name.replace(/^(相手|プレイヤー\d+|P\d+|ホスト)/,'');
+        return q;
       });
     }
     return orig(list);
+  };
+  const origWho=Kit.who;
+  Kit.who=function(p,me,mode){
+    if((mode==='host'||mode==='guest')&&p!==me&&peers[p]&&peers[p].name)return peers[p].name;
+    return origWho(p,me,mode);
   };
 }
 wrapKit();
@@ -187,6 +256,7 @@ function refresh(){
     btn.querySelector('.pb-av').innerHTML=v?imgHTML():'👤';
     btn.querySelector('.pb-nm').textContent=nm||'アイコン設定';
   }
+  for(const[conn,seat]of helloConns)sendProfile(conn,typeof seat==='function'?seat():seat);
   document.dispatchEvent(new CustomEvent('player-icon-changed'));
 }
 function mountMenuButton(){
@@ -202,5 +272,8 @@ function mountMenuButton(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{mountMenuButton();paintStartPlayers(document);});
 else{mountMenuButton();paintStartPlayers(document);}
 
-window.PlayerIcon={get:get,name:getName,html:imgHTML,openSettings:openSettings,refresh:refresh};
+window.PlayerIcon={get:get,name:getName,html:imgHTML,openSettings:openSettings,refresh:refresh,
+  hello:hello,sendPeers:sendPeers,accept:accept,relay:relay,forget:forget,reset:resetPeers,
+  peer:peerOf,peerHTML:peerImgHTML,peers:()=>Object.assign({},peers),
+  setSeat:s=>{mySeat=s;paintStartPlayers(document);}};
 })();

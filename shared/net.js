@@ -54,7 +54,7 @@ window.GameApp=function(cfg){
   }
   function renderScore(){
     if(mode==='menu'||cfg.solo){scoreEl.innerHTML='';return;}
-    const opp=mode==='cpu'?'CPU':'相手';
+    const opp=mode==='cpu'?'CPU':((window.PlayerIcon&&PlayerIcon.peer(1-me)&&PlayerIcon.peer(1-me).name)||'相手');
     scoreEl.innerHTML='<div>あなた<b>'+wins[me]+'</b></div><div>引き分け<b>'+draws+'</b></div><div>'+opp+'<b>'+wins[1-me]+'</b></div>';
   }
   function confetti(){
@@ -117,7 +117,7 @@ window.GameApp=function(cfg){
   }
   function afterMove(){render();broadcast();scheduleCpu();scheduleTick();}
   function fresh(){state=cfg.newState();counted=false;prevOver=false;}
-  function startCpu(){mode='cpu';me=0;fresh();gamePanel();render();scheduleCpu();
+  function startCpu(){mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();fresh();gamePanel();render();scheduleCpu();
     if(cfg.solo&&cfg.onStart)cfg.onStart(state,render);}
   function onCell(m){
     if(!state||state.over||state.lock||mode==='menu')return;
@@ -155,6 +155,7 @@ window.GameApp=function(cfg){
     try{conn&&conn.close()}catch(e){}
     try{peer&&peer.destroy()}catch(e){}
     peer=null;conn=null;mode='menu';state=null;boardEl.innerHTML='';lastExtra='';
+    if(window.PlayerIcon)PlayerIcon.reset();
     setStatus('モードを選んでね');menuPanel();renderScore();
   }
   async function startHost(retry){
@@ -172,17 +173,19 @@ window.GameApp=function(cfg){
       conn=c;
       c.on('open',()=>{
         if(seq!==hostSeq)return;
+        if(window.PlayerIcon){PlayerIcon.setSeat(0);PlayerIcon.hello(c,0);}
         waiting=false;emit('hostwait-end');
         SFX.join();gamePanel(lastExtra);broadcast();render();
         setStatus(cfg.status(state,me,mode));
       });
       c.on('data',m=>{
         if(!m)return;
-        if(m.t==='move'&&state.turn===1&&!state.over&&!state.lock){
+        if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,1))render();}
+        else if(m.t==='move'&&state.turn===1&&!state.over&&!state.lock){
           if(cfg.apply(state,1,m.m)){SFX.place();afterMove();}
         }else if(m.t==='rematch'){fresh();render();broadcast();}
       });
-      c.on('close',()=>{conn=null;setStatus('相手が退出したよ');});
+      c.on('close',()=>{conn=null;if(window.PlayerIcon)PlayerIcon.forget(1);setStatus('相手が退出したよ');});
     });
     peer.on('error',e=>{
       if(seq!==hostSeq)return;
@@ -201,10 +204,11 @@ window.GameApp=function(cfg){
     peer.on('open',()=>{
       conn=peer.connect(cfg.id+'-sou0828-'+c,{reliable:true});
       let opened=false;
-      conn.on('open',()=>{opened=true;SFX.join();setStatus('接続できた。相手の開始を待ってる…');});
+      conn.on('open',()=>{opened=true;if(window.PlayerIcon){PlayerIcon.setSeat(1);PlayerIcon.hello(conn,1);}SFX.join();setStatus('接続できた。相手の開始を待ってる…');});
       conn.on('data',m=>{
         if(!m)return;
-        if(m.t==='state'){
+        if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,0)&&state)render();}
+        else if(m.t==='state'){
           const wasOver=state&&state.over;
           state=m.s;
           if(!wasOver&&!state.over)counted=false;
@@ -212,7 +216,7 @@ window.GameApp=function(cfg){
         }
         else if(m.t==='full')setStatus('その部屋はもう対戦中だよ');
       });
-      conn.on('close',()=>setStatus('接続が切れたよ'));
+      conn.on('close',()=>{if(window.PlayerIcon)PlayerIcon.forget(0);setStatus('接続が切れたよ');});
       setTimeout(()=>{if(!opened&&mode==='guest')setStatus('部屋が見つからない。コードを確かめてね');},9000);
     });
     peer.on('error',e=>{
