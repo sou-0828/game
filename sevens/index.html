@@ -130,7 +130,7 @@ body.menu .start-players span{width:38px;height:38px;font-size:19px}
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=1"></script>
+<script src="../shared/player.js?v=2"></script>
 <script>
 
 /* ===== 4人対戦エンジン（このゲーム専用） =====
@@ -164,7 +164,7 @@ function Game4(cfg){
   const statusEl=$('status'),boardEl=$('board'),panelEl=$('panel');
   const scoreEl=document.createElement('div');scoreEl.className='scorebar';panelEl.after(scoreEl);
   const emit=(n,d)=>document.dispatchEvent(new CustomEvent(n,{detail:d}));
-  const name=p=>p===me?'あなた':(seats[p]==='cpu'?'CPU'+p:'プレイヤー'+(p+1));
+  const name=p=>p===me?'あなた':((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||(seats[p]==='cpu'?'CPU'+p:(p===0?'ホスト':'プレイヤー'+(p+1))));
   const names=()=>[0,1,2,3].map(name);
   const ctx=()=>({name,names: names(),seats:seats.slice(),level,colors:SEAT_COL});
   /* メニュー番号バッジ（shared/start.js の番号表に未登録のため自前で付ける） */
@@ -252,7 +252,7 @@ function Game4(cfg){
   function afterMove(){render();broadcast();scheduleCpu();}
   function fresh(){state=cfg.newState(seats.slice());counted=false;prevOver=false;prevSnap=null;resDismissed=false;hideResult();}
   function startCpu(){
-    mode='cpu';me=0;seats=['human','cpu','cpu','cpu'];started=true;lastExtra='';
+    mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();seats=['human','cpu','cpu','cpu'];started=true;lastExtra='';
     fresh();gamePanel();render();scheduleCpu();
   }
   function onCell(m){
@@ -268,7 +268,7 @@ function Game4(cfg){
     try{conn&&conn.close()}catch(e){}
     for(const p in conns)try{conns[p].close()}catch(e){}
     try{peer&&peer.destroy()}catch(e){}
-    peer=null;conn=null;conns={};mode='menu';state=null;lastExtra='';
+    peer=null;conn=null;conns={};mode='menu';state=null;lastExtra='';if(window.PlayerIcon)PlayerIcon.reset();
     boardEl.innerHTML='';document.body.classList.add('menu');
     document.body.classList.remove('over','online');
     setStatus('モードを選んでね');menuPanel();renderScore();
@@ -282,7 +282,7 @@ function Game4(cfg){
       card.appendChild(ex);
       ex.querySelector('.hw-start').onclick=()=>startOnline();}
     ex.querySelector('.hw-seats').innerHTML=[0,1,2,3].map(p=>{
-      const t=p===0?'あなた（ホスト）':seats[p]==='human'?'プレイヤー'+(p+1)+' 参加中':'空き（CPU）';
+      const pp=window.PlayerIcon&&PlayerIcon.peer(p);const t=p===0?'あなた（ホスト）':seats[p]==='human'?((pp&&pp.icon?PlayerIcon.peerHTML(p):'')+Kit.esc((pp&&pp.name)||('プレイヤー'+(p+1)))+' 参加中'):'空き（CPU）';
       return '<span class="'+(seats[p]==='human'?'in':'')+'">'+t+'</span>';}).join('');
   }
   document.addEventListener('hostwait',()=>setTimeout(hwExtra,0));
@@ -308,16 +308,17 @@ function Game4(cfg){
       seats[seat]='human';conns[seat]=c;
       c.on('open',()=>{
         if(seq!==hostSeq)return;
-        c.send({t:'seat',seat,code});broadcastLobby();hwExtra();Kit.sfx.good();
+        c.send({t:'seat',seat,code});broadcastLobby();if(window.PlayerIcon){PlayerIcon.setSeat(0);PlayerIcon.hello(c,0);PlayerIcon.sendPeers(c);}hwExtra();Kit.sfx.good();
       });
       c.on('data',m=>{
         if(!m)return;
-        if(m.t==='move'&&started&&state&&state.turn===seat&&!state.over){
+        if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,seat)){PlayerIcon.relay(conns,seat);hwExtra();if(started)render();}}
+        else if(m.t==='move'&&started&&state&&state.turn===seat&&!state.over){
           if(cfg.apply(state,seat,m.m))afterMove();
         }else if(m.t==='rematch'&&started){fresh();render();broadcast();scheduleCpu();}
       });
       c.on('close',()=>{
-        delete conns[seat];
+        delete conns[seat];if(window.PlayerIcon)PlayerIcon.forget(seat);
         if(!started){seats[seat]='open';broadcastLobby();hwExtra();}
         else if(seats[seat]==='human'){seats[seat]='cpu';
           Kit.toast('プレイヤー'+(seat+1)+'が退出。CPUが引き継ぎます');broadcast();render();scheduleCpu();}
@@ -335,7 +336,7 @@ function Game4(cfg){
     boardEl.innerHTML='<div class="lobby stage"><h3>部屋コード '+code+'</h3>'+
       '<div>ホストが開始するのを待っています（最大4人・空きはCPU）</div><div class="seats">'+
       [0,1,2,3].map(p=>'<div class="seat'+(p===me?' me':'')+'">'+
-        (p===me?'あなた':seats[p]==='human'?(p===0?'ホスト':'プレイヤー'+(p+1)):'空き')+
+        (p===me?'あなた':seats[p]==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+name(p)):'空き')+
         '<small>'+(seats[p]==='human'?'参加中':'CPUが入ります')+'</small></div>').join('')+
       '</div></div>';
   }
@@ -352,7 +353,8 @@ function Game4(cfg){
       conn.on('open',()=>{opened=true;Kit.sfx.good();setStatus('接続できた。ホストの開始を待ってる…');});
       conn.on('data',m=>{
         if(!m)return;
-        if(m.t==='seat'){me=m.seat;lobbyRender();}
+        if(m.t==='seat'){me=m.seat;if(window.PlayerIcon){PlayerIcon.setSeat(me);PlayerIcon.hello(conn,me);}lobbyRender();}
+        else if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m)){if(!started)lobbyRender();else render();}}
         else if(m.t==='lobby'){seats=m.seats;if(!started)lobbyRender();}
         else if(m.t==='state'){
           const wasOver=state&&state.over;
@@ -761,7 +763,7 @@ const sub7=(s,p)=>{
   return 'パス残り'+Math.max(0,PASS_MAX-s.passes[p])+'回';
 };
 const players7=(s,me,ctx)=>[0,1,2,3].map(p=>({
-  name:ctx.name(p),sub:sub7(s,p),score:s.hands[p].length,
+  seat:p,name:ctx.name(p),sub:sub7(s,p),score:s.hands[p].length,
   on:!s.over&&s.turn===p,color:ctx.colors[p],
   av:p===me?'🙂':(ctx.seats[p]==='cpu'?'🤖':'🙂')}));
 let msgTimer7=null;

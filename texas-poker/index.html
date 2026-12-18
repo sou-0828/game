@@ -182,7 +182,7 @@ body.over:not(.menu) .panel button[data-act="rematch"]{background:linear-gradien
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=1"></script>
+<script src="../shared/player.js?v=2"></script>
 <script>
 /* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
    importmap で jsDelivr から読み込む。読み込めない・WebGLが使えない環境では
@@ -792,7 +792,7 @@ function renderScore(){
     '<div>優勝<b>'+totals.match+'</b></div>';
 }
 const seatName=(s,i)=>i===me?'あなた':
-  (s.seats[i].kind==='cpu'?'CPU'+(i+1):s.seats[i].kind==='open'?'空き':'プレイヤー'+(i+1));
+  ((window.PlayerIcon&&PlayerIcon.peer(i)&&PlayerIcon.peer(i).name)||(s.seats[i].kind==='cpu'?'CPU'+(i+1):s.seats[i].kind==='open'?'空き':'プレイヤー'+(i+1)));
 const potOf=s=>s.seats.reduce((a,x)=>a+x.contrib,0);
 function viewFor(seat){
   const v=JSON.parse(JSON.stringify(H));
@@ -1049,7 +1049,7 @@ function leave(){
   conns.clear();
   try{guestConn&&guestConn.close()}catch(e){}
   try{peer&&peer.destroy()}catch(e){}
-  peer=null;guestConn=null;mode='menu';S=null;H=null;me=0;lastExtra='';
+  peer=null;guestConn=null;mode='menu';S=null;H=null;me=0;lastExtra='';if(window.PlayerIcon)PlayerIcon.reset();
   boardEl.innerHTML='';
   document.body.classList.add('menu');
   document.body.classList.remove('over');
@@ -1059,7 +1059,7 @@ window.GameHostWaitCancel=()=>{if(waiting)leave();};
 async function act(a){
   if(waiting&&a!=='leave'&&a!=='copy')return;
   if(a==='cpu'){
-    mode='cpu';me=0;started=true;lastExtra='';
+    mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();started=true;lastExtra='';
     enterGame();startMatch(['human','cpu','cpu','cpu']);
   }
   else if(a.startsWith('level')){
@@ -1138,16 +1138,18 @@ async function startHost(retry){
     conns.set(seat,c);
     c.on('open',()=>{
       if(seq!==hostSeq)return;
+      if(window.PlayerIcon){PlayerIcon.setSeat(0);PlayerIcon.hello(c,0);PlayerIcon.sendPeers(c);}
       Kit.sfx.good();lobbyBroadcast();
     });
     c.on('data',m=>{
       if(!m)return;
-      if(m.t==='act'&&started)applyAction(seat,m.a,m.amt);
+      if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,seat)){PlayerIcon.relay(conns,seat);if(S)render();}}
+      else if(m.t==='act'&&started)applyAction(seat,m.a,m.amt);
       else if(m.t==='rematch'&&started&&H&&H.phase==='over')
         startMatch(H.seats.map(st=>st.kind==='open'?'cpu':st.kind));
     });
     c.on('close',()=>{
-      conns.delete(seat);
+      conns.delete(seat);if(window.PlayerIcon)PlayerIcon.forget(seat);
       if(!started)lobbyBroadcast();
       else if(H){ /* 対戦中の退出はCPUが引き継ぐ */
         H.seats[seat].kind='cpu';
@@ -1171,7 +1173,7 @@ function lobbyRender(kinds){
   boardEl.innerHTML='<div class="lobby"><h3>部屋コード '+code+'</h3>'+
     '<div>ホストが開始するのを待っています（最大4人・空きはCPU）</div><div class="seats">'+
     kinds.map((k,p)=>'<div class="seat'+(p===me?' me':'')+'">'+
-      (p===me?'あなた':k==='human'?(p===0?'ホスト':'プレイヤー'+(p+1)):'空き')+
+      (p===me?'あなた':k==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||(p===0?'ホスト':'プレイヤー'+(p+1)))):'空き')+
       '<small>'+(k==='human'?'参加中':'CPUが入ります')+'</small></div>').join('')+
     '</div></div>';
 }
@@ -1185,11 +1187,12 @@ async function startGuest(c){
   peer.on('open',()=>{
     guestConn=peer.connect('texas-poker-sou0828-'+c,{reliable:true});
     let opened=false;
-    guestConn.on('open',()=>{opened=true;Kit.sfx.good();
+    guestConn.on('open',()=>{opened=true;if(window.PlayerIcon)PlayerIcon.hello(guestConn,()=>me);Kit.sfx.good();
       setStatus('接続できた。ホストの開始を待ってる…');});
     guestConn.on('data',m=>{
       if(!m)return;
-      if(m.t==='state'){me=m.you;S=m.s;started=true;render();}
+      if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m)&&S)render();}
+      else if(m.t==='state'){me=m.you;if(window.PlayerIcon)PlayerIcon.setSeat(me);S=m.s;started=true;render();}
       else if(m.t==='lobby'){me=m.you;lobbyRender(m.kinds);
         setStatus('ホストの開始を待ってる…');}
       else if(m.t==='full')setStatus('その部屋は満員か対戦中だよ');
@@ -1224,7 +1227,7 @@ function statusText(){
 }
 function playersHTML(){
   return Kit.players(S.seats.map((st,i)=>({
-    name:seatName(S,i)+(i===S.button?' 🔘D':''),
+    seat:i,name:seatName(S,i)+(i===S.button?' 🔘D':''),
     sub:'チップ'+st.chips+(st.bet?'・ベット'+st.bet:'')+
       (st.out?'・観戦':st.folded?'・フォールド':st.allin?'・オールイン':'')+
       (st.handName&&(S.phase==='showdown'||S.phase==='over')?'・'+st.handName:''),

@@ -178,7 +178,7 @@ body.over:not(.menu) .panel button[data-act="rematch"]{background:linear-gradien
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=1"></script>
+<script src="../shared/player.js?v=2"></script>
 <script>
 /* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
    importmap で jsDelivr から読み込む。読み込めない・WebGLが使えない環境では
@@ -690,7 +690,7 @@ function renderScore(){
     '<div>優勝<b>'+totals.match+'</b></div>';
 }
 const seatName=(s,i)=>i===me?'あなた':
-  (s.seats[i].kind==='cpu'?'CPU'+(i+1):'プレイヤー'+(i+1));
+  ((window.PlayerIcon&&PlayerIcon.peer(i)&&PlayerIcon.peer(i).name)||(s.seats[i].kind==='cpu'?'CPU'+(i+1):'プレイヤー'+(i+1)));
 function publicView(){
   const v=JSON.parse(JSON.stringify(H));
   v.shoeN=H.shoe.length;delete v.shoe;
@@ -907,7 +907,7 @@ function leave(){
   conns.clear();
   try{guestConn&&guestConn.close()}catch(e){}
   try{peer&&peer.destroy()}catch(e){}
-  peer=null;guestConn=null;mode='menu';S=null;H=null;me=0;lastExtra='';
+  peer=null;guestConn=null;mode='menu';S=null;H=null;me=0;lastExtra='';if(window.PlayerIcon)PlayerIcon.reset();
   boardEl.innerHTML='';
   document.body.classList.add('menu');
   document.body.classList.remove('over');
@@ -917,7 +917,7 @@ window.GameHostWaitCancel=()=>{if(waiting)leave();};
 async function act(a){
   if(waiting&&a!=='leave')return;
   if(a==='cpu'){
-    mode='cpu';me=0;lastExtra='';pendingBet=0;
+    mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();lastExtra='';pendingBet=0;
     enterGame();startMatch(['human','cpu','cpu','cpu']);
   }
   else if(a.startsWith('level')){
@@ -975,6 +975,7 @@ async function startHost(retry){
     conns.set(seat,c);
     c.on('open',()=>{
       if(seq!==hostSeq)return;
+      if(window.PlayerIcon){PlayerIcon.setSeat(0);PlayerIcon.hello(c,0);PlayerIcon.sendPeers(c);}
       Kit.sfx.good();
       if(waiting){waiting=false;emit('hostwait-end');enterGame();}
       if(!H||H.phase==='lobby')lobbyState();
@@ -984,7 +985,8 @@ async function startHost(retry){
     });
     c.on('data',m=>{
       if(!m)return;
-      if(m.t==='bet')applyBet(seat,m.amt);
+      if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,seat)){PlayerIcon.relay(conns,seat);render();}}
+      else if(m.t==='bet')applyBet(seat,m.amt);
       else if(m.t==='act')applyAction(seat,m.a);
       else if(m.t==='next'){/* 次ラウンドはホストのみ */}
       else if(m.t==='rematch'){
@@ -993,7 +995,7 @@ async function startHost(retry){
       }
     });
     c.on('close',()=>{
-      conns.delete(seat);
+      conns.delete(seat);if(window.PlayerIcon)PlayerIcon.forget(seat);
       if(H&&H.phase==='lobby')lobbyState();
       else if(H){ /* 対戦中の退出はCPUが引き継ぐ */
         H.seats[seat].kind='cpu';
@@ -1025,11 +1027,12 @@ async function startGuest(c){
   peer.on('open',()=>{
     guestConn=peer.connect('blackjack-sou0828-'+c,{reliable:true});
     let opened=false;
-    guestConn.on('open',()=>{opened=true;Kit.sfx.good();
+    guestConn.on('open',()=>{opened=true;if(window.PlayerIcon)PlayerIcon.hello(guestConn,()=>me);Kit.sfx.good();
       setStatus('接続できた。ホストの開始を待ってる…');});
     guestConn.on('data',m=>{
       if(!m)return;
-      if(m.t==='state'){me=m.you;S=m.s;render();}
+      if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m)&&S)render();}
+      else if(m.t==='state'){me=m.you;if(window.PlayerIcon)PlayerIcon.setSeat(me);S=m.s;render();}
       else if(m.t==='full')setStatus('その部屋は満員か対戦中だよ');
     });
     guestConn.on('close',()=>setStatus('接続が切れたよ'));
@@ -1080,7 +1083,7 @@ function playersHTML(){
     on:S.phase==='dealer',color:'#ffd23f',av:'🎩'}];
   S.seats.forEach((st,i)=>{
     const totals=st.hands.map(h=>handVal(h.cards).t).join(' / ');
-    list.push({name:seatName(S,i)+(st.kind==='empty'?'（空き）':''),
+    list.push({seat:i,name:seatName(S,i)+(st.kind==='empty'?'（空き）':''),
       sub:'チップ'+st.chips+(totals?'・手札 '+totals:'')+(st.out?'・観戦':''),
       score:st.result!=null&&S.phase!=='bet'?(st.result>0?'+'+st.result:st.result):st.bet||'—',
       on:S.turn===i,color:i===me?'#3ddc97':'#ff7a8a',
