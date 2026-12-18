@@ -105,7 +105,7 @@ body.nohint .sq.ok::after{background:transparent;box-shadow:none;animation:none}
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=1"></script>
+<script src="../shared/player.js?v=2"></script>
 <script>
 /* メニュー番号22（shared/start.js の表に未登録のため、このページ側で補う） */
 (function(){const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
@@ -263,7 +263,9 @@ function playersHTML(s,me,mode){
 }
 /* 表示座標: me===0 のとき180度回転 */
 const dispOf=(i,me)=>me===0?63-i:i;
-const Xd=(i,me)=>(colIdx(dispOf(i,me))-3.5),Zd=(i,me)=>(rowOf(dispOf(i,me))-3.5);
+/* 盤面テクスチャは8.44幅で1マス=1.055。駒座標もマス幅に合わせないと外側ほど中央に寄る */
+const CELL=8.44/8;
+const Xd=(i,me)=>(colIdx(dispOf(i,me))-3.5)*CELL,Zd=(i,me)=>(rowOf(dispOf(i,me))-3.5)*CELL;
 /* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
    読み込めない・WebGLが使えない環境では、CSS版(renderDOM)で表示する */
 const C3={st:'idle',args:null,
@@ -404,9 +406,9 @@ const C3={st:'idle',args:null,
   const cellAt=e=>{const b=R.domElement.getBoundingClientRect();
    ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
    ray.setFromCamera(ndc,cam);if(!ray.ray.intersectPlane(plane,hit))return -1;
-   const cx=Math.round(hit.x+3.5),cz=Math.round(hit.z+3.5);
+   const cx=Math.round(hit.x/CELL+3.5),cz=Math.round(hit.z/CELL+3.5);
    if(cx<0||cx>7||cz<0||cz>7)return -1;
-   if(Math.abs(hit.x-(cx-3.5))>=0.5||Math.abs(hit.z-(cz-3.5))>=0.5)return -1;
+   if(Math.abs(hit.x-(cx-3.5)*CELL)>=CELL/2||Math.abs(hit.z-(cz-3.5)*CELL)>=CELL/2)return -1;
    const disp=cz*8+cx;return curMe===0?63-disp:disp;};
   host.addEventListener('click',e=>{const i=cellAt(e);if(i>=0)clickCell(i);});
   const addAnim=(delay,dur,up,done)=>anims.push({t0:performance.now()+delay,dur,up,done});
