@@ -94,3 +94,11 @@ body.menu.hostwait #opts,body.menu.hostwait .panel{opacity:.45;pointer-events:no
  body.menu.hostwait .hero .art{top:36%}
  .hw-code{font-size:46px}
 }
+/* 中央アイコン: クリーム色パネルの上に置いて切り抜きの影・縁取りを目立たなくする */
+body.menu .hero .art::before{content:"";position:absolute;inset:-13% -16%;background:linear-gradient(165deg,#fdf6e7 0%,#f6ead2 55%,#efdfc2 100%);border-radius:38px;box-shadow:0 24px 44px #00000030,inset 0 0 0 2px #ffffff90,inset 0 -14px 26px #d9c49a55;z-index:0}
+body.menu .hero .art::after{content:"";position:absolute;left:16%;right:16%;bottom:2%;height:9%;background:radial-gradient(ellipse at center,#8a6f4d40 0%,transparent 70%);border-radius:50%;z-index:0}
+body.menu .hero .art img{position:relative;z-index:1;filter:drop-shadow(0 14px 14px #00000026)}
+@media (max-width:767px){
+ body.menu .hero .art{width:min(200px,52vw)!important;top:42%}
+ body.menu .hero .art::before{inset:-11% -13%;border-radius:30px}
+}

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="../shared/gate.js?v=3"></script>
+<script src="../shared/gate.js?v=4"></script>
 <meta name="theme-color" content="#0e1222">
 <title>たこやき</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="../shared/kit.css">
-<link rel="stylesheet" href="../shared/start.css?v=3">
+<link rel="stylesheet" href="../shared/start.css?v=4">
 <style>
 :root{--accent:#ffb84d;--accent2:#f07a28;--accent-ink:#2e1300;--w:520px}
 .pan{position:relative;border-radius:26px;padding:10px 10px 8px;background:radial-gradient(130% 100% at 50% 0%,#4a4f5c,#2a2d35 60%,#1b1d22);box-shadow:var(--shadow),inset 0 2px 0 #ffffff22,inset 0 -4px 0 #0005}
@@ -114,7 +114,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
-<script src="../shared/start.js?v=3"></script>
+<script src="../shared/start.js?v=4"></script>
 <script>
 const val=c=>c.r<=9?c.r+1:c.r===12?'K':null; // A..10 →1..10, K→ワイルド, J/Q→null
 function canPlace(s,p,c){const v=val(c);if(v===null)return[];if(v==='K')return s.up[p].map((u,i)=>u?-1:i).filter(i=>i>=0);return s.up[p][v-1]?[]:[v-1];}
