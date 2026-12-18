@@ -31,7 +31,7 @@ body:not(.menu) .scorebar{display:none}
 .ah-box.me b{color:#7dd7ff}.ah-box.opp b{color:#ff9db0}
 .ah-box .sub{display:block;font-size:10px;color:var(--mute)}
 /* 幅は画面いっぱい、高さは周辺UI分(約232px)を引いた残り全部。短い画面でもスクロールなしで収まる */
-.ah-table{position:relative;width:min(100%,calc((100dvh - 232px)*0.62025));aspect-ratio:4.9/7.9;
+.ah-table{position:relative;width:min(100%,calc((100dvh - 196px)*0.62025));aspect-ratio:4.9/7.9;
   border-radius:18px;overflow:hidden;background:#0a1430;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;cursor:none}
 .ah-table canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .ah-msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;
@@ -47,10 +47,10 @@ body:not(.menu) .scorebar{display:none}
   body:not(.menu) .top{height:42px;width:min(920px,100%)}
   body:not(.menu) .top h1{font-size:19px}
   body:not(.menu) #status{width:min(920px,100%);min-height:36px;font-size:15px;margin:4px auto 6px}
-  .ah-layout{display:grid;grid-template-columns:auto 240px;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:22px;row-gap:12px}
+  .ah-layout{display:grid;grid-template-columns:auto 210px;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:22px;row-gap:12px}
   /* 周辺UI合計は約150px。残りの高さを全部テーブルに回す */
-  .ah-table{grid-row:1/3;align-self:center;width:min(640px,calc((100dvh - 158px)*0.62025),calc(100vw - 330px));border-radius:22px}
-  .ah-side{flex-direction:column;width:240px;gap:12px}
+  .ah-table{grid-row:1/3;align-self:center;width:min(780px,calc((100dvh - 150px)*0.62025),calc(100vw - 270px));border-radius:22px}
+  .ah-side{flex-direction:column;width:210px;gap:12px}
   .ah-box{font-size:14px;padding:12px 10px;border-radius:18px}
   .ah-box b{font-size:40px}
   .ah-box .sub{font-size:12px;margin-top:2px}
@@ -131,7 +131,7 @@ function newRuntime(s,me,mode,el){
     ptr:{x:0,y:2.6,active:false},
     malV:[{x:0,y:0},{x:0,y:0}],
     disp:{puck:{x:s.puck.x,y:s.puck.y},mal:[{x:s.mal[0].x,y:s.mal[0].y},{x:s.mal[1].x,y:s.mal[1].y}]},
-    cpu:{tx:0,ty:-2.7,t:0,aimX:0},own:{x:s.mal[me].x,y:s.mal[me].y},
+    cpu:{tx:0,ty:-2.7,t:0,aimX:0,retreat:0},own:{x:s.mal[me].x,y:s.mal[me].y},stuckT:0,
     sendT:0,syncT:0,msg:'',msgUntil:0,lastGoalN:s.goalN,trail:[],counted:false,hudKey:''};
 }
 function submit(m){
@@ -164,11 +164,30 @@ function moveMal(s,p,tx,ty,maxSpeed,dt){
 }
 function cpuThink(s,dt){
   const c=CPUCFG[level()],cpu=G.cpu,pk=s.puck,m=s.mal[1];
+  /* 角でパックを壁に押し付けていたら、一旦ゴール前へ退いて仕切り直す */
+  if(cpu.retreat>0){
+    cpu.retreat-=dt;
+    moveMal(s,1,clamp(pk.x*0.5,-1,1),-2.55,c.speed,dt);
+    return;
+  }
+  const puckSpeed=Math.hypot(pk.vx,pk.vy);
+  const inCorner=Math.abs(pk.x)>TW-PR-0.55&&pk.y<-TH+PR+0.75;
+  if(inCorner&&puckSpeed<1.2&&Math.hypot(m.x-pk.x,m.y-pk.y)<MR+PR+0.25){
+    cpu.retreat=0.55;cpu.t=0;
+    moveMal(s,1,clamp(pk.x*0.5,-1,1),-2.55,c.speed,dt);
+    return;
+  }
   cpu.t-=dt;
   if(cpu.t<=0){
     cpu.t=c.think;
     const ex=(Math.random()*2-1)*c.err;
-    if(s.phase==='play'&&(pk.y<0.45||pk.vy<-1)){
+    if(s.phase==='play'&&inCorner&&puckSpeed<2.5){
+      /* 角のパックは後ろに回れないので、中央側から横に払って中央へ出す */
+      const side=pk.x>=0?1:-1;
+      const ax=pk.x-side*(MR+PR+0.12),ay=pk.y+0.35;
+      if(Math.hypot(m.x-ax,m.y-ay)<0.32){cpu.tx=pk.x-side*0.4;cpu.ty=pk.y+1.1;}
+      else{cpu.tx=ax;cpu.ty=ay;}
+    }else if(s.phase==='play'&&(pk.y<0.45||pk.vy<-1)){
       /* 攻撃: パックの後ろ（自ゴール側）に回って、相手ゴールへ打ち込む */
       cpu.aimX=clamp((Math.random()*2-1)*c.aim,-GOAL+0.15,GOAL-0.15);
       let gx=pk.x-cpu.aimX,gy=pk.y-TH;const gl=Math.hypot(gx,gy)||1;gx/=gl;gy/=gl;
@@ -246,6 +265,10 @@ function stepPhysics(dt){
         let nx,ny;
         if(d<0.0001){nx=0;ny=p===0?-1:1;}else{nx=dx/d;ny=dy/d;}
         pk.x=m.x+nx*rr;pk.y=m.y+ny*rr;
+        /* マレットに押されて壁・角へめり込まないよう、盤面内へ戻す */
+        pk.x=clamp(pk.x,-TW+PR,TW-PR);
+        if(Math.abs(pk.x)>=GOAL)pk.y=clamp(pk.y,-TH+PR,TH-PR);
+        else pk.y=clamp(pk.y,-TH-0.1,TH+0.1);
         const mvx=G.malV[p].x,mvy=G.malV[p].y;
         const rvx=pk.vx-mvx,rvy=pk.vy-mvy,vn=rvx*nx+rvy*ny;
         if(vn<0.5){
@@ -263,6 +286,19 @@ function stepPhysics(dt){
     const sp=Math.hypot(pk.vx,pk.vy);
     if(sp<0.55){pk.vy+=(pk.y>=0?-1:1)*2.2*h*8;}
   }
+  /* 角・壁際で止まったままなら、中央へ押し出して救済する */
+  const spNow=Math.hypot(pk.vx,pk.vy);
+  const nearWall=Math.abs(pk.x)>TW-PR-0.35||Math.abs(pk.y)>TH-PR-0.35;
+  if(spNow<0.9&&nearWall){
+    G.stuckT+=dt;
+    if(G.stuckT>0.9){
+      G.stuckT=0;
+      pk.x=clamp(pk.x,-TW+PR+0.15,TW-PR-0.15);
+      if(Math.abs(pk.x)>=GOAL)pk.y=clamp(pk.y,-TH+PR+0.15,TH-PR-0.15);
+      pk.vx=(pk.x>=0?-1:1)*2.4;
+      pk.vy=(pk.y>=0?-1:1)*3.2;
+    }
+  }else G.stuckT=0;
 }
 /* ---------- 表示座標（ゲストは180度回転） ---------- */
 const flip=()=>G&&G.me===1;
