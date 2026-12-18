@@ -12,7 +12,10 @@
 <link rel="stylesheet" href="../shared/start.css?v=5">
 <style>
 :root{--accent:#b18cff;--accent2:#ff6ec7;--accent-ink:#22003a;--w:480px}
-body:not(.menu) #status{display:none}
+body.soloplay:not(.menu) #status,body.soloplay .scorebar{display:none!important}
+body.notmyturn .ctrl button{opacity:.5}
+.box.opp b{color:#ff9db0}
+#status{width:min(1240px,100%)}
 .wrap{display:flex;gap:10px;justify-content:center;align-items:flex-start}
 .well{position:relative;flex:none;border-radius:18px;overflow:hidden;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;background:#0b0f24}
 .well canvas{display:block}
@@ -50,17 +53,26 @@ body:not(.menu) #status{display:none}
   .ctrl button{min-height:66px;font-size:27px;border-radius:18px}
   .tip{grid-column:2;font-size:13px;line-height:1.7;margin-top:12px;text-align:left}
   .pop3{font-size:24px}
+  #status{min-height:52px;font-size:17px;margin:4px auto 12px}
   .panel{margin-top:16px}
+  .scorebar{width:min(620px,100%)}
+  /* 対戦PC: パネルと通算成績は盤面の右側へ（盤面を大きく保つ） */
+  body:not(.menu):not(.soloplay) main{display:grid;grid-template-columns:auto 300px;justify-content:center;
+    column-gap:28px;grid-template-areas:"status status" "board panel" "board score";grid-template-rows:auto 1fr auto}
+  body:not(.menu):not(.soloplay) #status{grid-area:status}
+  body:not(.menu):not(.soloplay) #board{grid-area:board}
+  body:not(.menu):not(.soloplay) #panel{grid-area:panel;align-self:end;margin:0}
+  body:not(.menu):not(.soloplay) .scorebar{grid-area:score;width:300px;margin:10px 0 0}
   .panel button{min-height:50px;font-size:15px;padding:0 22px}
 }
 </style>
 </head>
-<body class="menu solo nonet">
+<body class="menu">
 <header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>6ボールパズル</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
 <main>
 <section class="hero">
  <div class="art"><svg viewBox="0 0 200 200"><defs><radialGradient id="r" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#ff5d73"/><stop offset="1" stop-color="#b0183a"/></radialGradient><radialGradient id="b" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#4f9dff"/><stop offset="1" stop-color="#1b4fb0"/></radialGradient><radialGradient id="g" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#3ddc97"/><stop offset="1" stop-color="#108a55"/></radialGradient><radialGradient id="y" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#ffd23f"/><stop offset="1" stop-color="#c48a00"/></radialGradient></defs><rect x="40" y="10" width="120" height="180" rx="16" fill="#0b0f24" stroke="#ffffff33" stroke-width="3"/><g><path d="M66 168H134M66 168V146M100 168V146" stroke="#ff5d73" stroke-width="10" opacity=".5"/><circle cx="66" cy="168" r="15" fill="url(#r)"/><circle cx="100" cy="168" r="15" fill="url(#r)"/><circle cx="134" cy="168" r="15" fill="url(#r)"/><circle cx="66" cy="136" r="15" fill="url(#r)"/><circle cx="100" cy="136" r="15" fill="url(#r)"/><circle cx="134" cy="136" r="15" fill="url(#b)"/><circle cx="66" cy="104" r="15" fill="url(#g)"/><circle cx="134" cy="104" r="15" fill="url(#y)"/><circle cx="100" cy="40" r="15" fill="url(#r)"/><circle cx="134" cy="40" r="15" fill="url(#b)"/><circle cx="100" cy="72" r="15" fill="url(#y)"/></g><text x="100" y="128" font-size="0">6</text></svg></div>
- <h2>6ボールパズル</h2><p class="tag">落ちてくる3つ組のボールを積み上げて、<br>同じ色を<b>6つ</b>つなげて消そう。連鎖でハイスコア！</p>
+ <h2>6ボールパズル</h2><p class="tag">3つ組のボールを積み上げて、同じ色を<b>6つ</b>つなげて消そう。<br>ひとりでも、CPUや友達との対戦でも遊べるよ。</p>
  <div id="opts" class="opts"></div>
 </section>
 <div id="status"></div>
@@ -68,13 +80,15 @@ body:not(.menu) #status{display:none}
 <div id="panel" class="panel"></div>
 </main>
 <template id="rules">
-<p>上から落ちてくる<b>3つ組のボール</b>を動かして積み上げる、1人用の落ち物パズルです。</p>
+<p>3つ組のボールを積み上げて消す落ち物パズルです。スタート画面の「あそび方」で<b>ひとりで</b>／<b>たいせん</b>を選べます。</p>
+<h4>対戦のルール</h4>
+<ul><li>CPU対戦・オンライン対戦は、<b>同じ盤面に交互に</b>3つ組を落とします。</li><li>自分の番に消したボールの得点が自分のスコアになります。連鎖すると得点が倍々に増えます。</li><li>各自<b>20手</b>ずつ落としたら終了。スコアが高い方の勝ちです。</li><li>自分の番に3つ組を置ける場所がなくなったら、その時点で負けです。相手を詰まらせるのも作戦！</li><li>対戦では時間制限なし。◀▶と⟲⟳で位置と向きを決めて、⤓で落とします。点線が落ちる場所の目安です。</li></ul>
 <h4>消し方</h4>
 <ul><li>同じ色のボールが上下左右に<b>6つ以上</b>つながると消えます。</li><li>つながっているボールは線で結ばれて見えます。</li><li>消えたあと上のボールが落ちて、また6つそろうと<b>連鎖</b>！得点が倍々に増えます。</li></ul>
 <h4>操作</h4>
 <ul><li>ボタン：◀▶ 移動、⟲⟳ 回転、⤓ 一気に落とす。</li><li>盤面を<b>左右にドラッグ</b>で移動、<b>タップ</b>で回転、<b>下にさっとスワイプ</b>で一気に落とす。</li><li>PC：←→ 移動、↑/X・Z 回転、↓ ゆっくり落とす、スペース 一気に落とす、P 一時停止。</li></ul>
 <h4>ゲームオーバー</h4>
-<p>ボールが一番上までつまって、新しい3つ組が出られなくなったら終わり。消した数でレベルが上がり、速くなります。</p>
+<p>ひとりでは、ボールが一番上までつまって新しい3つ組が出られなくなったら終わり。消した数でレベルが上がり、速くなります。</p>
 </template>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -99,12 +113,23 @@ function spawn(){
   if(hit(E.p)){E.p.y=-1;if(hit(E.p)){gameOver();return;}}
   E.phase='fall';
 }
-function move(dx){if(!E||E.phase!=='fall'||E.paused)return false;if(!hit(E.p,null,E.p.x+dx)){E.p.x+=dx;resetLock();Kit.sfx.tick();return true;}return false;}
-function rotate(dir){if(!E||E.phase!=='fall'||E.paused)return;const r=(E.p.rot+(dir>0?1:3))%4;
+function isVs(){return !!(VS.s&&VS.s.kind==='vs');}
+function canAct(){return isVs()&&!VS.s.over&&VS.s.turn===VS.me&&!VS.busy&&!VS.sent&&E&&E.phase==='aim'&&!!E.p;}
+function aimClamp(rot,x){const dxs=SHAPES[rot].map(d=>d[0]);return Math.max(-Math.min(...dxs),Math.min(COLS-1-Math.max(...dxs),x));}
+function move(dx){if(!E||E.paused)return false;
+  if(isVs()){if(!canAct())return false;const nx=aimClamp(E.p.rot,E.p.x+dx);if(nx===E.p.x)return false;E.p.x=nx;Kit.sfx.tick();return true;}
+  if(E.phase!=='fall')return false;if(!hit(E.p,null,E.p.x+dx)){E.p.x+=dx;resetLock();Kit.sfx.tick();return true;}return false;}
+function rotate(dir){if(!E||E.paused)return;
+  if(isVs()){if(!canAct())return;E.p.rot=(E.p.rot+(dir>0?1:3))%4;E.p.x=aimClamp(E.p.rot,E.p.x);Kit.sfx.tap();return;}
+  if(E.phase!=='fall')return;const r=(E.p.rot+(dir>0?1:3))%4;
   for(const[kx,ky]of[[0,0],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1]])if(!hit(E.p,r,E.p.x+kx,E.p.y+ky)){E.p.rot=r;E.p.x+=kx;E.p.y+=ky;resetLock();Kit.sfx.tap();return;}}
 function resetLock(){if(E.lockT>=0&&E.locks<10){E.lockT=0;E.locks++;}}
-function softDrop(){if(!E||E.phase!=='fall'||E.paused)return;if(!hit(E.p,null,null,E.p.y+1)){E.p.y++;E.ft=0;E.score+=1;}}
-function hardDrop(){if(!E||E.phase!=='fall'||E.paused)return;let d=0;while(!hit(E.p,null,null,E.p.y+1)){E.p.y++;d++;}E.score+=d*2;lock();Kit.buzz(12);}
+function softDrop(){if(!E||E.phase!=='fall'||E.paused||isVs())return;if(!hit(E.p,null,null,E.p.y+1)){E.p.y++;E.ft=0;E.score+=1;}}
+function hardDrop(){if(!E||E.paused)return;
+  if(isVs()){if(!canAct())return;
+    if(!simulate(VS.s.g,VS.s.piece,E.p.rot,E.p.x)){Kit.sfx.bad();Kit.toast('そこには置けないよ');return;}
+    VS.sent=true;Kit.buzz(12);Kit.onCell&&Kit.onCell({a:'drop',rot:E.p.rot,x:E.p.x});return;}
+  if(E.phase!=='fall')return;let d=0;while(!hit(E.p,null,null,E.p.y+1)){E.p.y++;d++;}E.score+=d*2;lock();Kit.buzz(12);}
 function lock(){
   const cs=cells(E.p);E.p=null;
   if(cs.some(c=>c.y<0)){gameOver();return;}
@@ -138,8 +163,10 @@ function afterSettle(){
 function gameOver(){E.over=true;E.phase='over';Kit.sfx.sad();
   if(E.score>E.best)localStorage.setItem('six-best',E.score);
   setTimeout(()=>Kit.onCell&&Kit.onCell({a:'end',score:E.score,cleared:E.cleared,level:E.level,chain:E.maxChain,best:E.best}),600);}
-function update(dt){
-  if(!E||E.over||E.paused)return;
+function update(dt,rawDt){
+  if(!E)return;
+  if(VS.busy){const r=rawDt||dt;vsUpdate(r);E.pops.forEach(p=>p.t+=r);E.pops=E.pops.filter(p=>p.t<1100);return;}
+  if(E.over||E.paused)return;
   if(E.phase==='spawn')spawn();
   else if(E.phase==='fall'){
     const iv=Math.max(90,820-(E.level-1)*80)/(keyRep.down?12:1);
@@ -180,9 +207,12 @@ function draw(){
     if(fs.has(y*COLS+x)){const k=fl.t/380;const blink=Math.floor(fl.t/60)%2;ball(b.c,(x+.5)*CS,(b.vy+.5)*CS,r*(1+k*0.4),blink?1:0.4);
       if(blink){ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.arc((x+.5)*CS,(b.vy+.5)*CS,r*(1+k*.4),0,7);ctx.fill();}}
     else ball(b.c,(x+.5)*CS,(b.vy+.5)*CS,r);}
-  if(E.p&&E.phase==='fall'){
-    let gy=E.p.y;while(!hit(E.p,null,null,gy+1))gy++;
-    cells(E.p,null,null,gy).forEach(c=>{if(c.y>=0){ctx.strokeStyle=PAL[c.c][0]+'99';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc((c.x+.5)*CS,(c.y+.5)*CS,r*.85,0,7);ctx.stroke();ctx.setLineDash([]);}});
+  if(E.p&&(E.phase==='fall'||E.phase==='aim'||E.phase==='anim')){
+    if(E.phase!=='anim'&&(!isVs()||canAct())){
+      let gy=-3;while(!hit(E.p,null,null,gy+1))gy++;
+      const gc=cells(E.p,null,null,gy);
+      if(gc.every(c=>c.y>=0))gc.forEach(c=>{ctx.strokeStyle=PAL[c.c][0]+'99';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc((c.x+.5)*CS,(c.y+.5)*CS,r*.85,0,7);ctx.stroke();ctx.setLineDash([]);});
+    }
     cells(E.p).forEach(c=>{if(c.y>=0)ball(c.c,(c.x+.5)*CS,(c.y+.5)*CS,r);});
   }
   E.pops.forEach(p=>{const k=p.t/1100;ctx.save();ctx.globalAlpha=1-k;ctx.font='800 '+Math.round(CS*0.5)+'px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';
@@ -191,22 +221,30 @@ function draw(){
   if(nctx){const s=19;nctx.clearRect(0,0,nv.width,nv.height);
     E.next.forEach((cols,i)=>{const ox=i?58:6,oy=i?14:8;SHAPES[0].forEach(([dx,dy],k)=>{const sav=ctx;ctx=nctx;ball(cols[k],ox+dx*s+s/2,oy+dy*s+s/2,s*.44,i?0.55:1);ctx=sav;});});}
 }
-function loop(t){raf=requestAnimationFrame(loop);const dt=Math.min(50,t-(lastT||t));lastT=t;update(dt);draw();hud();}
+function loop(t){raf=requestAnimationFrame(loop);const raw=Math.min(500,t-(lastT||t));lastT=t;update(Math.min(50,raw),raw);draw();hud();}
 let hudCache='';
-function hud(){if(!E)return;const k=E.score+'|'+E.level+'|'+E.cleared+'|'+E.best;if(k===hudCache)return;hudCache=k;
-  const q=id=>document.getElementById(id);if(!q('sc'))return;q('sc').textContent=E.score;q('lv').textContent=E.level;q('cl').textContent=E.cleared;q('bs').textContent=Math.max(E.best,E.score);}
-function build(el){
-  const pc=innerWidth>=768;
-  const availH=pc?Math.max(520,Math.min(innerHeight-185,900)):Math.max(360,Math.min(innerHeight-250,620)),
+function hud(){if(!E)return;
+  document.body.classList.toggle('notmyturn',isVs()&&!canAct()&&!VS.s.over);
+  const k=E.score+'|'+E.level+'|'+E.cleared+'|'+E.best+'|'+(E.oppScore||0)+'|'+(E.remain==null?'':E.remain);if(k===hudCache)return;hudCache=k;
+  const q=id=>document.getElementById(id);if(!q('sc'))return;q('sc').textContent=E.score;
+  if(q('lv'))q('lv').textContent=E.level;if(q('cl'))q('cl').textContent=E.cleared;if(q('bs'))q('bs').textContent=Math.max(E.best,E.score);
+  if(q('os'))q('os').textContent=E.oppScore||0;if(q('rm'))q('rm').textContent=E.remain==null?VS_MOVES:E.remain;}
+function build(el,kind,oppLabel){
+  const pc=innerWidth>=768,vs=kind==='vs';
+  const availH=pc?Math.max(480,Math.min(innerHeight-(vs?300:185),900)):Math.max(340,Math.min(innerHeight-(vs?330:250),620)),
         availW=pc?innerWidth-430:Math.min(innerWidth-28,480)-94;
   CS=Math.floor(Math.min(availH/ROWS,availW/COLS));
   const d=Math.min(2,devicePixelRatio||1);
-  el.innerHTML='<div class="wrap"><div class="well"><canvas></canvas><div class="ov" hidden>一時停止中</div></div><div class="side">'+
-    '<div class="box">つぎ<canvas id="nx" width="100" height="52" style="width:72px;height:37px"></canvas></div>'+
-    '<div class="box">スコア<b id="sc">0</b></div><div class="box">レベル<b id="lv">1</b></div><div class="box">消した数<b id="cl">0</b></div><div class="box">ベスト<b id="bs">0</b></div>'+
-    '<button class="btn" id="pz" style="min-height:40px;padding:0;font-size:12px">一時停止</button></div></div>'+
+  const side=vs
+    ? '<div class="box">つぎ<canvas id="nx" width="100" height="52" style="width:72px;height:37px"></canvas></div>'+
+      '<div class="box">あなた<b id="sc">0</b></div><div class="box opp">'+(oppLabel||'相手')+'<b id="os">0</b></div>'+
+      '<div class="box">のこり<b id="rm">'+VS_MOVES+'</b>手</div><div class="box">消した数<b id="cl">0</b></div>'
+    : '<div class="box">つぎ<canvas id="nx" width="100" height="52" style="width:72px;height:37px"></canvas></div>'+
+      '<div class="box">スコア<b id="sc">0</b></div><div class="box">レベル<b id="lv">1</b></div><div class="box">消した数<b id="cl">0</b></div><div class="box">ベスト<b id="bs">0</b></div>'+
+      '<button class="btn" id="pz" style="min-height:40px;padding:0;font-size:12px">一時停止</button>';
+  el.innerHTML='<div class="wrap"><div class="well"><canvas></canvas><div class="ov" hidden>一時停止中</div></div><div class="side">'+side+'</div></div>'+
     '<div class="ctrl"><button data-c="L" aria-label="左">◀</button><button data-c="RL" aria-label="左回転">⟲</button><button data-c="RR" aria-label="右回転">⟳</button><button data-c="R" aria-label="右">▶</button><button data-c="HD" class="hd" aria-label="一気に落とす">⤓</button></div>'+
-    '<div class="tip">盤面：ドラッグで移動・タップで回転・下スワイプで落下</div>';
+    '<div class="tip">'+(vs?'◀▶と⟲⟳で決めて⤓で落とす。盤面ドラッグでも動かせるよ':'盤面：ドラッグで移動・タップで回転・下スワイプで落下')+'</div>';
   cv=el.querySelector('.well canvas');cv.width=COLS*CS*d;cv.height=ROWS*CS*d;cv.style.width=COLS*CS+'px';cv.style.height=ROWS*CS+'px';
   ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);
   nv=el.querySelector('#nx');if(pc){nv.width=200;nv.height=104;}
@@ -216,7 +254,7 @@ function build(el){
     const act=()=>{if(c==='L')move(-1);else if(c==='R')move(1);else if(c==='RL')rotate(-1);else if(c==='RR')rotate(1);else if(c==='HD')hardDrop();};
     b.addEventListener('pointerdown',e=>{e.preventDefault();act();if(c==='L'||c==='R'){tmr=setTimeout(function rep(){act();tmr=setTimeout(rep,70);},230);}});
     const stop=()=>{clearTimeout(tmr);tmr=null;};b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);});
-  el.querySelector('#pz').onclick=()=>togglePause();
+  const pz=el.querySelector('#pz');if(pz)pz.onclick=()=>togglePause();
   // ジェスチャー
   let g=null;const well=el.querySelector('.well');
   well.addEventListener('pointerdown',e=>{g={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,my:0,lx:e.clientX,ly:e.clientY};well.setPointerCapture(e.pointerId);});
@@ -226,14 +264,14 @@ function build(el){
     if(dy>CS*2&&dt<280&&Math.abs(dy)>Math.abs(dx)*1.5)hardDrop();
     else if(!g.mx&&!g.my&&Math.hypot(dx,dy)<10)rotate(1);g=null;});
 }
-function togglePause(){if(!E||E.over)return;E.paused=!E.paused;const o=document.querySelector('.ov');if(o)o.hidden=!E.paused;}
+function togglePause(){if(!E||E.over||isVs())return;E.paused=!E.paused;const o=document.querySelector('.ov');if(o)o.hidden=!E.paused;}
 addEventListener('keydown',e=>{if(!E||document.body.classList.contains('menu'))return;const k=e.key;
   if(k==='p'||k==='P'){togglePause();return;}
   if(k==='ArrowLeft'){move(-1);e.preventDefault();}else if(k==='ArrowRight'){move(1);e.preventDefault();}
   else if(k==='ArrowUp'||k==='x'||k==='X'){rotate(1);e.preventDefault();}else if(k==='z'||k==='Z')rotate(-1);
   else if(k==='ArrowDown'){keyRep.down=true;e.preventDefault();}else if(k===' '){hardDrop();e.preventDefault();}});
 addEventListener('keyup',e=>{if(e.key==='ArrowDown')keyRep.down=false;});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&E&&!E.over&&!E.paused)togglePause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&E&&!E.over&&!E.paused&&!isVs())togglePause();});
 let builtRound=-1;
 /* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
    読み込めない・WebGLが使えない環境では、従来の2D Canvas版(draw)で表示する。
@@ -387,7 +425,7 @@ const C3={st:'idle',args:null,sync3D:null,
           m.position.set(X(x),Y(b.vy),0);m.scale.setScalar(1.04+(E.flash.t/380)*0.35);}}
       for(let i=fi;i<flashBalls.length;i++)flashBalls[i].visible=false;
       // 落下中の3つ組（なめらかに追従）
-      const showFall=E.p&&E.phase==='fall';
+      const showFall=E.p&&(E.phase==='fall'||E.phase==='aim'||E.phase==='anim');
       if(showFall){
         const cs=cells(E.p);
         if(lastPiece!==E.p||!fallDisp){fallDisp=cs.map(c=>({x:X(c.x),y:Y(Math.max(c.y,-1))}));lastPiece=E.p;}
@@ -396,10 +434,11 @@ const C3={st:'idle',args:null,sync3D:null,
           d.x+=(tx-d.x)*0.42;d.y+=(ty-d.y)*0.42;
           if(Math.abs(tx-d.x)>0.004||Math.abs(ty-d.y)>0.004)anim=true;else{d.x=tx;d.y=ty;}
           m.visible=c.y>=-1;m.material=fallM[c.c];m.position.set(d.x,d.y,0);m.scale.setScalar(1);});
-        let gy=E.p.y;while(!hit(E.p,null,null,gy+1))gy++;
+        let gy=-3;while(!hit(E.p,null,null,gy+1))gy++;
+        const gcells=cells(E.p,null,null,gy),gOk=E.phase!=='anim'&&gcells.every(c=>c.y>=0)&&(!isVs()||canAct());
         const pulse=0.72+Math.sin(now/160)*0.28;anim=true;
-        cells(E.p,null,null,gy).forEach((c,k)=>{const m=ghostBalls[k],rg=ghostRings[k];
-          m.visible=c.y>=0&&gy!==E.p.y;m.material=ghostM[c.c];m.position.set(X(c.x),Y(c.y),0);
+        gcells.forEach((c,k)=>{const m=ghostBalls[k],rg=ghostRings[k];
+          m.visible=gOk&&gy!==E.p.y;m.material=ghostM[c.c];m.position.set(X(c.x),Y(c.y),0);
           rg.visible=m.visible;rg.material=ghostRingM[c.c];rg.material.opacity=pulse;
           rg.position.set(X(c.x),Y(c.y),0.44);rg.scale.setScalar(1+Math.sin(now/160)*0.05);});
       }else{fallBalls.forEach(m=>m.visible=false);ghostBalls.forEach(m=>m.visible=false);ghostRings.forEach(m=>m.visible=false);lastPiece=null;fallDisp=null;}
@@ -419,22 +458,283 @@ const C3={st:'idle',args:null,sync3D:null,
       if(dirty){R.render(sc,cam);dirty=false;}};
   }
 };
-GameApp({
-  id:'six',solo:true,
-  newState(){return{turn:0,over:false,win:null,res:null};},
-  apply(s,p,m){if(!m||m.a!=='end'||s.over)return false;s.over=true;s.win=-1;s.res={score:m.score|0,cleared:m.cleared|0,level:m.level|0,chain:m.chain|0,best:m.best|0};return true;},
-  cpuMove(){return null;},
-  status(s){return s.over?'ゲームオーバー':'プレイ中';},
-  result(s){const r=s.res||{score:0};const nb=r.score>r.best;
-    return{kind:nb?'clear':'draw',em:nb?'🏆':'🎮',title:'ゲームオーバー',detail:'スコア <b>'+r.score+'</b>'+(nb?'<br>🎉 ベストスコア更新！':'<br>ベスト '+r.best)+'<br>消した数 '+r.cleared+'・レベル '+r.level+'・最大 '+r.chain+' 連鎖'};},
-  resultDelay:400,
-  onMenu(){cancelAnimationFrame(raf);raf=0;E=null;},
-  render(el,s){
-    if(builtRound!==Kit.round){builtRound=Kit.round;build(el);newEngine();hudCache='';cancelAnimationFrame(raf);lastT=0;raf=requestAnimationFrame(loop);}
-    C3.use(el,s);
-    if(s.over&&E)E.over=true;
+
+/* ===== 対戦（CPU / オンライン）=====
+   同じ盤面に交互に3つ組を落とし、消した得点を競う。各自20手、置けなくなったら負け。
+   ホストが状態を持ち、ゲストは落とす位置 {a:'drop',rot,x} だけ送る（shared/net.js）。
+   apply は落下〜連鎖まで一括解決し、表示側は last の記録からアニメーションを再生する。 */
+const VS_MOVES=20;
+const VS={s:null,me:0,mode:'menu',gid:null,lastN:0,queue:[],busy:false,frames:[],frame:null,ft:0,sent:false};
+const emptyBoard=()=>Array.from({length:ROWS},()=>Array(COLS).fill(null));
+const cloneBoard=g=>g.map(r=>r.slice());
+const genVs=()=>[0,1,2].map(()=>Math.random()*4|0);
+function settlePlain(g){
+  for(let x=0;x<COLS;x++){let w=ROWS-1;for(let y=ROWS-1;y>=0;y--){if(g[y][x]!=null){const v=g[y][x];g[y][x]=null;g[w--][x]=v;}}}
+  return g;
+}
+function groupsPlain(g){
+  const seen=Array.from({length:ROWS},()=>Array(COLS).fill(false)),out=[];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const c=g[y][x];if(c==null||seen[y][x])continue;
+    const st=[[x,y]],gp=[];seen[y][x]=true;
+    while(st.length){const[cx,cy]=st.pop();gp.push([cx,cy]);
+      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;
+        if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&!seen[ny][nx]&&g[ny][nx]===c){seen[ny][nx]=true;st.push([nx,ny]);}}}
+    out.push(gp);}
+  return out;
+}
+function dropYPlain(g,cols,rot,x){
+  const cs=y=>SHAPES[rot].map(([dx,dy],k)=>({x:x+dx,y:y+dy,c:cols[k]}));
+  if(cs(0).some(c=>c.x<0||c.x>=COLS))return null;
+  let y=-3;
+  const hitAt=yy=>cs(yy).some(c=>c.y>=ROWS||(c.y>=0&&g[c.y][c.x]!=null));
+  while(!hitAt(y+1))y++;
+  return cs(y).every(c=>c.y>=0)?y:null;
+}
+function simulate(g0,cols,rot,x,light){
+  const y=dropYPlain(g0,cols,rot,x);if(y==null)return null;
+  const g=cloneBoard(g0),placed=SHAPES[rot].map(([dx,dy],k)=>({x:x+dx,y:y+dy,c:cols[k]}));
+  placed.forEach(c=>g[c.y][c.x]=c.c);
+  settlePlain(g);
+  const events=[];let pts=0,cleared=0,chain=0;
+  for(;;){
+    const gs=groupsPlain(g).filter(gp=>gp.length>=NEED);
+    if(!gs.length)break;
+    chain++;const n=gs.reduce((a,gp)=>a+gp.length,0);
+    const p=n*10*Math.pow(2,chain-1)+gs.reduce((a,gp)=>a+(gp.length-NEED)*20,0);
+    pts+=p;cleared+=n;
+    const before=light?null:cloneBoard(g),cells=gs.flat();
+    cells.forEach(([cx,cy])=>g[cy][cx]=null);
+    settlePlain(g);
+    if(!light)events.push({cells,pts:p,chain,before,after:cloneBoard(g)});
   }
-});
+  return{y,placed,board:g,events,pts,cleared,chain};
+}
+function placements(g,cols,light){
+  const out=[],seen=new Set();
+  for(let rot=0;rot<4;rot++)for(let x=-1;x<COLS;x++){
+    const sim=simulate(g,cols,rot,x,light);if(!sim)continue;
+    const key=sim.placed.map(c=>c.x+','+c.y+','+c.c).sort().join(';');
+    if(seen.has(key))continue;seen.add(key);
+    out.push({rot,x,sim});
+  }
+  return out;
+}
+function hasMove(g,cols){
+  for(let rot=0;rot<4;rot++)for(let x=-1;x<COLS;x++)if(dropYPlain(g,cols,rot,x)!=null)return true;
+  return false;
+}
+function boardEval(g,potW){
+  let pen=0,maxH=0;
+  for(let x=0;x<COLS;x++){let h=0;while(h<ROWS&&g[h][x]==null)h++;const height=ROWS-h;maxH=Math.max(maxH,height);pen+=height*height*2.0;}
+  if(maxH>9)pen+=(maxH-9)*(maxH-9)*30;
+  let pot=0;
+  for(const gp of groupsPlain(g))if(gp.length>=2)pot+=gp.length*gp.length;
+  return pot*(potW||1.4)-pen;
+}
+function cpuChoose(s,level){
+  const list=placements(s.g,s.piece);
+  if(!list.length)return null;
+  if(level===0&&Math.random()<0.55){const m=list[Math.random()*list.length|0];return{a:'drop',rot:m.rot,x:m.x};}
+  const noise=level===0?170:level===1?18:22,potW=level===2?2.0:level===1?1.9:1.4;
+  const lastMove=s.moves[0]>=VS_MOVES-1&&s.moves[1]>=VS_MOVES-1;
+  const scored=list.map(m=>({m,v:m.sim.pts+m.sim.cleared*8+m.sim.chain*60+
+    boardEval(m.sim.board,potW)+Math.random()*noise}));
+  scored.sort((a,b)=>b.v-a.v);
+  // 相手の返し（と詰み）まで読むのは上位候補だけ（高速化）
+  const cand=level===2?scored.slice(0,8):level===1?scored.slice(0,6):scored;
+  let best=null,bestV=-Infinity;
+  for(const{m,v:base}of cand){
+    let v=base;
+    if(!lastMove){
+      if(!hasMove(m.sim.board,s.next[0]))v+=100000;   // 相手を詰まらせる
+      else if(level>=1){
+        const opp=placements(m.sim.board,s.next[0],true);
+        v-=(level===2?0.45:0.3)*Math.max(...opp.map(o=>o.sim.pts+o.sim.cleared*8+o.sim.chain*60));
+      }
+    }
+    if(v>bestV){bestV=v;best=m;}
+  }
+  return{a:'drop',rot:best.rot,x:best.x};
+}
+function newVsState(){
+  return{kind:'vs',gid:Math.random().toString(36).slice(2),turn:0,over:false,win:null,reason:null,
+    g:emptyBoard(),piece:genVs(),next:[genVs(),genVs()],scores:[0,0],cleared:[0,0],moves:[0,0],n:0,last:null};
+}
+function applyVs(s,p,m){
+  if(s.over||p!==s.turn||!m||m.a!=='drop')return false;
+  const sim=simulate(s.g,s.piece,m.rot,m.x);if(!sim)return false;
+  s.last={n:s.n+1,p,rot:m.rot,x:m.x,y:sim.y,cols:s.piece.slice(),placed:sim.placed,
+    boardBefore:cloneBoard(s.g),events:sim.events,pts:sim.pts,chain:sim.chain};
+  s.g=sim.board;s.scores[p]+=sim.pts;s.cleared[p]+=sim.cleared;s.moves[p]++;s.n++;
+  s.piece=s.next.shift();s.next.push(genVs());s.turn=1-p;
+  if(s.moves[0]>=VS_MOVES&&s.moves[1]>=VS_MOVES){
+    s.over=true;s.reason='score';
+    s.win=s.scores[0]===s.scores[1]?-1:(s.scores[0]>s.scores[1]?0:1);
+  }else if(!hasMove(s.g,s.piece)){
+    s.over=true;s.reason='stuck';s.win=p;
+  }
+  return true;
+}
+/* --- 対戦の表示アニメーション --- */
+function objBoard(g,prev){
+  // prev があれば列ごとに下から対応づけて vy（表示位置）を引き継ぐ
+  const out=emptyBoard();
+  for(let x=0;x<COLS;x++){
+    const prevCol=[];
+    if(prev)for(let y=ROWS-1;y>=0;y--)if(prev[y][x])prevCol.push(prev[y][x]);
+    let i=0;
+    for(let y=ROWS-1;y>=0;y--)if(g[y][x]!=null){
+      const c=g[y][x];let vy=y;
+      while(i<prevCol.length&&prevCol[i].c!==c)i++;
+      if(i<prevCol.length){vy=prevCol[i].vy;i++;}
+      out[y][x]={c,vy};
+    }
+  }
+  return out;
+}
+function syncFromState(s){
+  E.g=objBoard(s.g);E.flash=null;E.pops=[];
+  E.p=s.over?null:{cols:s.piece.slice(),rot:0,x:3,y:0};
+  E.next=s.next.map(a=>a.slice());
+  E.score=s.scores[VS.me];E.oppScore=s.scores[1-VS.me];
+  E.cleared=s.cleared[VS.me];E.remain=VS_MOVES-s.moves[VS.me];
+  E.phase='aim';hudCache='';
+}
+function vsFrames(tr){
+  const L=tr.last,frames=[];
+  frames.push({dur:340,setup(){E.g=objBoard(L.boardBefore);E.flash=null;
+      E.p={cols:L.cols.slice(),rot:L.rot,x:L.x,y:-1};E.phase='anim';},
+    tick(k){E.p.y=-1+(L.y+1)*Math.min(1,k*k*(3-2*k));},
+    end(){Kit.sfx.thud();}});
+  if(!L.events.length){
+    frames.push({dur:240,setup(){const prev=E.g;E.p=null;
+      const g=cloneBoard(L.boardBefore);L.placed.forEach(c=>g[c.y][c.x]=c.c);settlePlain(g);
+      E.g=objBoard(g,prev);E.phase='anim';}});
+  }
+  for(const ev of L.events){
+    frames.push({dur:430,setup(){E.p=null;E.g=objBoard(ev.before);E.phase='anim';
+        E.flash={cells:ev.cells,t:0};
+        const cx=ev.cells.reduce((a,c)=>a+c[0],0)/ev.cells.length,
+              cy=ev.cells.reduce((a,c)=>a+c[1],0)/ev.cells.length;
+        E.pops.push({x:cx,y:cy,t:0,txt:(ev.chain>1?ev.chain+'連鎖！ ':'')+'+'+ev.pts});
+        Kit.tone(520+ev.chain*120,0.18,{type:'triangle',vol:0.13});
+        Kit.tone(780+ev.chain*160,0.22,{type:'triangle',vol:0.1,delay:0.08});
+        if(ev.chain>=2)Kit.buzz(20);}});
+    frames.push({dur:300,setup(){const prev=E.g;E.flash=null;E.g=objBoard(ev.after,prev);E.phase='anim';}});
+  }
+  return frames;
+}
+function vsNextFrame(){
+  VS.frame=VS.frames.shift()||null;VS.ft=0;
+  if(VS.frame){VS.frame.setup();return;}
+  const tr=VS.current;VS.current=null;VS.busy=false;VS.sent=false;
+  if(tr)syncFromState(tr.s);
+  vsProcess();
+}
+function vsProcess(){
+  if(VS.busy||!VS.queue.length)return;
+  VS.current=VS.queue.shift();VS.busy=true;
+  VS.frames=vsFrames(VS.current);
+  vsNextFrame();
+}
+function vsUpdate(dt){
+  const f=VS.frame;if(!f){VS.busy=false;return;}
+  VS.ft+=dt;
+  if(E.flash)E.flash.t+=dt;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const b=E.g[y][x];
+    if(b&&b.vy<y)b.vy=Math.min(y,b.vy+dt*0.022);else if(b)b.vy=y;}
+  if(f.tick)f.tick(Math.min(1,VS.ft/f.dur));
+  if(VS.ft>=f.dur){if(f.end)f.end();vsNextFrame();}
+}
+function vsReset(){VS.queue=[];VS.frames=[];VS.frame=null;VS.current=null;VS.busy=false;VS.sent=false;VS.lastN=0;}
+
+const CFG={
+  id:'six',
+  newState(){
+    if(Kit.opt('mode')==='solo')return{kind:'solo',turn:0,over:false,win:null,res:null};
+    return newVsState();
+  },
+  apply(s,p,m){
+    if(s.kind==='solo'){
+      if(!m||m.a!=='end'||s.over)return false;
+      s.over=true;s.win=-1;
+      s.res={score:m.score|0,cleared:m.cleared|0,level:m.level|0,chain:m.chain|0,best:m.best|0};
+      return true;
+    }
+    return applyVs(s,p,m);
+  },
+  cpuMove(s,level){return s.kind==='vs'?cpuChoose(s,level):null;},
+  status(s,me,mode){
+    if(s.kind==='solo')return s.over?'ゲームオーバー':'プレイ中';
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち！';
+    if(mode==='host'&&s.n===0&&s.turn===1)return '相手の参加を待っています…';
+    return s.turn===me
+      ? 'あなたの番：位置と向きを決めて ⤓ で落とそう（のこり '+(VS_MOVES-s.moves[me])+' 手）'
+      : Kit.who(s.turn,me,mode)+'の番…';
+  },
+  result(s,me,mode){
+    if(s.kind==='solo'){
+      const r=s.res||{score:0},nb=r.score>r.best;
+      return{kind:nb?'clear':'draw',em:nb?'🏆':'🎮',title:'ゲームオーバー',
+        detail:'スコア <b>'+r.score+'</b>'+(nb?'<br>🎉 ベストスコア更新！':'<br>ベスト '+r.best)+
+        '<br>消した数 '+r.cleared+'・レベル '+r.level+'・最大 '+r.chain+' 連鎖'};
+    }
+    const dt='あなた <b>'+s.scores[me]+'</b> 対 '+Kit.who(1-me,me,mode)+' <b>'+s.scores[1-me]+'</b>'+
+      '<br>消した数 '+s.cleared[me]+' 対 '+s.cleared[1-me];
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    if(s.win===me)return{kind:'win',title:'あなたの勝ち！',
+      detail:dt+(s.reason==='stuck'?'<br>相手を詰まらせた！':'')};
+    return{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',
+      detail:dt+(s.reason==='stuck'?'<br>置ける場所がなくなっちゃった':'<br>6つつなげて連鎖をねらおう')};
+  },
+  resultDelay:400,
+  onMenu(){
+    cancelAnimationFrame(raf);raf=0;E=null;VS.s=null;VS.gid=null;vsReset();
+    document.body.classList.remove('soloplay','notmyturn');
+  },
+  render(el,s,me,mode){
+    VS.me=me;VS.mode=mode;
+    document.body.classList.toggle('soloplay',s.kind==='solo');
+    const oppLabel=mode==='cpu'?'CPU':'相手';
+    if(s.kind==='solo'){
+      VS.s=null;
+      if(builtRound!==Kit.round){builtRound=Kit.round;build(el,'solo');newEngine();hudCache='';
+        cancelAnimationFrame(raf);lastT=0;raf=requestAnimationFrame(loop);}
+      C3.use(el,s);
+      if(s.over&&E)E.over=true;
+      CFG.resultDelay=400;
+      return;
+    }
+    VS.s=s;
+    if(builtRound!==Kit.round||VS.gid!==s.gid){
+      builtRound=Kit.round;VS.gid=s.gid;vsReset();
+      build(el,'vs',oppLabel);newEngine();E.level=1;E.best=0;
+      syncFromState(s);
+      cancelAnimationFrame(raf);lastT=0;raf=requestAnimationFrame(loop);
+    }
+    C3.use(el,s);
+    if(s.last&&s.last.n>VS.lastN){
+      VS.lastN=s.last.n;
+      const snap=JSON.parse(JSON.stringify(s));
+      VS.queue.push({last:snap.last,s:snap});
+      vsProcess();
+    }else if(!VS.busy&&!VS.queue.length){
+      syncFromState(s);
+    }
+    // 結果モーダルはアニメーションが終わってから
+    CFG.resultDelay=s.over?400+VS.queue.length*900+(VS.busy?1100:0):400;
+  }
+};
+GameApp(CFG);
+Kit.option('mode','あそび方',[['vs','たいせん'],['solo','ひとりで']],'vs');
+/* オンラインは対戦専用: 部屋を作る/参加する時は「たいせん」に切り替える */
+document.addEventListener('click',e=>{
+  if(e.target.closest&&e.target.closest('[data-act=host],[data-act=join]')&&Kit.opt('mode')!=='vs'){
+    const pill=document.querySelector('#opts .opt button[data-v=vs]');
+    if(pill)pill.click();
+  }
+},true);
+window.__six={simulate,placements,cpuChoose,newVsState,applyVs,VS};
 </script>
 </body>
 </html>

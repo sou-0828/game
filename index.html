@@ -137,15 +137,23 @@ const GAMES=[
   {"id": "pig-tail", "name": "ぶたのしっぽ", "desc": "同じマークや数字を出したら場札を引き取り", "icon": "🐷", "col": "#ff9a9e,#fad0c4", "players": "1〜2人"},
   {"id": "takoyaki", "name": "たこやき", "desc": "カードを並べて1〜10を先にそろえる", "icon": "🐙", "col": "#f46b45,#eea849", "players": "1〜2人"},
   {"id": "slide-puzzle", "name": "スライドパズル", "desc": "1人用・タイルをすべらせて元どおりに", "icon": "🧩", "col": "#43cea2,#185a9d", "players": "1人用"},
-  {"id": "six-ball", "name": "6ボールパズル", "desc": "1人用・同じ色を6つつなげて消す", "icon": "🔵", "col": "#8e2de2,#4a00e0", "players": "1人用"},
+  {"id": "six-ball", "name": "6ボールパズル", "desc": "同じ色を6つつなげて消す。対戦もできる", "icon": "🔵", "col": "#8e2de2,#4a00e0", "players": "1〜2人"},
   {"id": "target", "name": "的あて", "desc": "動く的と風を読んで高得点をねらう", "icon": "🎯", "col": "#ff512f,#f09819", "players": "1〜2人"},
-  {"id": "piano", "name": "ピアノ", "desc": "自由に弾いたり、曲のレッスンをしたり", "icon": "🎹", "col": "#3a3d5c,#8e9eff", "players": "1人用"}
+  {"id": "piano", "name": "ピアノ", "desc": "自由に弾いたり、曲のレッスンをしたり", "icon": "🎹", "col": "#3a3d5c,#8e9eff", "players": "1人用"},
+  {"id": "nine-mens-morris", "name": "ナインメンズモリス", "desc": "コマを置いて3つ並べ、相手のコマを取る", "icon": "⚪", "col": "#c89b5a,#8a5a2b", "players": "1〜2人"},
+  {"id": "checkers", "name": "チェッカー", "desc": "飛び越えて相手のコマを取るボードゲーム", "icon": "🔴", "col": "#8a3324,#3b3b3b", "players": "1〜2人"},
+  {"id": "sevens", "name": "7ならべ", "desc": "7から上下にカードを並べていく", "icon": "7️⃣", "col": "#2ec4b6,#2f8cff", "players": "1〜4人"},
+  {"id": "blackjack", "name": "ブラックジャック", "desc": "21に近づけてディーラーに勝つ", "icon": "🃏", "col": "#128a4c,#0b3d2e", "players": "1〜4人"},
+  {"id": "last-card", "name": "ラストカード", "desc": "色や数字を合わせて手札をなくす", "icon": "🎴", "col": "#ff5f6d,#7b5cff", "players": "1〜4人"},
+  {"id": "klondike", "name": "クロンダイク", "desc": "1人用・カードを組札にそろえるソリティア", "icon": "♠️", "col": "#128a4c,#2ec4b6", "players": "1人用"},
+  {"id": "spider", "name": "スパイダー", "desc": "1人用・KからAまで同じスートでそろえる", "icon": "🕷️", "col": "#3a3d5c,#8e9eff", "players": "1人用"},
+  {"id": "speed", "name": "スピード", "desc": "台札に合うカードを素早く出す", "icon": "⚡", "col": "#ffd23f,#ff8c42", "players": "1〜2人"}
 ];
 (function(){
 const $=s=>document.querySelector(s),row=$('#row'),info=$('#info');
 const wide=matchMedia('(min-width:768px)');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const obj=g=>'<span class="obj"><img src="icons/'+g.id+'.webp" alt="" draggable="false"></span>';
+const obj=g=>'<span class="obj"><img src="icons/'+g.id+'.webp" alt="" draggable="false" onerror="this.outerHTML=\'<span style=&quot;font-size:72px;display:grid;place-items:center;height:100%&quot;>'+g.icon+'</span>\'"></span>';
 row.innerHTML=GAMES.map((g,i)=>'<button class="it" role="option" data-i="'+i+'"><span class="lift">'+obj(g)+'<span class="ring"></span></span><span><span class="lbl">'+esc(g.name)+'</span><span class="sm">'+esc(g.players)+'</span></span></button>').join('');
 const its=[...row.children];
 let cur=Math.min(GAMES.length-1,Math.max(0,+(localStorage.getItem('menu-sel')||0)||0));

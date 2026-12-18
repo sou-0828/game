@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=4"></script>
+<meta name="theme-color" content="#0e1222">
+<title>スピード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=5">
+<style>
+:root{--accent:#ffd23f;--accent2:#ff8a3d;--accent-ink:#2a1a00;--w:560px}
+.c3wrap{position:relative;width:min(560px,100%);margin:0 auto}
+.c3{position:relative;width:100%;aspect-ratio:1/1.04;max-height:62vh;touch-action:manipulation}
+.c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.msg3{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(30px,9vw,44px);font-weight:800;white-space:nowrap;color:#fff;text-shadow:0 3px 0 #0006,0 0 22px #ff8a3d;pointer-events:none;z-index:4;display:none;text-align:center}
+.msg3.pop{animation:pop3 .5s var(--spring)}
+@keyframes pop3{from{opacity:0;transform:translate(-50%,-50%) scale(.7)}}
+.tag3{position:absolute;transform:translate(-50%,-50%);background:#000a;color:#fff;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:800;pointer-events:none;z-index:3;white-space:nowrap;border:1px solid #ffffff33}
+.tag3.on{background:#f43f7f;border-color:#fff}
+.tag3.gold{background:#8a6d00}
+.ctl{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ctl .btn{min-width:104px;min-height:52px;font-size:16px}
+.ctl .btn:disabled{opacity:.38}
+.ctl .btn small{display:block;font-size:10px;font-weight:700;opacity:.75}
+/* DOMフォールバック用テーブル */
+.table{position:relative;border-radius:28px;padding:16px 12px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+  background:radial-gradient(120% 90% at 50% 50%,#1c6e4b,#0e3f2b);box-shadow:var(--shadow),inset 0 0 0 5px #6b3f1d,inset 0 0 0 8px #3e230d,inset 0 0 40px #0007}
+.rowline{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.seatbox{text-align:center;min-width:0}
+.seatbox .who{font-size:12px;font-weight:800;color:#ffffffd9;margin-bottom:5px;white-space:nowrap}
+.seatbox .who.on{color:#ffd23f}
+.handrow{display:flex;justify-content:center;min-height:74px}
+.handrow .pc{--cw:52px;margin-left:-16px}
+.handrow .pc:first-child{margin-left:0}
+.handrow.big .pc{--cw:66px;margin-left:-10px}
+.handrow.big .pc:first-child{margin-left:0}
+.pc.playable{box-shadow:0 0 0 3px #ffd23f,0 0 18px #ffd23f88;cursor:pointer;transform:translateY(-6px)}
+.pc.dim{filter:brightness(.72)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#000a;color:#fff;font-size:12px;font-weight:800;margin-top:5px}
+.badge.win{background:#1d9e62}.badge.lose{background:#c22a3a}.badge.push{background:#5a6274}
+@media (min-width:768px){
+  body{padding:10px 18px 14px}
+  .top{width:min(1560px,100%)}
+  body.menu .top{width:min(1180px,100%)}
+  body.menu main{width:min(1180px,100%);min-height:calc(100dvh - 86px);
+    display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:56px;align-items:center}
+  body.menu .hero{grid-column:1;grid-row:1;padding:0}
+  body.menu .hero .art{width:min(340px,36vw)}
+  body.menu .hero h2{font-size:48px}
+  body.menu .hero p.tag{font-size:16px}
+  body.menu .panel{grid-column:2;grid-row:1;width:100%}
+  body:not(.menu) main{width:min(1560px,100%);min-height:calc(100dvh - 76px);
+    display:grid;grid-template-columns:minmax(0,1fr) 350px;column-gap:26px;row-gap:12px;align-content:start;
+    grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"board status" "board pls" "board ctl" "board ." "board panel" "board score"}
+  body:not(.menu) #board{display:contents}
+  #status{grid-area:status;margin:0;width:100%;min-height:48px;font-size:16px;padding:10px 18px}
+  .pls{grid-area:pls}
+  .pls .players{flex-direction:column;margin:0;width:100%}
+  .pl{padding:13px 16px;border-radius:18px}
+  .pl.r{flex-direction:row;text-align:left}
+  .pl .av{width:40px;height:40px;font-size:21px}
+  .pl .nm{font-size:15px}.pl .nm small{font-size:12px}
+  .pl .sc{font-size:30px}
+  body:not(.menu) .panel{grid-area:panel;margin:0;width:100%}
+  body:not(.menu) .panel button{flex:1 1 42%;min-height:52px;font-size:15px}
+  .scorebar{grid-area:score;margin:0;width:100%}
+  .scorebar div{padding:10px;font-size:12px}.scorebar b{font-size:23px}
+  .c3wrap{grid-area:board;justify-self:center;margin:0;height:calc(100dvh - 76px);width:min(100%,calc((100dvh - 76px)*1.02))}
+  .c3{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+  .table{grid-area:board;justify-self:center;margin:0;min-height:0;
+    width:min(100%,calc((100dvh - 76px)*1.05));height:calc(100dvh - 76px);padding:26px 20px}
+  .ctl3{grid-area:ctl}.ctl{margin:0}
+  .ctl .btn{flex:1 1 40%;min-height:58px;font-size:17px}
+  .msg3{font-size:clamp(38px,4.4vw,56px)}
+  .tag3{font-size:14px;padding:5px 14px}
+  .handrow .pc{--cw:76px}.handrow.big .pc{--cw:96px}
+}
+
+
+</style>
+</head>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>スピード</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
+<main>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200" role="img" aria-label="扇状のトランプと稲妻">
+  <g transform="rotate(-24 100 150)"><rect x="58" y="34" width="84" height="118" rx="10" fill="#fff"/><text x="72" y="62" font-size="22" font-weight="800" fill="#1d2233">7</text><text x="100" y="118" font-size="48" text-anchor="middle" fill="#1d2233">♠</text></g>
+  <g transform="rotate(0 100 150)"><rect x="58" y="26" width="84" height="118" rx="10" fill="#fff"/><text x="72" y="54" font-size="22" font-weight="800" fill="#d8283f">8</text><text x="100" y="110" font-size="48" text-anchor="middle" fill="#d8283f">♥</text></g>
+  <g transform="rotate(24 100 150)"><rect x="58" y="34" width="84" height="118" rx="10" fill="#fff"/><text x="72" y="62" font-size="22" font-weight="800" fill="#1d2233">9</text><text x="100" y="118" font-size="48" text-anchor="middle" fill="#1d2233">♣</text></g>
+  <path d="M108 118 L84 164 L102 164 L92 196 L126 148 L107 148 L120 118 Z" fill="#ffd23f" stroke="#e8a100" stroke-width="3" stroke-linejoin="round"/>
+ </svg></div>
+ <h2>スピード</h2><p class="tag">台札と1つ違いの数字を、相手より速く出し続けよう。<br>順番待ちなしのリアルタイム勝負！</p>
+ <div id="opts" class="opts"></div>
+</section>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+</main>
+<template id="rules">
+<p>2人用。お互い山札と手札4枚を持ち、真ん中の<b>台札2枚</b>にカードを重ねていきます。順番はなく、<b>同時進行</b>です。</p>
+<h4>遊び方</h4>
+<ol>
+<li>台札と数字が<b>1つ違い</b>の手札をタップ（または1〜4キー）で出します。マークは関係ありません。</li>
+<li><b>AとK</b>もつながります（Aの上にはKか2、Kの上にはQかA）。</li>
+<li>手札を出すと山札から自動で補充されます。</li>
+<li>山札と手札を<b>全部出し切ったら</b>勝ちです。</li>
+</ol>
+<h4>出せない時</h4>
+<p>2人とも出せる札がなくなったら「<b>せーの！</b>」でお互いの山札を台札にめくって再開します。山札もない場合は、残り手札の少ない方の勝ちです。</p>
+<p>CPUの強さは<b>反応速度</b>の違いです。オンラインではホストが判定します。</p>
+</template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=4"></script>
+<script>
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   importmap で jsDelivr から読み込む。読み込めない・WebGLが使えない環境では
+   従来のCSS版(renderDOM)で表示する。カメラはほぼ真上（仰角80°前後）。 */
+const C3={st:'idle',cfg:{W:7,D:7,fitW:7.4,fitD:7.4,elev:1.40,lookZ:0.05,
+    felt:['#31955f','#1f7049','#145236','#0d3d27'],feltText:''},api:null,onReady:null,
+  ensure(){ if(this.st==='idle'){this.st='loading';this.load();} return this.st==='ready'; },
+  async load(){
+    try{
+      const T=await import('three');
+      const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      this.api=this.init(T,RoomEnvironment);this.st='ready';
+      if(this.onReady)this.onReady();
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment){
+    const cfg=this.cfg;
+    const R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.02;
+    R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();
+    const pm=new T.PMREMGenerator(R);
+    sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+    if('environmentIntensity' in sc)sc.environmentIntensity=0.38;
+    const cam=new T.PerspectiveCamera(27,1,0.1,100);
+    const sun=new T.DirectionalLight(0xfff2df,2.6);
+    sun.position.set(-3.5,12,6);sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);
+    sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;
+    sc.add(sun,new T.HemisphereLight(0xffffff,0x8fae97,0.22));
+    const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:0.15}));
+    floor.rotation.x=-Math.PI/2;floor.position.y=-0.78;floor.receiveShadow=true;sc.add(floor);
+    const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
+    let dirty=true,frameHook=null;
+    const lerp=(a,b,k)=>a+(b-a)*k;
+    const easeIO=k=>k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    const easeOut=k=>1-Math.pow(1-k,3);
+    const easeSoft=k=>{const c=1.15;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2);};
+    /* ---------- テクスチャ ---------- */
+    const ANISO=Math.min(8,R.capabilities.getMaxAnisotropy());
+    function mkTex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      draw(cv.getContext('2d'),w,h);
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANISO;return t;}
+    function rr(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);
+      x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);
+      x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();}
+    const feltTex=()=>mkTex(1024,768,(x,w,h)=>{
+      const g=x.createRadialGradient(w/2,h*0.4,40,w/2,h/2,w*0.72);
+      g.addColorStop(0,cfg.felt[0]);g.addColorStop(0.5,cfg.felt[1]);
+      g.addColorStop(0.85,cfg.felt[2]);g.addColorStop(1,cfg.felt[3]);
+      x.fillStyle=g;x.fillRect(0,0,w,h);
+      for(let i=0;i<w;i+=3){x.fillStyle=i%6?'rgba(255,255,255,0.016)':'rgba(0,0,0,0.032)';
+        x.fillRect(i,0,1.4,h);}
+      for(let i=0;i<h;i+=3){x.fillStyle=i%6?'rgba(255,255,255,0.012)':'rgba(0,0,0,0.026)';
+        x.fillRect(0,i,w,1.4);}
+      for(let i=0;i<26000;i++){x.fillStyle=Math.random()<0.5?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.12)';
+        x.fillRect(Math.random()*w,Math.random()*h,1.6,1.6);}
+      const lg=x.createRadialGradient(w/2,h*0.36,10,w/2,h*0.36,w*0.55);
+      lg.addColorStop(0,'rgba(255,255,240,0.13)');lg.addColorStop(1,'rgba(255,255,240,0)');
+      x.fillStyle=lg;x.fillRect(0,0,w,h);
+      x.strokeStyle='rgba(255,255,255,0.10)';x.lineWidth=3;
+      x.beginPath();x.ellipse(w/2,h/2,w*0.40,h*0.40,0,0,Math.PI*2);x.stroke();
+      x.strokeStyle='rgba(0,0,0,0.12)';
+      x.beginPath();x.ellipse(w/2,h/2,w*0.415,h*0.415,0,0,Math.PI*2);x.stroke();
+      if(cfg.feltText){x.fillStyle='rgba(255,230,160,0.55)';
+        x.font='800 34px Georgia,serif';x.textAlign='center';x.textBaseline='middle';
+        x.fillText(cfg.feltText,w/2,h*0.5);}
+    });
+    const woodTex=()=>mkTex(512,256,(x,w,h)=>{
+      const g=x.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,'#7c4a20');g.addColorStop(0.5,'#57320f');g.addColorStop(1,'#38200a');
+      x.fillStyle=g;x.fillRect(0,0,w,h);
+      for(let i=0;i<70;i++){const y=Math.random()*h;
+        x.strokeStyle='rgba('+(Math.random()<0.5?'255,205,150':'25,12,0')+','+(0.09+Math.random()*0.17)+')';
+        x.lineWidth=1+Math.random()*2.5;x.beginPath();x.moveTo(0,y);
+        for(let px=0;px<=w;px+=32)x.lineTo(px,y+Math.sin(px/60+i)*3);x.stroke();}
+      for(let i=0;i<2500;i++){x.fillStyle='rgba(0,0,0,0.08)';
+        x.fillRect(Math.random()*w,Math.random()*h,1.5,1.5);}});
+    const glowTex=mkTex(256,340,x=>{x.clearRect(0,0,256,340);
+      x.shadowColor='rgba(255,255,255,0.9)';x.shadowBlur=22;
+      x.strokeStyle='rgba(255,255,255,0.95)';x.lineWidth=9;
+      rr(x,14,14,228,312,34);x.stroke();rr(x,14,14,228,312,34);x.stroke();});
+    function backTex(c1,c2,emblem){return mkTex(256,358,(x,w,h)=>{
+      x.clearRect(0,0,w,h);rr(x,2,2,w-4,h-4,26);x.save();x.clip();
+      const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,c1);g.addColorStop(1,c2);
+      x.fillStyle=g;x.fillRect(0,0,w,h);
+      x.strokeStyle='rgba(255,255,255,0.16)';x.lineWidth=2;
+      for(let d=-h;d<w+h;d+=26){x.beginPath();x.moveTo(d,0);x.lineTo(d+h,h);x.stroke();
+        x.beginPath();x.moveTo(d+h,0);x.lineTo(d,h);x.stroke();}
+      const rg=x.createRadialGradient(w/2,h/2,10,w/2,h/2,190);
+      rg.addColorStop(0,'rgba(255,255,255,0.20)');rg.addColorStop(1,'rgba(0,0,0,0.22)');
+      x.fillStyle=rg;x.fillRect(0,0,w,h);x.restore();
+      x.strokeStyle='rgba(255,255,255,0.95)';x.lineWidth=5.5;rr(x,11,11,w-22,h-22,21);x.stroke();
+      x.strokeStyle='rgba(255,255,255,0.45)';x.lineWidth=2.5;rr(x,26,26,w-52,h-52,15);x.stroke();
+      x.beginPath();x.arc(w/2,h/2,54,0,Math.PI*2);x.fillStyle='rgba(0,0,0,0.20)';x.fill();
+      x.strokeStyle='rgba(255,255,255,0.8)';x.lineWidth=3.5;x.stroke();
+      x.beginPath();x.arc(w/2,h/2,44,0,Math.PI*2);
+      x.strokeStyle='rgba(255,255,255,0.4)';x.lineWidth=2;x.stroke();
+      const gl=x.createLinearGradient(0,0,w,h);
+      gl.addColorStop(0,'rgba(255,255,255,0.20)');gl.addColorStop(0.35,'rgba(255,255,255,0)');
+      gl.addColorStop(0.8,'rgba(255,255,255,0.07)');gl.addColorStop(1,'rgba(0,0,0,0.10)');
+      rr(x,2,2,w-4,h-4,26);x.fillStyle=gl;x.fill();
+      x.fillStyle='rgba(255,255,255,0.94)';
+      x.font='800 64px "M PLUS Rounded 1c",sans-serif';
+      x.textAlign='center';x.textBaseline='middle';
+      x.save();x.translate(w/2,h/2);x.rotate(Math.PI);x.fillText(emblem,0,3);x.restore();});}
+    /* ---------- テーブル ---------- */
+    function rrShape(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;
+      s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
+      s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
+      s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
+    const woodM=()=>{const t=woodTex();t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(0.45,0.45);
+      return new T.MeshStandardMaterial({map:t,roughness:0.46,envMapIntensity:0.45});};
+    (function tableRect(){
+      const W=cfg.W,D=cfg.D,grp=new T.Group();
+      const baseG=new T.ExtrudeGeometry(rrShape(W,D,0.38),
+        {depth:0.2,bevelEnabled:true,bevelThickness:0.03,bevelSize:0.03,bevelSegments:2,curveSegments:10});
+      baseG.rotateX(-Math.PI/2);
+      const base=new T.Mesh(baseG,woodM());base.position.y=-0.27;
+      base.castShadow=true;base.receiveShadow=true;grp.add(base);
+      const ft=feltTex();ft.repeat.set(1/(W-0.36),1/(D-0.36));ft.offset.set(0.5,0.5);
+      const felt=new T.Mesh(new T.ShapeGeometry(rrShape(W-0.36,D-0.36,0.28),10),
+        new T.MeshStandardMaterial({map:ft,roughness:0.96,envMapIntensity:0.15}));
+      felt.geometry.rotateX(-Math.PI/2);felt.position.y=0.001;felt.receiveShadow=true;grp.add(felt);
+      const legM=new T.MeshStandardMaterial({color:0x3c2410,roughness:0.65});
+      const legG=new T.CylinderGeometry(0.09,0.07,0.55,14);
+      for(const[px,pz]of[[-W/2+0.45,-D/2+0.45],[W/2-0.45,-D/2+0.45],[-W/2+0.45,D/2-0.45],[W/2-0.45,D/2-0.45]]){
+        const l=new T.Mesh(legG,legM);l.position.set(px,-0.52,pz);l.castShadow=true;grp.add(l);}
+      sc.add(grp);
+    })();
+    /* ---------- カード ---------- */
+    const bodyGeo=new T.ExtrudeGeometry(rrShape(1,1.4,0.09),
+      {depth:0.032,bevelEnabled:true,bevelThickness:0.008,bevelSize:0.008,bevelSegments:2,curveSegments:8});
+    bodyGeo.translate(0,0,-0.016);bodyGeo.rotateX(-Math.PI/2);
+    const planeGeo=new T.PlaneGeometry(1,1.4);
+    const glowGeo=new T.PlaneGeometry(1.2,1.6);
+    const shadowTex=mkTex(256,340,x=>{x.clearRect(0,0,256,340);
+      x.shadowColor='rgba(0,0,0,0.85)';x.shadowBlur=26;x.fillStyle='rgba(0,0,0,0.85)';
+      rr(x,30,30,196,280,30);x.fill();rr(x,30,30,196,280,30);x.fill();});
+    const hitMeshes=[];const allCards=new Set();
+    const backs={blue:backTex('#3b4bd8','#1b2380','♠'),
+                 red:backTex('#d8283f','#7a1022','♥'),
+                 green:backTex('#12805c','#06402e','♣'),
+                 purple:backTex('#7a3fd1','#3d1a73','♦')};
+    function makeCard(frontMap,backMap,scale,pick){
+      const g=new T.Group(),flipG=new T.Group();g.add(flipG);
+      const capM=new T.MeshStandardMaterial({color:0xf8f4e9,roughness:0.6,transparent:true});
+      const sideM=new T.MeshStandardMaterial({color:0xd8d0ba,roughness:0.7,transparent:true});
+      const body=new T.Mesh(bodyGeo,[capM,sideM]);
+      body.castShadow=true;body.receiveShadow=true;flipG.add(body);
+      const fm=new T.MeshPhysicalMaterial({map:frontMap,transparent:true,roughness:0.38,
+        clearcoat:0.5,clearcoatRoughness:0.3,envMapIntensity:0.5});
+      const front=new T.Mesh(planeGeo,fm);
+      front.rotation.x=-Math.PI/2;front.position.y=0.026;front.receiveShadow=true;flipG.add(front);
+      const bm=fm.clone();bm.map=backMap;
+      const back=new T.Mesh(planeGeo,bm);
+      back.rotation.x=Math.PI/2;back.position.y=-0.026;back.receiveShadow=true;flipG.add(back);
+      const cshM=new T.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:0.3,depthWrite:false});
+      const csh=new T.Mesh(glowGeo,cshM);
+      csh.rotation.x=-Math.PI/2;csh.position.y=-0.022;g.add(csh);
+      const glowM=new T.MeshBasicMaterial({map:glowTex,transparent:true,opacity:0,depthWrite:false});
+      const glow=new T.Mesh(glowGeo,glowM);
+      glow.rotation.x=-Math.PI/2;glow.position.y=-0.017;g.add(glow);
+      g.scale.setScalar(scale||1);
+      const card={g,flipG,body,fm,bm,capM,sideM,glowM,csh,cshM,op:1,pick};
+      allCards.add(card);body.userData.card=card;sc.add(g);hitMeshes.push(body);return card;}
+    function setOp(card,v){card.op=v;
+      for(const m of[card.fm,card.bm,card.capM,card.sideM])m.opacity=v;}
+    function setCard(card,to){cancelTw(card);const g=card.g;
+      if(to.x!=null)g.position.x=to.x;if(to.y!=null)g.position.y=to.y;
+      if(to.z!=null)g.position.z=to.z;
+      if(to.yaw!=null)g.rotation.y=to.yaw;
+      if(to.flip!=null)card.flipG.rotation.z=to.flip;
+      if(to.sc!=null)g.scale.setScalar(to.sc);
+      if(to.op!=null)setOp(card,to.op);dirty=true;}
+    function dropCard(card){sc.remove(card.g);allCards.delete(card);
+      const i=hitMeshes.indexOf(card.body);if(i>=0)hitMeshes.splice(i,1);
+      cancelTw(card);dirty=true;}
+    /* ---------- アニメーション ---------- */
+    const tweens=[];
+    function cancelTw(card){for(let i=tweens.length-1;i>=0;i--)
+      if(tweens[i].card===card)tweens.splice(i,1);}
+    function animate(card,to,dur,o){o=o||{};
+      const prevTw=tweens.find(a=>a.card===card);const g=card.g;
+      const cur={x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,
+        flip:card.flipG.rotation.z,sc:g.scale.x,op:card.op};
+      const from=(o.chain&&prevTw)?Object.assign({},prevTw.dest):cur;
+      cancelTw(card);
+      let dyaw=(to.yaw!=null?to.yaw:from.yaw)-from.yaw;
+      while(dyaw>Math.PI)dyaw-=2*Math.PI;while(dyaw<-Math.PI)dyaw+=2*Math.PI;
+      let dflip=(to.flip!=null?to.flip:from.flip)-from.flip;
+      while(dflip>Math.PI)dflip-=2*Math.PI;while(dflip<-Math.PI)dflip+=2*Math.PI;
+      const dest={x:to.x!=null?to.x:from.x,y:to.y!=null?to.y:from.y,
+        z:to.z!=null?to.z:from.z,yaw:from.yaw+dyaw,flip:from.flip+dflip,
+        sc:to.sc!=null?to.sc:from.sc,op:to.op!=null?to.op:from.op};
+      tweens.push({card,from,dest,t0:performance.now()+(o.delay||0),dur:dur||500,
+        arc:o.arc||0,ease:o.ease||easeIO,done:o.done,tilt:o.tilt||0});
+      dirty=true;}
+    let tPrev=performance.now();
+    function loop(t){requestAnimationFrame(loop);
+      const dt=Math.min(0.033,(t-tPrev)/1000);tPrev=t;
+      if(!host.isConnected)return;
+      for(let i=tweens.length-1;i>=0;i--){const a=tweens[i];if(t<a.t0)continue;
+        const k=Math.min(1,(t-a.t0)/a.dur),e=a.ease(k),g=a.card.g;
+        g.position.set(lerp(a.from.x,a.dest.x,e),
+          lerp(a.from.y,a.dest.y,e)+Math.sin(Math.PI*k)*a.arc,
+          lerp(a.from.z,a.dest.z,e));
+        g.rotation.y=lerp(a.from.yaw,a.dest.yaw,e);
+        a.card.flipG.rotation.z=lerp(a.from.flip,a.dest.flip,e);
+        a.card.flipG.rotation.x=Math.sin(Math.PI*k)*a.tilt;
+        g.scale.setScalar(lerp(a.from.sc,a.dest.sc,e));
+        if(a.dest.op!==a.from.op)setOp(a.card,lerp(a.from.op,a.dest.op,e));
+        dirty=true;
+        if(k>=1){tweens.splice(i,1);a.card.flipG.rotation.x=0;if(a.done)a.done();}}
+      if(frameHook&&frameHook(t,dt))dirty=true;
+      if(dirty){for(const card of allCards){
+          const gy=card.g.position.y,gs=card.g.scale.x||1;
+          const hgt=Math.max(0,gy-0.03);
+          card.csh.position.y=(0.012-gy)/gs;
+          card.cshM.opacity=0.3*Math.max(0.22,1-hgt/0.9)*card.op;
+          const ss=1+hgt*0.16;card.csh.scale.set(ss,ss,1);}
+        R.render(sc,cam);dirty=false;}}
+    requestAnimationFrame(loop);
+    /* ---------- カメラ・入力・タグ投影 ---------- */
+    const elev=cfg.elev,lookZ=cfg.lookZ;
+    function project(x,z){const v=new T.Vector3(x,0,z).project(cam);
+      return[((v.x+1)/2*100),((1-v.y)/2*100)];}
+    function placeTags(){
+      document.querySelectorAll('.tag3[data-wx]').forEach(el=>{
+        const[px,py]=project(+el.dataset.wx,+el.dataset.wz);
+        el.style.left=px+'%';el.style.top=py+'%';});}
+    function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;
+      R.setSize(w,h,false);cam.aspect=w/h;
+      const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+      const dW=(cfg.fitW/2)/Math.tan(hf/2);
+      const dH=((cfg.fitD*Math.sin(elev))/2+0.32)/Math.tan(vf/2);
+      const d=Math.max(dW,dH)*1.03;
+      cam.position.set(0,Math.sin(elev)*d,Math.cos(elev)*d+lookZ);
+      cam.lookAt(0,0,lookZ);
+      const sb=Math.max(cfg.fitW,cfg.fitD)/2+0.9;
+      Object.assign(sun.shadow.camera,{left:-sb,right:sb,top:sb,bottom:-sb});
+      sun.shadow.camera.updateProjectionMatrix();
+      cam.updateProjectionMatrix();dirty=true;placeTags();}
+    new ResizeObserver(fit).observe(host);
+    const ray=new T.Raycaster(),ndc=new T.Vector2();
+    function pickAt(e){const b=R.domElement.getBoundingClientRect();
+      ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+      ray.setFromCamera(ndc,cam);
+      const hits=ray.intersectObjects(hitMeshes,false);
+      return hits.length?hits[0].object.userData.card:null;}
+    /* ---------- トランプ表面 ---------- */
+    const faceCache={};
+    function faceTex(c){const key=c.s+'-'+c.r;if(faceCache[key])return faceCache[key];
+      const SU=['♠','♥','♦','♣'],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+      const red=c.s===1||c.s===2,col=red?'#d8283f':'#1d2233',su=SU[c.s],rk=RK[c.r];
+      const PIPS={2:[[0,-1],[0,1]],3:[[0,-1],[0,0],[0,1]],
+        4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],
+        6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]],
+        7:[[-1,-1],[1,-1],[0,-0.5],[-1,0],[1,0],[-1,1],[1,1]],
+        8:[[-1,-1],[1,-1],[0,-0.5],[-1,0],[1,0],[0,0.5],[-1,1],[1,1]],
+        9:[[-1,-1],[1,-1],[-1,-0.34],[1,-0.34],[0,0],[-1,0.34],[1,0.34],[-1,1],[1,1]],
+        10:[[-1,-1],[1,-1],[0,-0.67],[-1,-0.34],[1,-0.34],[-1,0.34],[1,0.34],[0,0.67],[-1,1],[1,1]]};
+      faceCache[key]=mkTex(256,358,(x,w,h)=>{
+        x.clearRect(0,0,w,h);rr(x,2,2,w-4,h-4,26);x.save();x.clip();
+        const g=x.createLinearGradient(0,0,w,h);
+        g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eceef4');
+        x.fillStyle=g;x.fillRect(0,0,w,h);
+        const rg=x.createRadialGradient(w/2,h*0.4,20,w/2,h/2,260);
+        rg.addColorStop(0,'rgba(255,255,255,0.5)');rg.addColorStop(1,'rgba(120,130,160,0.12)');
+        x.fillStyle=rg;x.fillRect(0,0,w,h);
+        for(let i=0;i<2600;i++){x.fillStyle=Math.random()<0.5?'rgba(120,110,90,0.05)':'rgba(255,255,255,0.5)';
+          x.fillRect(Math.random()*w,Math.random()*h,1.3,1.3);}
+        const sh=x.createLinearGradient(0,0,w,h);
+        sh.addColorStop(0,'rgba(255,255,255,0.35)');sh.addColorStop(0.4,'rgba(255,255,255,0)');
+        sh.addColorStop(1,'rgba(100,110,140,0.08)');x.fillStyle=sh;x.fillRect(0,0,w,h);
+        x.restore();
+        x.strokeStyle='rgba(90,100,130,0.35)';x.lineWidth=2.5;rr(x,7,7,w-14,h-14,22);x.stroke();
+        x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';
+        const corner=(cx,cy,rot)=>{x.save();x.translate(cx,cy);x.rotate(rot);
+          x.font='800 '+(rk==='10'?30:36)+'px "M PLUS Rounded 1c",sans-serif';
+          x.fillText(rk,0,0);x.font='30px sans-serif';x.fillText(su,0,34);x.restore();};
+        corner(32,34,0);corner(w-32,h-34,Math.PI);
+        if(c.r===0){x.beginPath();x.arc(w/2,h/2,84,0,Math.PI*2);
+          x.fillStyle=red?'rgba(216,40,63,0.10)':'rgba(29,34,51,0.08)';x.fill();
+          x.strokeStyle=col;x.globalAlpha=0.35;x.lineWidth=3;x.stroke();x.globalAlpha=1;
+          x.font='128px sans-serif';x.fillText(su,w/2,h/2+6);}
+        else if(c.r>=10){
+          const cols={10:['#2a56d0','#16296b','♞'],11:['#c22a4a','#6e1230','♛'],
+                      12:['#7a3fd1','#3d1a73','♚']}[c.r];
+          const pg=x.createLinearGradient(0,52,0,h-52);
+          pg.addColorStop(0,cols[0]);pg.addColorStop(1,cols[1]);
+          rr(x,52,52,w-104,h-104,18);x.fillStyle=pg;x.fill();
+          x.strokeStyle='#e8c15a';x.lineWidth=4;rr(x,52,52,w-104,h-104,18);x.stroke();
+          x.strokeStyle='rgba(255,255,255,0.5)';x.lineWidth=2;rr(x,64,64,w-128,h-128,13);x.stroke();
+          x.fillStyle='rgba(255,255,255,0.16)';
+          for(let i=0;i<5;i++){x.beginPath();x.arc(76+i*26,92,7,0,Math.PI*2);x.fill();
+            x.beginPath();x.arc(76+i*26,h-92,7,0,Math.PI*2);x.fill();}
+          x.fillStyle='#ffe9a8';x.font='54px sans-serif';x.fillText(cols[2],w/2,116);
+          x.fillStyle='#ffffff';x.font='800 104px Georgia,serif';x.fillText(rk,w/2,h/2+16);
+          x.font='52px sans-serif';x.fillStyle=red?'#ffb3c0':'#cfd8ff';
+          x.fillText(su,w/2,h-116);}
+        else{x.font='56px sans-serif';
+          for(const[px,py]of PIPS[c.r+1]){x.save();
+            x.translate(w/2+px*54,h/2+py*108);
+            if(py>0)x.rotate(Math.PI);x.fillText(su,0,2);x.restore();}}});
+      return faceCache[key];}
+    /* ---------- 希望配置との同期 ----------
+       list: {key,card:{s,r}|null,back,x,z,y?,yaw?,flip?,sc?,pick?,glow?,dim?,
+              spawn?,exit?,delay?,ghost?} */
+    const cardMap=new Map();let prevItems=new Map();
+    function syncCards(list,instant){
+      const desired=new Map(list.map(it=>[it.key,it]));
+      for(const[key,card]of[...cardMap]){
+        if(desired.has(key))continue;
+        cardMap.delete(key);
+        const prev=prevItems.get(key);
+        if(!instant&&prev&&prev.exit){
+          animate(card,Object.assign({op:0},prev.exit),460,
+            {arc:0.5,ease:easeIO,done:()=>dropCard(card)});
+        }else dropCard(card);}
+      for(const it of list){
+        const tgt={x:it.x,y:it.y!=null?it.y:0.036,z:it.z,yaw:it.yaw||0,
+          flip:it.flip||0,sc:it.sc||1,op:1};
+        let card=cardMap.get(it.key);
+        if(card){ /* 裏向き→表向き（ホールカード公開・台札へ）で表面を差し替える */
+          const fk=it.card?it.card.s+'-'+it.card.r:'back';
+          if(card.faceKey!==fk){card.faceKey=fk;
+            card.fm.map=it.card?faceTex(it.card):backs[it.back||'blue'];
+            card.fm.needsUpdate=true;dirty=true;}
+        }
+        if(!card){
+          const back=backs[it.back||'blue'];
+          card=makeCard(it.card?faceTex(it.card):back,back,it.sc||1,it.pick||null);
+          card.faceKey=it.card?it.card.s+'-'+it.card.r:'back';
+          cardMap.set(it.key,card);
+          if(it.spawn&&!instant){
+            setCard(card,Object.assign({sc:it.sc||1},it.spawn));
+            animate(card,tgt,it.dur||540,
+              {delay:it.delay||0,arc:it.arc!=null?it.arc:0.7,ease:easeSoft,tilt:0.16});
+          }else setCard(card,tgt);
+        }else{
+          card.pick=it.pick||null;
+          const g=card.g;
+          const moved=Math.abs(g.position.x-tgt.x)>0.012||
+            Math.abs(g.position.z-tgt.z)>0.012||
+            Math.abs(g.position.y-tgt.y)>0.012||
+            Math.abs(card.flipG.rotation.z-tgt.flip)>0.02||
+            Math.abs(g.scale.x-tgt.sc)>0.01;
+          const tw=tweens.find(a=>a.card===card);
+          const twMoved=tw&&(Math.abs(tw.dest.x-tgt.x)>0.012||
+            Math.abs(tw.dest.z-tgt.z)>0.012||Math.abs(tw.dest.flip-tgt.flip)>0.02);
+          if(instant)setCard(card,tgt);
+          else if(moved&&(!tw||twMoved))
+            animate(card,tgt,it.dur||420,{delay:it.delay||0,
+              arc:it.arc!=null?it.arc:0.35,ease:easeSoft,tilt:0.12});
+        }
+        if(it.glow){card.glowM.color.set(it.glow);card.glowM.opacity=0.8;}
+        else card.glowM.opacity=0;
+        card.fm.color.set(it.dim?0x9aa0b0:0xffffff);
+        card.bm.color.set(it.dim?0x9aa0b0:0xffffff);
+      }
+      prevItems=desired;dirty=true;
+    }
+    function clearCards(){cardMap.forEach(dropCard);cardMap.clear();prevItems.clear();}
+    /* ---------- チップの山 ---------- */
+    const chipGeo=new T.CylinderGeometry(0.17,0.17,0.045,28);
+    const chipMap=new Map();
+    function syncChips(list){
+      const desired=new Map(list.map(it=>[it.key,it]));
+      for(const[key,grp]of[...chipMap]){
+        if(!desired.has(key)){sc.remove(grp);chipMap.delete(key);}}
+      for(const it of list){
+        const sig=it.n+'/'+it.color;
+        let grp=chipMap.get(it.key);
+        if(grp&&grp.userData.sig===sig){
+          grp.position.set(it.x,0,it.z);continue;}
+        if(grp)sc.remove(grp);
+        grp=new T.Group();grp.userData.sig=sig;
+        const hex='#'+it.color.toString(16).padStart(6,'0');
+        if(!syncChips._cache)syncChips._cache={};
+        if(!syncChips._cache[hex])syncChips._cache[hex]=mkTex(128,128,(x,w,h)=>{
+          x.fillStyle=hex;x.fillRect(0,0,w,h);
+          x.strokeStyle='#ffffff';x.lineWidth=10;x.setLineDash([16,12]);
+          x.beginPath();x.arc(64,64,54,0,Math.PI*2);x.stroke();x.setLineDash([]);
+          x.strokeStyle='rgba(255,255,255,0.85)';x.lineWidth=4;
+          x.beginPath();x.arc(64,64,36,0,Math.PI*2);x.stroke();
+          x.fillStyle='rgba(255,255,255,0.20)';
+          x.beginPath();x.arc(64,64,34,0,Math.PI*2);x.fill();});
+        const m=new T.MeshStandardMaterial({color:it.color,roughness:0.35,envMapIntensity:0.6});
+        const wm=new T.MeshStandardMaterial({map:syncChips._cache[hex],roughness:0.4});
+        const n=Math.max(0,Math.min(10,it.n));
+        for(let i=0;i<n;i++){
+          const c=new T.Mesh(chipGeo,[m,wm,m]);
+          c.position.set((Math.sin(i*2.4)*0.012),0.026+i*0.047,(Math.cos(i*1.9)*0.012));
+          c.rotation.y=i*0.7;c.castShadow=true;c.receiveShadow=true;grp.add(c);}
+        grp.position.set(it.x,0,it.z);
+        if(it.sc)grp.scale.setScalar(it.sc);
+        sc.add(grp);chipMap.set(it.key,grp);}
+      dirty=true;
+    }
+    return{host,fit,pickAt,syncCards,syncChips,clearCards,placeTags,
+      setFrame(fn){frameHook=fn;},
+      poke(){dirty=true;}};
+  }
+};
+
+/* スピード: 2人用。共通エンジン shared/net.js の GameApp を使う。
+   リアルタイム制のため、turn は「ゲスト/CPU が手を受け付けられる状態(=1)」に固定し、
+   ホスト/自分が打つ瞬間だけ turn=0 にして onCell を通す。判定はすべてホスト側 apply。
+   CPUの強さは反応速度（待つ確率）で3段階。 */
+C3.cfg={W:6.6,D:7.0,fitW:7.0,fitD:7.4,elev:1.40,lookZ:0.05,
+  felt:['#2b8f7a','#1c6e5c','#124f42','#0a382e'],feltText:''};
+C3.onReady=()=>{if(Kit.s&&Kit.cfg)Kit.cfg.render(document.getElementById('board'),Kit.s,Kit.me,Kit.mode,Kit.onCell);};
+const RANK=c=>c.r; /* 0=A .. 12=K */
+const adj=(a,b)=>{const d=Math.abs(RANK(a)-RANK(b));return d===1||d===12;};
+const pileTop=s=>s.piles.map(p=>p[p.length-1]);
+function playableSlots(s,p){
+  const tops=pileTop(s),out=[];
+  s.hand[p].forEach((c,i)=>{if(c&&tops.some(t=>t&&adj(c,t)))out.push(i);});
+  return out;
+}
+function refill(s,p,i){s.hand[p][i]=s.stock[p].length?s.stock[p].pop():null;}
+function finishSpeed(s,w){s.over=true;s.win=w;s.phase='over';s.lock=false;}
+function checkStuck(s){
+  if(s.over)return;
+  if(playableSlots(s,0).length||playableSlots(s,1).length)return;
+  if(s.stock[0].length||s.stock[1].length){
+    s.phase='stuck';s.lock=true;s.count=2;s.msg='せーの！';
+  }else{
+    const a=s.hand[0].filter(Boolean).length,b=s.hand[1].filter(Boolean).length;
+    finishSpeed(s,a===b?-1:(a<b?0:1));
+  }
+}
+let lastSeq=-1;
+
+function doTick(s){
+  if(s.phase==='count'){
+    s.count--;s.seq++;
+    if(s.count<=0){s.phase='play';s.lock=false;s.msg='スタート！';}
+    return true;
+  }
+  if(s.phase==='stuck'){
+    s.count--;s.seq++;
+    if(s.count<=0){
+      for(const p of[0,1])if(s.stock[p].length)s.piles[p].push(s.stock[p].pop());
+      s.phase='play';s.lock=false;s.msg='';
+      if(!playableSlots(s,0).length&&!playableSlots(s,1).length)checkStuck(s);
+    }
+    return true;
+  }
+  return false;
+}
+/* カウントダウンは自前タイマーで onCell 経由で進める（ホスト/CPU側のみ） */
+let countTimer=null,countKey='';
+function armCountdown(s,me,mode,onCell){
+  if(s.phase!=='count'||mode==='guest'||s.over)return;
+  const key=s.seq+'/'+s.count;
+  if(countKey===key)return;
+  countKey=key;clearTimeout(countTimer);
+  countTimer=setTimeout(()=>{
+    if(Kit.s&&Kit.s.phase==='count'){Kit.s.turn=Kit.me;onCell({k:'tick'});}
+  },900);
+}
+GameApp({
+  id:'speed',
+  newState(){
+    const d=Kit.deck().map((c,i)=>({s:c.s,r:c.r,id:i}));
+    const stock=[d.slice(0,26),d.slice(26)];
+    const hand=[0,1].map(p=>[0,1,2,3].map(()=>stock[p].pop()));
+    const piles=[[stock[0].pop()],[stock[1].pop()]];
+    return{turn:1,over:false,win:null,phase:'count',count:3,lock:false,
+      stock,hand,piles,n:0,seq:0,last:null,msg:''};
+  },
+  apply(s,p,m){
+    s.turn=1;
+    if(s.over||!m)return false;
+    if(m.k==='wait')return true; /* CPUの反応待ち（盤面は変えない） */
+    if(m.k==='tick')return p===0?doTick(s):false; /* カウントダウン（net.jsは開始時にtickを回さない） */
+    if(s.phase!=='play'||m.k!=='play')return false;
+    const c=s.hand[p][m.slot];if(!c)return false;
+    let pile=m.pile;
+    if(pile==null||!adj(c,pileTop(s)[pile])){
+      pile=pileTop(s).findIndex(t=>t&&adj(c,t));
+      if(pile<0)return false;
+    }
+    s.hand[p][m.slot]=null;
+    s.piles[pile].push(c);
+    refill(s,p,m.slot);
+    s.n++;s.seq++;s.last={p,id:c.id,pile};s.msg='';
+    if(!s.stock[p].length&&s.hand[p].every(x=>!x)){finishSpeed(s,p);return true;}
+    checkStuck(s);
+    return true;
+  },
+  cpuMove(s,level){
+    if(s.phase!=='play'||s.over)return null;
+    const slots=playableSlots(s,1);
+    if(!slots.length)return null; /* 盤面が変わるまで待つ */
+    /* 反応速度: やさしい=よく待つ / ふつう=ときどき待つ / つよい=即反応 */
+    const waitP=[0.55,0.28,0][level]||0;
+    if(Math.random()<waitP)return{k:'wait'};
+    let slot=slots[Math.random()*slots.length|0];
+    if(level===2){
+      /* つよい: 出した後に続けやすい札を優先 */
+      let best=-1;
+      for(const i of slots){
+        const c=s.hand[1][i];
+        const score=s.hand[1].filter((x,j)=>x&&j!==i&&adj(x,c)).length;
+        if(score>best){best=score;slot=i;}
+      }
+    }
+    return{k:'play',slot};
+  },
+  tick(s){return doTick(s);},
+  status(s,me,mode){
+    if(s.over)return s.win===-1?'引き分け':(s.win===me?'あなたの勝ち！':Kit.who(s.win,me,mode)+'の勝ち');
+    if(s.phase==='count')return 'まもなくスタート… '+Math.max(1,s.count);
+    if(s.phase==='stuck')return '出せる札がない！ せーので山札をめくるよ';
+    const mine=playableSlots(s,me).length;
+    return mine?'出せる札をタップ！（残り '+(s.stock[me].length+s.hand[me].filter(Boolean).length)+' 枚）'
+               :'出せる札がない… 相手の動きを待とう';
+  },
+  result(s,me,mode){
+    const left=p=>s.stock[p].length+s.hand[p].filter(Boolean).length;
+    const dt='残りカード <b>'+left(me)+'</b> 枚 対 <b>'+left(1-me)+'</b> 枚';
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}
+                      :{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1100,
+  render(el,s,me,mode,onCell,prev){
+    const fresh=s.seq!==lastSeq;lastSeq=s.seq;
+    armCountdown(s,me,mode,onCell);
+    if(C3.ensure())render3D(el,s,me,mode,onCell,fresh);
+    else renderDOM(el,s,me,mode,onCell,fresh);
+    if(fresh&&s.last)Kit.sfx.card();
+    if(fresh&&s.phase==='play'&&s.msg==='スタート！')Kit.sfx.good();
+  }
+});
+function playSlot(slot,onCell,me){
+  const s=Kit.s;if(!s||s.over||s.phase!=='play')return;
+  const c=s.hand[me][slot];if(!c)return;
+  if(!pileTop(s).some(t=>t&&adj(c,t))){Kit.sfx.bad();Kit.buzz(20);return;}
+  Kit.buzz(6);
+  s.turn=me; /* 自分の手だけ通す（apply で turn=1 に戻る） */
+  onCell({k:'play',slot});
+}
+document.addEventListener('keydown',e=>{
+  if(!Kit.s||document.body.classList.contains('menu'))return;
+  const i=['1','2','3','4'].indexOf(e.key);
+  if(i>=0&&Kit.onCell)playSlot(i,Kit.onCell,Kit.me);
+});
+function ctlHTML(s,me){
+  if(s.over)return '<div class="ctl"></div>';
+  const tops=pileTop(s);
+  return '<div class="ctl">'+s.hand[me].map((c,i)=>{
+    const ok=c&&s.phase==='play'&&tops.some(t=>t&&adj(c,t));
+    const label=c?Kit.SUITS[c.s]+Kit.RANKS[c.r]:'—';
+    return '<button class="btn'+(ok?' primary':'')+'" data-slot="'+i+'" '+(ok?'':'disabled')+'>'+
+      label+'<small>'+(i+1)+'キー</small></button>';
+  }).join('')+'</div>';
+}
+function wireCtl(el,s,me,onCell){
+  el.querySelectorAll('[data-slot]').forEach(b=>
+    b.onclick=()=>playSlot(+b.dataset.slot,onCell,me));
+}
+function playersHTML(s,me,mode){
+  const left=p=>s.stock[p].length+s.hand[p].filter(Boolean).length;
+  return Kit.players([me,1-me].map(p=>({
+    name:Kit.who(p,me,mode),sub:'残りカード',score:left(p),
+    on:!s.over&&s.phase==='play'&&playableSlots(s,p).length>0,
+    color:p===me?'#3ddc97':'#ff7a8a',
+    av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')})));
+}
+function render3D(el,s,me,mode,onCell,fresh){
+  if(!el.querySelector('.c3wrap')){
+    el.innerHTML='<div class="pls"></div><div class="c3wrap"><div class="msg3"></div></div><div class="ctl3"></div>';
+    el.querySelector('.c3wrap').insertBefore(C3.api.host,el.querySelector('.msg3'));
+  }
+  el.querySelector('.pls').innerHTML=playersHTML(s,me,mode);
+  const A=C3.api,items=[],tops=pileTop(s),opp=1-me;
+  const mySlots=playableSlots(s,me);
+  /* 台札（上3枚だけ見せる） */
+  s.piles.forEach((pile,j)=>{
+    pile.slice(-3).forEach((c,k,arr)=>{
+      const top=k===arr.length-1;
+      items.push({key:'c'+c.id,card:c,x:j?0.88:-0.88,z:0,y:0.036+k*0.03,
+        yaw:((c.id*37)%7-3)*0.03,sc:1.02,
+        glow:top&&mySlots.length?0xffd23f:null,
+        spawn:{x:j?2.3:-2.3,y:0.5,z:0,flip:Math.PI},arc:0.55,dur:380});
+    });
+  });
+  /* 山札（裏向きの山＋枚数タグ） */
+  [me,opp].forEach(p=>{
+    const mine=p===me,x=mine?2.35:-2.35;
+    for(let k=0;k<Math.min(3,Math.ceil(s.stock[p].length/8));k++)
+      items.push({key:'stock'+p+'-'+k,card:null,back:mine?'blue':'red',
+        x:x+k*0.02,z:-k*0.02,y:0.036+k*0.035,yaw:mine?0:Math.PI,sc:1.0});
+  });
+  /* 相手の手札（裏向き） */
+  s.hand[opp].forEach((c,i)=>{
+    if(!c)return;
+    items.push({key:'c'+c.id,card:null,back:'red',
+      x:-1.65+i*1.1,z:-2.55,y:0.036,yaw:Math.PI,sc:0.92,
+      spawn:{x:-2.35,y:0.5,z:0,flip:Math.PI},arc:0.5,dur:420});
+  });
+  /* 自分の手札 */
+  s.hand[me].forEach((c,i)=>{
+    if(!c)return;
+    const ok=mySlots.includes(i)&&s.phase==='play';
+    items.push({key:'c'+c.id,card:c,x:-1.65+i*1.1,z:2.5,
+      y:ok?0.16:0.036,yaw:0,sc:1.02,pick:'slot'+i,
+      glow:ok?0xffd23f:null,dim:!ok&&s.phase==='play',
+      spawn:{x:2.35,y:0.5,z:0,flip:Math.PI},arc:0.55,dur:420});
+  });
+  A.syncCards(items);
+  A.syncChips([]);
+  /* タグ */
+  const wrap=el.querySelector('.c3wrap');
+  wrap.querySelectorAll('.tag3').forEach(t=>t.remove());
+  const left=p=>s.stock[p].length+s.hand[p].filter(Boolean).length;
+  const tags=[
+    [0,-3.55,Kit.who(opp,me,mode)+' 残り'+left(opp),''],
+    [-2.35,1.05,'山札 '+s.stock[opp].length,''],
+    [2.35,1.05,'山札 '+s.stock[me].length,''],
+    [0,3.55,'あなた 残り'+left(me),mySlots.length&&s.phase==='play'?'on':''],
+  ];
+  for(const[x,z,t,cls]of tags){
+    const d=document.createElement('div');
+    d.className='tag3 '+cls;d.dataset.wx=x;d.dataset.wz=z;d.textContent=t;
+    wrap.appendChild(d);
+  }
+  A.placeTags();
+  const msgEl=el.querySelector('.msg3');
+  let msg='';
+  if(s.over)msg=s.win===-1?'引き分け':(s.win===me?'勝ち！':'負け…');
+  else if(s.phase==='count')msg=String(Math.max(1,s.count));
+  else if(s.phase==='stuck')msg='せーの！';
+  else if(s.msg)msg=s.msg;
+  msgEl.textContent=msg;msgEl.style.display=msg?'block':'none';
+  if(msg&&fresh){msgEl.classList.remove('pop');void msgEl.offsetWidth;msgEl.classList.add('pop');}
+  const ctlKey=s.seq+'/'+s.phase+'/'+s.over;
+  if(el.dataset.ctlKey!==ctlKey){el.dataset.ctlKey=ctlKey;
+    el.querySelector('.ctl3').innerHTML=ctlHTML(s,me);
+    wireCtl(el,s,me,onCell);}
+  A.host.onclick=e=>{
+    const card=A.pickAt(e);
+    if(card&&card.pick&&card.pick.startsWith('slot'))
+      playSlot(+card.pick.slice(4),onCell,me);
+  };
+  A.host.onpointermove=e=>{
+    if(e.pointerType!=='mouse')return;
+    const card=A.pickAt(e);
+    A.host.style.cursor=card&&card.pick?'pointer':'default';
+  };
+  requestAnimationFrame(()=>A.fit());
+}
+function renderDOM(el,s,me,mode,onCell,fresh){
+  const opp=1-me,tops=pileTop(s),mySlots=playableSlots(s,me);
+  const left=p=>s.stock[p].length+s.hand[p].filter(Boolean).length;
+  const backs=n=>Array.from({length:n},()=>Kit.card(null,{back:1})).join('');
+  let h='<div class="pls">'+playersHTML(s,me,mode)+'</div>';
+  h+='<div class="table">';
+  h+='<div class="seatbox"><div class="who">'+Kit.who(opp,me,mode)+'（残り'+left(opp)+'）</div>'+
+     '<div class="handrow">'+backs(s.hand[opp].filter(Boolean).length)+'</div>'+
+     '<span class="badge">山札 '+s.stock[opp].length+'</span></div>';
+  h+='<div class="rowline">'+
+     '<div class="seatbox"><div class="handrow big">'+Kit.card(tops[0])+'</div></div>'+
+     '<div class="seatbox"><div class="handrow big">'+Kit.card(tops[1])+'</div></div></div>';
+  if(s.phase==='count')h+='<div class="rowline"><span class="badge">'+Math.max(1,s.count)+'</span></div>';
+  if(s.phase==='stuck')h+='<div class="rowline"><span class="badge">せーの！</span></div>';
+  h+='<div class="seatbox"><div class="who'+(mySlots.length?' on':'')+'">あなた（残り'+left(me)+'）</div>'+
+     '<div class="handrow big">'+s.hand[me].map((c,i)=>{
+       if(!c)return Kit.card(null,{cls:'ghost'});
+       const ok=mySlots.includes(i)&&s.phase==='play';
+       return '<span data-slotcard="'+i+'">'+
+         Kit.card(c,{cls:(ok?'playable':'dim')})+'</span>';
+     }).join('')+'</div>'+
+     '<span class="badge">山札 '+s.stock[me].length+'</span></div>';
+  h+='</div><div class="ctl3">'+ctlHTML(s,me)+'</div>';
+  el.innerHTML=h;
+  wireCtl(el,s,me,onCell);
+  el.querySelectorAll('[data-slotcard]').forEach(n=>
+    n.onclick=()=>playSlot(+n.dataset.slotcard,onCell,me));
+}
+/* スタート画面の番号バッジ（shared/start.js の表に未登録のため、このゲーム側で足す） */
+(function(){
+  const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
+  if(top&&h1&&!top.querySelector('.start-num')){
+    const n=document.createElement('span');n.className='start-num';n.textContent='28';
+    top.insertBefore(n,h1);
+    const p=document.createElement('div');p.className='start-players';
+    p.innerHTML='<span>👤</span><span class="cpu">🤖</span>';
+    top.appendChild(p);
+  }
+})();
+</script>
+</body>
+</html>
