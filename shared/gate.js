@@ -78,8 +78,8 @@
         'font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif';
       ov.innerHTML =
         '<div style="font-weight:800;line-height:1.15;letter-spacing:.04em">' +
-          '<div style="color:#fff;font-size:clamp(34px,8vw,56px);text-shadow:0 3px 0 rgba(0,0,0,.25)">のっけて</div>' +
-          '<div style="color:#ffd23f;font-size:clamp(34px,8vw,56px);text-shadow:0 3px 0 rgba(0,0,0,.25)">タワー</div>' +
+          '<div style="color:#fff;font-size:clamp(34px,8vw,56px);text-shadow:0 3px 0 rgba(0,0,0,.25)">みんなで</div>' +
+          '<div style="color:#ffd23f;font-size:clamp(34px,8vw,56px);text-shadow:0 3px 0 rgba(0,0,0,.25)">あそび</div>' +
         '</div>' +
         '<div style="background:#fff7e6;color:#222;border:3px solid #222;border-radius:18px;' +
           'box-shadow:0 8px 0 rgba(0,0,0,.3);padding:26px 30px;max-width:min(440px,92vw)">' +
