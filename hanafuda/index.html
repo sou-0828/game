@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=4"></script>
+<meta name="theme-color" content="#0e1222">
+<title>花札</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=5">
+<style>
+:root{--accent:#ff5d73;--accent2:#d8283f;--accent-ink:#fff;--w:560px}
+.c3wrap{position:relative;width:min(560px,100%);margin:0 auto}
+.c3{position:relative;width:100%;height:min(calc(min(560px,100vw - 28px)*1.34),76vh);touch-action:manipulation;cursor:pointer}
+.c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.c3bar{display:flex;justify-content:center;align-items:center;gap:8px;min-height:50px;margin-top:6px;flex-wrap:wrap}
+.c3bar .btn{min-width:150px;min-height:52px;font-size:16px}
+.c3bar .btn.koi{background:linear-gradient(180deg,#ffb84d,#f07a28);color:#2e1300;border:0;box-shadow:0 6px 18px #f07a2866}
+.c3info{font-size:12px;font-weight:800;color:var(--sub);text-align:center}
+.c3info.accent{color:var(--accent)}
+/* 役・取り札パネル */
+.yakup{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.yk{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:9px 12px}
+.yk .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800}
+.yk .hd .pts{font-size:19px;color:var(--accent)}
+.yk .hd .pts small{font-size:11px;color:var(--sub)}
+.yk .chips{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;min-height:20px}
+.yk .chip{font-size:11px;font-weight:800;background:#ffd23f26;color:#ffd23f;border:1px solid #ffd23f55;border-radius:999px;padding:2px 8px}
+.yk .chip.none{background:none;color:var(--mute);border-color:var(--line)}
+.yk .taken{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px;min-height:34px;align-items:flex-start}
+.yk .taken img{width:23px;height:35px;border-radius:3px;box-shadow:0 1px 3px #0007}
+.yk .taken .empty{font-size:11px;color:var(--mute);align-self:center}
+/* DOMフォールバック盤面 */
+.domboard{background:radial-gradient(120% 100% at 50% 0%,#1e7d4b,#0f4a2b 75%);border-radius:22px;padding:12px 10px;box-shadow:var(--shadow)}
+.domboard .lb{font-size:11px;font-weight:800;color:#ffffffaa;margin:2px 2px 5px;display:flex;justify-content:space-between}
+.domrow{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;min-height:58px;align-items:center}
+.domrow.field{min-height:150px;align-content:center;background:#00000022;border-radius:14px;padding:8px 4px}
+.hfcard{border:0;padding:0;background:none;cursor:default;border-radius:5px;line-height:0;position:relative;transition:transform .15s var(--ease)}
+.hfcard img{width:52px;height:80px;border-radius:5px;box-shadow:0 3px 8px #0008}
+.domrow.opp .hfcard img{width:34px;height:52px}
+.hfcard.ok{cursor:pointer}
+.hfcard.sel{transform:translateY(-12px)}
+.hfcard.glow img{box-shadow:0 0 0 3px #ffd23f,0 0 16px #ffd23f}
+.hfcard.dim{opacity:.55}
+.deckinfo{text-align:center;font-size:12px;font-weight:800;color:#ffffffcc;margin:6px 0}
+/* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
+@media (min-width:768px){
+  :root{--w:1540px}
+  main,.top{width:min(1540px,100%)}
+  .hero .art{width:330px}
+  body{padding:10px 28px 12px}
+  .top{height:46px}
+  #status{font-size:16px;padding:8px 26px;min-height:40px;margin:2px auto 8px}
+  body:not(.menu) main:has(.c3){width:min(1540px,100%);min-height:calc(100dvh - 68px);
+    display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:26px;row-gap:12px;
+    grid-template-rows:auto auto auto minmax(0,1fr) auto auto;align-content:start;
+    grid-template-areas:"board status" "board pls" "board yaku" "board bar" "board panel" "board score"}
+  body:not(.menu) main:has(.c3) #board,
+  body:not(.menu) main:has(.c3) .c3wrap,
+  body:not(.menu) main:has(.c3) .boardhost{display:contents}
+  body:not(.menu) main:has(.c3) #status{grid-area:status;margin:0;width:100%;min-height:48px;font-size:16px;padding:10px 18px}
+  .c3{grid-area:board;justify-self:center;align-self:start;
+    width:min(100%,calc((100dvh - 68px)*1.42));height:calc(100dvh - 68px)}
+  .pls{grid-area:pls;width:100%}
+  .pls .players{flex-direction:column;gap:12px;margin:0}
+  .pls .pl{padding:12px 18px;border-radius:18px}
+  .pls .pl.r{flex-direction:row;text-align:left}
+  .pls .pl .av{width:40px;height:40px;font-size:21px}
+  .pls .pl .nm{font-size:15px}.pls .pl .nm small{font-size:12px}
+  .pls .pl .sc{font-size:30px}
+  .yakup{grid-area:yaku;margin:0;width:100%}
+  .yk .taken img{width:27px;height:42px}
+  .c3bar{grid-area:bar;width:100%;justify-content:flex-start;align-content:start;gap:10px 14px;margin-top:2px;min-height:0}
+  .c3bar .btn{flex:1 1 42%;min-width:0;min-height:62px;font-size:19px;border-radius:16px}
+  .c3info{font-size:15px;text-align:left;flex:1 1 100%}
+  body:not(.menu) main:has(.c3) .panel{grid-area:panel;margin:0;width:100%}
+  body:not(.menu) main:has(.c3) .panel button{flex:1 1 42%;min-height:52px;font-size:15px}
+  body:not(.menu) main:has(.c3) .scorebar{grid-area:score;margin:0;width:100%}
+  body:not(.menu) main:has(.c3) .scorebar div{padding:10px;font-size:12px}
+  body:not(.menu) main:has(.c3) .scorebar b{font-size:23px}
+  #board:not(:has(.c3)){width:min(900px,100%)}
+  .panel button{min-height:44px;font-size:15px;padding:0 22px}
+}
+</style>
+</head>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>花札</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
+<main>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><g transform="rotate(-14 100 150)"><rect x="42" y="34" width="66" height="104" rx="7" fill="#191919"/><rect x="48" y="40" width="54" height="92" rx="4" fill="#f7f0dc"/><circle cx="75" cy="72" r="17" fill="#d8283f"/><path d="M52 132q10-34 23-40t23 40z" fill="#1e7d4b"/></g><g transform="rotate(14 100 150)"><rect x="92" y="34" width="66" height="104" rx="7" fill="#191919"/><rect x="98" y="40" width="54" height="92" rx="4" fill="#f7f0dc"/><circle cx="125" cy="66" r="15" fill="#f4c542"/><path d="M104 132q8-30 21-36t21 36z" fill="#8a6d3b"/></g><rect x="67" y="26" width="66" height="104" rx="7" fill="#191919"/><rect x="73" y="32" width="54" height="92" rx="4" fill="#fff5f7"/><g fill="#ff9fb5"><circle cx="88" cy="58" r="13"/><circle cx="112" cy="58" r="13"/><circle cx="100" cy="44" r="14"/><circle cx="100" cy="72" r="12"/></g><rect x="78" y="88" width="44" height="36" fill="#d8283f"/><path d="M89 88v36M100 88v36M111 88v36" stroke="#fff" stroke-width="3"/><text x="100" y="168" font-size="26" text-anchor="middle">🌸</text></svg></div>
+ <h2>花札</h2><p class="tag">同じ月の札を合わせて取り、役を作ろう。<br>役ができたら「こいこい」で続けるか、あがって得点するか！</p>
+ <div id="opts" class="opts"></div>
+</section>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+</main>
+<template id="rules">
+<p>花札48枚（12ヶ月×4枚）で遊ぶ「こいこい」です。手札8枚・場8枚から始め、月（絵柄）が同じ札同士を合わせて取ります。</p>
+<h4>自分の番</h4>
+<ol><li>手札を1枚選びます。場に同じ月の札があれば、光っている札をタップして<b>両方取ります</b>（場に同じ月が3枚あれば4枚全部）。なければ場に出します。</li>
+<li>次に山札を1枚めくり、同じように場の札と合わせます（合う札が2枚あれば好きな方を選べます）。</li>
+<li>取った札で<b>役</b>ができたら、「あがり」で得点するか「こいこい」と言って続けるかを選べます。こいこいの後に役が増えなければ、その月は流れてしまいます。</li></ol>
+<h4>札の種類（左下の印）</h4>
+<ul><li><b>光</b>：松・桜・芒・柳・桐の5枚。いちばん強い札。</li>
+<li><b>種</b>：動物や盃などの札（9枚）。猪・鹿・蝶がそろうと高得点。</li>
+<li><b>短</b>：短冊の札（10枚）。赤い短冊（松・梅・桜）と青い短冊（牡丹・菊・紅葉）が特別。</li>
+<li><b>カ</b>：カス札（24枚）。たくさん集めると役になります。菊の盃は種とカスの両方に数えます。</li></ul>
+<h4>役一覧</h4>
+<ul>
+<li><b>五光</b>15点／<b>四光</b>10点（柳の光を含むと<b>雨四光</b>8点）／<b>三光</b>6点（柳の光を含まない光3枚）</li>
+<li><b>猪鹿蝶</b>6点（萩の猪・紅葉の鹿・牡丹の蝶）</li>
+<li><b>赤短</b>6点／<b>青短</b>6点</li>
+<li><b>花見酒</b>5点（桜の光＋菊の盃）／<b>月見酒</b>5点（芒の光＋菊の盃）</li>
+<li><b>タネ</b>：種5枚で5点、1枚増えるごとに+1点</li>
+<li><b>タン</b>：短冊5枚で5点、1枚増えるごとに+1点</li>
+<li><b>カス</b>：カス10枚で1点、1枚増えるごとに+1点</li>
+<li><b>手四</b>6点（配られた手札に同じ月が4枚）／<b>くっつき</b>6点（同じ月のペアが4組）は、その場であがり</li>
+</ul>
+<h4>得点</h4>
+<p>役の合計が7点以上なら<b>2倍</b>になります。誰も役を作れずに手札が尽きたら流局で、親に1点（親権）入ります。あがった人が次の月の親になります。決めた月数が終わったとき、合計得点が多い方の勝ちです。</p>
+</template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=4"></script>
+<script>
+/* ===== 花札こいこい（ルールは古典ルールを自作実装。札の絵柄も全て自作描画） =====
+   札ID: 月(0=1月..11=12月)*4 + 番号(0..3)。種類: h=光 t=種 r=赤短 b=青短 s=短冊 k=カス */
+const TYPES=[['h','r','k','k'],['t','r','k','k'],['h','r','k','k'],['t','s','k','k'],
+ ['t','s','k','k'],['t','b','k','k'],['t','s','k','k'],['h','t','k','k'],
+ ['t','b','k','k'],['t','b','k','k'],['h','t','s','k'],['h','k','k','k']];
+const MONTH_NAMES=['松','梅','桜','藤','菖蒲','牡丹','萩','芒','菊','紅葉','柳','桐'];
+const ci=id=>({id,m:id>>2,i:id&3,type:TYPES[id>>2][id&3]});
+const SAKAZUKI=32; /* 菊の盃: 種とカスの両方に数える */
+function yakuOf(taken){
+  const has=id=>taken.includes(id);
+  const hikari=taken.filter(id=>ci(id).type==='h');
+  const tane=taken.filter(id=>ci(id).type==='t').length;
+  const tan=taken.filter(id=>['r','b','s'].includes(ci(id).type)).length;
+  const kasu=taken.filter(id=>ci(id).type==='k').length+(has(SAKAZUKI)?1:0);
+  const list=[];
+  if(hikari.length===5)list.push({name:'五光',pts:15});
+  else if(hikari.length===4)list.push(has(40)?{name:'雨四光',pts:8}:{name:'四光',pts:10});
+  else if(hikari.length===3&&!has(40))list.push({name:'三光',pts:6});
+  if(has(24)&&has(36)&&has(20))list.push({name:'猪鹿蝶',pts:6});
+  if(has(1)&&has(5)&&has(9))list.push({name:'赤短',pts:6});
+  if(has(21)&&has(33)&&has(37))list.push({name:'青短',pts:6});
+  if(has(8)&&has(SAKAZUKI))list.push({name:'花見酒',pts:5});
+  if(has(28)&&has(SAKAZUKI))list.push({name:'月見酒',pts:5});
+  if(tane>=5)list.push({name:'タネ',pts:tane});
+  if(tan>=5)list.push({name:'タン',pts:tan});
+  if(kasu>=10)list.push({name:'カス',pts:kasu-9});
+  return{list,total:list.reduce((a,y)=>a+y.pts,0)};
+}
+const scorePoints=raw=>raw>=7?raw*2:raw; /* 7点以上は2倍 */
+function ev(s,t,p,extra){s.n++;s.ev=Object.assign({n:s.n,t,p},extra||{});}
+function endRound(s,winner,pts,label){
+  if(winner!=null)s.scores[winner]+=pts;
+  s.roundResult={winner,pts,label,round:s.round};
+  s.nextDealer=winner==null?s.dealer:winner;
+  s.drawn=null;
+  if(s.round>=s.rounds){
+    s.over=true;s.phase='over';
+    s.win=s.scores[0]===s.scores[1]?-1:(s.scores[0]>s.scores[1]?0:1);
+  }else{
+    s.phase='roundEnd';s.turn=winner==null?s.dealer:winner;
+  }
+  ev(s,'roundEnd',winner,{label,pts});
+}
+function dealRound(s){
+  let deck,hands,field;
+  for(let tries=0;;tries++){
+    deck=Kit.shuffle(Array.from({length:48},(_,i)=>i));
+    hands=[deck.slice(0,8),deck.slice(8,16)];field=deck.slice(16,24);deck=deck.slice(24);
+    const cnt={};field.forEach(id=>cnt[id>>2]=(cnt[id>>2]||0)+1);
+    if(!Object.values(cnt).includes(4)||tries>50)break; /* 場に同月4枚は配り直し */
+  }
+  s.hands=hands;s.field=field;s.deck=deck;s.taken=[[],[]];
+  s.base=[0,0];s.koi=[0,0];s.drawn=null;s.phase='play';s.turn=s.dealer;s.roundResult=null;
+  /* 手四・くっつき */
+  const special=p=>{const cnt={};hands[p].forEach(id=>cnt[id>>2]=(cnt[id>>2]||0)+1);
+    const v=Object.values(cnt);
+    if(v.includes(4))return'手四';
+    if(v.filter(x=>x===2).length===4)return'くっつき';
+    return null;};
+  const sp=[special(0),special(1)];
+  if(sp[0]||sp[1]){
+    const w=sp[s.dealer]?s.dealer:1-s.dealer;
+    endRound(s,w,6,sp[w]);
+  }
+}
+function newGame(rounds){
+  const s={rounds:rounds||6,round:1,scores:[0,0],dealer:Kit.round%2,turn:0,
+    hands:[[],[]],field:[],deck:[],taken:[[],[]],base:[0,0],koi:[0,0],
+    phase:'play',drawn:null,over:false,win:null,n:0,ev:null,roundResult:null,nextDealer:0,lock:0};
+  dealRound(s);
+  return s;
+}
+function takeFromField(s,p,card,target){
+  const ms=s.field.filter(id=>(id>>2)===(card>>2));
+  if(ms.length===3){ /* 場に3枚+1枚で4枚全部 */
+    s.field=s.field.filter(id=>!ms.includes(id));
+    s.taken[p].push(card,...ms);return ms.length+1;
+  }
+  s.field=s.field.filter(id=>id!==target);
+  s.taken[p].push(card,target);return 2;
+}
+function afterTurn(s,p){
+  const pts=yakuOf(s.taken[p]).total;
+  if(pts>s.base[p]&&pts>0){
+    if(s.hands[p].length===0){agari(s,p);return;} /* 最後の札で役: 自動あがり */
+    s.phase='choose';s.choosePts=pts;ev(s,'yaku',p,{pts});return;
+  }
+  if(s.hands[0].length===0&&s.hands[1].length===0){
+    s.scores[s.dealer]+=1; /* 流局は親権1点 */
+    endRound(s,null,1,'流局（親権）');return;
+  }
+  s.turn=1-p;
+}
+function agari(s,p){
+  const y=yakuOf(s.taken[p]);
+  endRound(s,p,scorePoints(y.total),y.list.map(v=>v.name).join('・'));
+}
+function applyMove(s,p,m){
+  if(!m||typeof m!=='object'||s.over)return false;
+  if(m.a==='next'){
+    if(s.phase!=='roundEnd'||p!==s.turn)return false;
+    s.round++;s.dealer=s.nextDealer;dealRound(s);ev(s,'deal',p);return true;
+  }
+  if(p!==s.turn)return false;
+  if(s.phase==='play'&&m.a==='play'){
+    const hi=s.hands[p].indexOf(m.card);if(hi<0)return false;
+    const ms=s.field.filter(id=>(id>>2)===(m.card>>2));
+    if(ms.length===0&&m.target!=null)return false;
+    if(ms.length>0&&!ms.includes(m.target))return false;
+    s.hands[p].splice(hi,1);
+    let took=0;
+    if(ms.length)took=takeFromField(s,p,m.card,m.target);else s.field.push(m.card);
+    ev(s,took?'take':'place',p,{card:m.card});
+    /* 山札をめくる */
+    if(s.deck.length){
+      const d=s.deck.pop(),ms2=s.field.filter(id=>(id>>2)===(d>>2));
+      if(ms2.length===2){s.phase='drawChoice';s.drawn=d;ev(s,'drawChoice',p,{card:d});return true;}
+      if(ms2.length)takeFromField(s,p,d,ms2[0]);else s.field.push(d);
+      ev(s,ms2.length?'drawTake':'drawPlace',p,{card:d});
+    }
+    afterTurn(s,p);return true;
+  }
+  if(s.phase==='drawChoice'&&m.a==='drawPick'){
+    const ms=s.field.filter(id=>(id>>2)===(s.drawn>>2));
+    if(!ms.includes(m.target))return false;
+    const d=s.drawn;s.drawn=null;s.phase='play';
+    takeFromField(s,p,d,m.target);
+    ev(s,'drawTake',p,{card:d});
+    afterTurn(s,p);return true;
+  }
+  if(s.phase==='choose'&&m.a==='choose'){
+    if(m.koi){
+      s.koi[p]++;s.base[p]=yakuOf(s.taken[p]).total;
+      s.phase='play';s.turn=1-p;ev(s,'koi',p);return true;
+    }
+    agari(s,p);return true;
+  }
+  return false;
+}
+/* ===== CPU（役狙いの賢さで3段階） ===== */
+function cardValue(id,taken){
+  const t=ci(id).type,has=x=>taken.includes(x);
+  let v={h:30,t:17,r:22,b:22,s:13,k:6}[t];
+  const cnt=ty=>taken.filter(x=>ci(x).type===ty).length;
+  if(t==='h'){const c=cnt('h');v+=c===2?26:c===3?40:c===1?10:0;}
+  if(id===1||id===5||id===9){const c=[1,5,9].filter(has).length;v+=c===2?46:c===1?16:0;}
+  if(id===21||id===33||id===37){const c=[21,33,37].filter(has).length;v+=c===2?46:c===1?16:0;}
+  if([24,36,20].includes(id)){const c=[24,36,20].filter(has).length;v+=c===2?46:c===1?16:0;}
+  if(id===SAKAZUKI)v+=12+(has(8)||has(28)?38:0);
+  if((id===8||id===28)&&has(SAKAZUKI))v+=38;
+  if(t==='t'&&cnt('t')===4)v+=22;
+  if(['r','b','s'].includes(t)&&taken.filter(x=>['r','b','s'].includes(ci(x).type)).length===4)v+=22;
+  if(t==='k'&&taken.filter(x=>ci(x).type==='k').length===9)v+=16;
+  return v;
+}
+function cpuMoveFor(s,p,level){
+  if(s.over)return null;
+  if(s.phase==='roundEnd')return p===s.turn?{a:'next'}:null;
+  if(p!==s.turn)return null;
+  const opp=1-p;
+  if(s.phase==='choose'){
+    const pts=yakuOf(s.taken[p]).total,hand=s.hands[p].length;
+    const lastRound=s.round>=s.rounds,behind=s.scores[p]+scorePoints(pts)<=s.scores[opp];
+    let koi;
+    if(hand<=1)koi=false;
+    else if(level===0)koi=Math.random()<0.7;
+    else if(level===1)koi=pts<5&&hand>=3;
+    else koi=(pts<=4&&hand>=2)||(lastRound&&behind&&hand>=2);
+    if(lastRound&&!behind&&level>0)koi=false;
+    return{a:'choose',koi};
+  }
+  if(s.phase==='drawChoice'){
+    const ms=s.field.filter(id=>(id>>2)===(s.drawn>>2));
+    if(level===0)return{a:'drawPick',target:ms[Math.random()*ms.length|0]};
+    const deny=level===2?1:0;
+    const score=id=>cardValue(id,s.taken[p])+deny*cardValue(id,s.taken[opp])*0.7;
+    return{a:'drawPick',target:ms.sort((a,b)=>score(b)-score(a))[0]};
+  }
+  /* play: 全ての出し方を評価 */
+  const opts=[];
+  for(const card of s.hands[p]){
+    const ms=s.field.filter(id=>(id>>2)===(card>>2));
+    if(!ms.length)opts.push({card,target:null});
+    else if(ms.length===3)opts.push({card,target:ms[0]});
+    else ms.forEach(t=>opts.push({card,target:t}));
+  }
+  if(!opts.length)return null;
+  if(level===0&&Math.random()<0.5)return{a:'play',...opts[Math.random()*opts.length|0]};
+  const oppThreat=yakuOf(s.taken[opp]).total>=4||s.base[opp]>0;
+  const evalOpt=o=>{
+    let sc;
+    if(o.target!=null){
+      const ms=s.field.filter(id=>(id>>2)===(o.card>>2));
+      const gained=ms.length===3?[o.card,...ms]:[o.card,o.target];
+      sc=gained.reduce((a,id)=>a+cardValue(id,s.taken[p]),0);
+      const before=yakuOf(s.taken[p]).total;
+      const after=yakuOf([...s.taken[p],...gained]).total;
+      sc+=(after-before)*14;
+      if(level===2)sc+=gained.reduce((a,id)=>a+cardValue(id,s.taken[opp]),0)*0.45; /* 相手の欲しい札を取る */
+    }else{
+      /* 場に出す: 相手に取られる危険 */
+      sc=-cardValue(o.card,s.taken[p])*0.4;
+      if(level===2)sc-=cardValue(o.card,s.taken[opp])*(oppThreat?0.85:0.4);
+      else if(level===1)sc-=cardValue(o.card,s.taken[opp])*0.25;
+    }
+    return sc+(level===1?Math.random()*14:Math.random()*3);
+  };
+  const best=opts.sort((a,b)=>evalOpt(b)-evalOpt(a))[0];
+  return{a:'play',card:best.card,target:best.target};
+}
+/* ===== 札の絵柄（全て自作描画。既存の花札画像・素材は使わない） ===== */
+const SKY=[['#fdf6e3','#f6e3b8'],['#fff3f0','#f9dcc8'],['#fff0f4','#fbd3e0'],['#f2eefb','#d9d2f2'],
+ ['#eef6e8','#cfe6c2'],['#fdf0ec','#f6cfc0'],['#f4f6e4','#dde6b8'],['#fdf3df','#f2ddae'],
+ ['#fdf8e6','#f2e3ae'],['#fdeedd','#f6cfa8'],['#e9f2e4','#c2dcb4'],['#f3eefb','#ddd2f0']];
+const GROUND=['#7a9a5b','#8aa864','#a8bf7a','#7d9b6a','#6f9a5e','#7a9a5b','#8aa864','#b89a5e','#a8a05e','#9a7a4e','#6f9a5e','#7d9b6a'];
+function rrPath(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function circ(g,x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+function ell(g,x,y,rx,ry,c,rot){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot||0,0,7);g.fill();}
+function flower(g,x,y,r,petal,center,n){
+  g.fillStyle=petal;
+  for(let i=0;i<(n||5);i++){const a=i/(n||5)*Math.PI*2-Math.PI/2;
+    g.beginPath();g.ellipse(x+Math.cos(a)*r*0.62,y+Math.sin(a)*r*0.62,r*0.55,r*0.42,a,0,7);g.fill();}
+  circ(g,x,y,r*0.34,center);
+}
+function leafShape(g,x,y,s,rot,c){
+  g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=c;
+  g.beginPath();g.moveTo(0,-s);g.quadraticCurveTo(s*0.75,-s*0.2,0,s);g.quadraticCurveTo(-s*0.75,-s*0.2,0,-s);g.fill();
+  g.strokeStyle='#00000022';g.lineWidth=2;g.beginPath();g.moveTo(0,-s);g.lineTo(0,s);g.stroke();g.restore();
+}
+function mapleLeaf(g,x,y,s,rot,c){
+  g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=c;g.beginPath();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*0.45:s;
+    const px=Math.cos(a)*r,py=Math.sin(a)*r;i?g.lineTo(px,py):g.moveTo(px,py);}
+  g.closePath();g.fill();g.restore();
+}
+function branch(g,pts,w,c){g.strokeStyle=c||'#5b3a22';g.lineWidth=w;g.lineCap='round';g.beginPath();
+  g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke();}
+function bird(g,x,y,s,body,wing,flip){
+  g.save();g.translate(x,y);g.scale(flip?-s:s,s);
+  ell(g,0,0,34,20,body,-0.35); /* 胴 */
+  circ(g,30,-16,13,body); /* 頭 */
+  g.fillStyle='#e8a13a';g.beginPath();g.moveTo(41,-18);g.lineTo(58,-13);g.lineTo(41,-8);g.closePath();g.fill(); /* くちばし */
+  circ(g,33,-19,3,'#1a1a1a');
+  ell(g,-4,-2,24,12,wing,-0.5); /* 翼 */
+  g.fillStyle=wing;g.beginPath();g.moveTo(-28,4);g.lineTo(-62,22);g.lineTo(-30,18);g.closePath();g.fill(); /* 尾 */
+  g.restore();
+}
+function plant(g,m){
+  if(m===0){ /* 松 */
+    branch(g,[[30,320],[70,190],[58,90]],13);branch(g,[[64,200],[140,150],[185,160]],9);branch(g,[[60,120],[130,80],[180,92]],8);
+    const fan=(x,y)=>{g.strokeStyle='#1e6b3a';g.lineWidth=4;g.lineCap='round';
+      for(let i=0;i<11;i++){const a=-Math.PI*0.85+i*0.17;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*52,y+Math.sin(a)*52);g.stroke();}};
+    fan(58,86);fan(182,158);fan(178,90);fan(120,128);
+  }else if(m===1){ /* 梅 */
+    branch(g,[[16,330],[80,210],[70,110],[110,40]],12);branch(g,[[76,190],[150,150],[196,168]],8);branch(g,[[72,120],[150,86],[190,60]],7);
+    [[70,104],[112,42],[150,148],[196,166],[188,58],[128,96],[44,180],[168,112]].forEach(([x,y],i)=>
+      flower(g,x,y,i%2?21:26,i%3?'#f6a8bf':'#fff','#c2185b'));
+  }else if(m===2){ /* 桜 */
+    branch(g,[[20,210],[90,140],[180,120]],10);branch(g,[[84,148],[120,80],[170,50]],7);
+    [[52,120,40],[112,86,46],[172,108,42],[84,158,36],[150,150,34],[196,66,30],[30,170,30]].forEach(([x,y,r])=>{
+      circ(g,x,y,r,'#f9b8cc');circ(g,x-r*0.3,y-r*0.25,r*0.55,'#fcd3e0');});
+    [[70,110],[130,76],[180,120],[100,150]].forEach(([x,y])=>flower(g,x,y,17,'#fff0f4','#e75480'));
+  }else if(m===3){ /* 藤 */
+    branch(g,[[0,52],[110,34],[220,54]],11);
+    [34,72,110,148,186].forEach((x,k)=>{
+      g.strokeStyle='#5b8a4a';g.lineWidth=4;g.beginPath();g.moveTo(x,44);g.lineTo(x,84);g.stroke();
+      const len=118+(k%2)*46;
+      for(let i=0;i<9;i++){const y=88+i*(len/9),r=17-i*1.4;
+        circ(g,x-(i%2?7:-7),y,r,i%2?'#8b6fd8':'#a98fe8');}});
+    [52,128,204].forEach(x=>leafShape(g,x,58,24,0.7,'#5b9a4e'));
+  }else if(m===4){ /* 菖蒲 */
+    for(let i=0;i<7;i++){const x=34+i*26;
+      g.strokeStyle=i%2?'#3e7d3a':'#55a04a';g.lineWidth=7;g.lineCap='round';
+      g.beginPath();g.moveTo(x,332);g.quadraticCurveTo(x+(i-3)*7,220,x+(i-3)*16,120+(i%3)*26);g.stroke();}
+    [[62,150],[116,112],[168,146]].forEach(([x,y])=>{
+      flower(g,x,y,30,'#6a4fc8','#f4c542',3);flower(g,x,y+6,22,'#8b6fd8','#fff3b0',3);});
+  }else if(m===5){ /* 牡丹 */
+    [[40,250],[180,240],[60,120],[176,116]].forEach(([x,y],i)=>leafShape(g,x,y,42,i*1.2,'#3e7d3a'));
+    const peony=(x,y,r,c1,c2)=>{for(let k=3;k>=1;k--)flower(g,x,y,r*k/3,k%2?c1:c2,'#f4c542',6);};
+    peony(78,168,52,'#e75480','#f6a8bf');peony(156,108,40,'#d8283f','#f28ba0');peony(158,224,34,'#f28ba0','#fbd3e0');
+  }else if(m===6){ /* 萩 */
+    branch(g,[[40,332],[70,200],[52,110]],7);branch(g,[[110,332],[116,190],[140,100]],7);branch(g,[[180,332],[168,210],[188,120]],7);
+    for(let i=0;i<26;i++){const x=26+((i*67)%172),y=84+((i*53)%190);
+      leafShape(g,x,y,15,(i*1.3)%3,'#6fa855');}
+    for(let i=0;i<20;i++){const x=30+((i*79)%164),y=78+((i*61)%196);
+      flower(g,x,y,11,i%2?'#f6a8bf':'#fff','#c2185b');}
+  }else if(m===7){ /* 芒 */
+    for(let i=0;i<9;i++){const x=26+i*22,bend=(i-4)*13;
+      g.strokeStyle='#8a7a3e';g.lineWidth=5;g.lineCap='round';
+      g.beginPath();g.moveTo(x,334);g.quadraticCurveTo(x+bend*0.4,220,x+bend,116);g.stroke();
+      g.strokeStyle='#e3d3a3';g.lineWidth=9;
+      g.beginPath();g.moveTo(x+bend,124);g.quadraticCurveTo(x+bend*1.25,84,x+bend*1.5,52);g.stroke();}
+  }else if(m===8){ /* 菊 */
+    branch(g,[[60,332],[86,220]],8,'#4a7a3e');branch(g,[[160,332],[140,226]],8,'#4a7a3e');
+    [[44,262],[176,256],[70,300],[156,302]].forEach(([x,y],i)=>leafShape(g,x,y,30,i,'#4a8a44'));
+    const mum=(x,y,r,c1,c2)=>{for(let k=0;k<14;k++){const a=k/14*Math.PI*2;
+      ell(g,x+Math.cos(a)*r*0.62,y+Math.sin(a)*r*0.62,r*0.42,r*0.2,k%2?c1:c2,a);}circ(g,x,y,r*0.3,'#e8a13a');};
+    mum(84,152,54,'#f4c542','#f9dc7a');mum(162,196,38,'#fff','#f2e3ae');
+  }else if(m===9){ /* 紅葉 */
+    branch(g,[[24,332],[84,200],[72,96]],11);branch(g,[[80,210],[158,158],[198,172]],8);branch(g,[[74,120],[150,80],[192,52]],7);
+    [[72,90],[150,78],[194,50],[158,156],[200,170],[104,128],[46,182],[128,196]].forEach(([x,y],i)=>
+      mapleLeaf(g,x,y,i%2?30:38,i*0.8,['#d83a2e','#e86a2e','#c21807'][i%3]));
+  }else if(m===10){ /* 柳 */
+    branch(g,[[0,44],[110,28],[220,46]],12);
+    for(let i=0;i<13;i++){const x=14+i*16,len=170+((i*47)%90);
+      g.strokeStyle=i%2?'#55a04a':'#3e8a44';g.lineWidth=5;g.lineCap='round';
+      g.beginPath();g.moveTo(x,40);g.quadraticCurveTo(x+14,40+len*0.55,x+4,40+len);g.stroke();}
+  }else{ /* 桐 */
+    [[52,240],[172,232],[64,110],[168,104]].forEach(([x,y],i)=>leafShape(g,x,y,52,i*1.4,'#4a8a44'));
+    [[86,128],[142,92],[118,178]].forEach(([x,y])=>{
+      for(let i=0;i<8;i++)circ(g,x+((i*37)%44)-22,y+((i*29)%52)-10,13,i%2?'#8b6fd8':'#a98fe8');});
+  }
+}
+function special(g,id){
+  const{m,i,type}=ci(id);
+  if(type==='r'||type==='b'||type==='s'){ /* 短冊 */
+    const col=type==='b'?'#2456c8':'#d8283f';
+    g.save();g.translate(168,86);g.rotate(0.05);
+    g.fillStyle=col;rrPath(g,-19,0,38,176,5);g.fill();
+    g.strokeStyle='#00000033';g.lineWidth=3;rrPath(g,-19,0,38,176,5);g.stroke();
+    if(type!=='s'){g.strokeStyle='#ffffffcc';g.lineWidth=4;g.lineCap='round';
+      for(let k=0;k<4;k++){g.beginPath();g.moveTo(-8,30+k*36);g.lineTo(8,30+k*36);g.stroke();}}
+    g.restore();return;
+  }
+  if(id===0){circ(g,158,84,40,'#d8283f');bird(g,104,196,1.25,'#ffffff','#dfe6ee'); /* 松に鶴 */
+    g.strokeStyle='#e8a13a';g.lineWidth=5;g.beginPath();g.moveTo(96,224);g.lineTo(92,268);g.moveTo(116,222);g.lineTo(122,266);g.stroke();
+    circ(g,140,172,8,'#d8283f');}
+  else if(id===8){ /* 桜に幕 */
+    g.fillStyle='#c2183f';g.fillRect(14,196,192,118);
+    g.fillStyle='#fff';for(let k=0;k<5;k++)g.fillRect(30+k*38,196,13,118);
+    g.fillStyle='#8f0f2e';g.fillRect(14,196,192,14);
+    circ(g,66,252,15,'#f4c542');circ(g,154,252,15,'#f4c542');}
+  else if(id===28){circ(g,150,92,44,'#f4c542');circ(g,150,92,44,'#00000000'); /* 芒に月 */
+    g.strokeStyle='#d89a1e';g.lineWidth=4;g.beginPath();g.arc(150,92,44,0,7);g.stroke();
+    ell(g,96,128,52,15,'#ffffffbb');ell(g,182,140,44,13,'#ffffffaa');}
+  else if(id===40){ /* 柳に小野道風（雨と傘） */
+    g.strokeStyle='#7aa7c8';g.lineWidth=4;g.lineCap='round';
+    for(let k=0;k<16;k++){const x=18+(k*41)%190,y=120+(k*53)%150;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x-9,y+26);g.stroke();}
+    g.fillStyle='#d8283f';g.beginPath();g.arc(108,196,66,Math.PI,0);g.closePath();g.fill();
+    g.strokeStyle='#5b3a22';g.lineWidth=6;g.beginPath();g.moveTo(108,196);g.lineTo(118,292);g.stroke();
+    circ(g,108,222,17,'#f2c9a0');g.fillStyle='#2e4a7a';
+    g.beginPath();g.moveTo(88,316);g.lineTo(96,240);g.lineTo(122,240);g.lineTo(132,316);g.closePath();g.fill();}
+  else if(id===44){ /* 桐に鳳凰 */
+    bird(g,104,168,1.35,'#e86a2e','#c2185b');
+    g.strokeStyle='#2456c8';g.lineWidth=9;g.lineCap='round';
+    g.beginPath();g.moveTo(58,196);g.quadraticCurveTo(20,258,38,312);g.stroke();
+    g.strokeStyle='#3ddc97';g.beginPath();g.moveTo(72,202);g.quadraticCurveTo(52,268,84,314);g.stroke();
+    g.strokeStyle='#f4c542';g.beginPath();g.moveTo(150,138);g.quadraticCurveTo(176,104,170,72);g.stroke();
+    circ(g,170,68,9,'#f4c542');}
+  else if(id===4)bird(g,118,150,1.05,'#a8bf5e','#7a9a3e'); /* 梅に鶯 */
+  else if(id===12){circ(g,176,62,24,'#f4e3ae');bird(g,102,140,1.1,'#4a4a6a','#2e2e4a');} /* 藤にホトトギス */
+  else if(id===16){ /* 菖蒲に八橋 */
+    g.fillStyle='#7ab8d8';g.fillRect(14,262,192,52);
+    g.strokeStyle='#c2183f';g.lineWidth=15;g.lineCap='round';
+    g.beginPath();g.moveTo(18,282);g.quadraticCurveTo(110,226,202,282);g.stroke();
+    g.strokeStyle='#8f0f2e';g.lineWidth=5;
+    [52,110,168].forEach(x=>{g.beginPath();g.moveTo(x,262);g.lineTo(x,300);g.stroke();});}
+  else if(id===20){ /* 牡丹に蝶 */
+    g.save();g.translate(140,96);g.rotate(-0.3);
+    ell(g,-24,-14,28,17,'#5b8def',-0.6);ell(g,24,-14,28,17,'#5b8def',0.6);
+    ell(g,-20,16,22,14,'#f28ba0',0.6);ell(g,20,16,22,14,'#f28ba0',-0.6);
+    ell(g,0,0,7,26,'#2e2e4a');circ(g,0,-28,8,'#2e2e4a');g.restore();}
+  else if(id===24){ /* 萩に猪 */
+    ell(g,110,238,62,40,'#7a5a3e');circ(g,168,228,27,'#8a6a4a');
+    ell(g,192,240,15,11,'#c9a0a0');circ(g,172,220,4,'#1a1a1a');
+    g.fillStyle='#5b4028';for(let k=0;k<7;k++){g.beginPath();
+      g.moveTo(62+k*15,206);g.lineTo(70+k*15,182);g.lineTo(78+k*15,208);g.closePath();g.fill();}
+    g.strokeStyle='#5b4028';g.lineWidth=10;g.lineCap='round';
+    [76,102,134,156].forEach(x=>{g.beginPath();g.moveTo(x,270);g.lineTo(x,306);g.stroke();});
+    g.strokeStyle='#5b4028';g.lineWidth=5;g.beginPath();g.moveTo(50,230);g.quadraticCurveTo(28,250,36,276);g.stroke();}
+  else if(id===29){ /* 芒に雁 */
+    const goose=(x,y,s)=>{g.strokeStyle='#3a3a4a';g.lineWidth=6*s;g.lineCap='round';
+      g.beginPath();g.moveTo(x-30*s,y);g.quadraticCurveTo(x-12*s,y-16*s,x,y);
+      g.quadraticCurveTo(x+12*s,y-16*s,x+30*s,y);g.stroke();};
+    goose(72,96,1);goose(140,66,0.8);goose(162,124,0.65);}
+  else if(id===32){ /* 菊に盃 */
+    ell(g,110,292,74,16,'#00000022');
+    g.fillStyle='#c2183f';g.beginPath();g.moveTo(38,222);g.quadraticCurveTo(110,308,182,222);
+    g.quadraticCurveTo(110,248,38,222);g.closePath();g.fill();
+    ell(g,110,222,72,17,'#fff3d6');ell(g,110,222,56,12,'#f9dc7a');
+    flower(g,110,262,17,'#f4c542','#fff',6);}
+  else if(id===36){ /* 紅葉に鹿 */
+    ell(g,104,240,54,34,'#b07a4a');circ(g,158,196,21,'#c08a56');
+    ell(g,176,204,13,9,'#e0b890');circ(g,162,190,4,'#1a1a1a');
+    g.strokeStyle='#8a5a2e';g.lineWidth=6;g.lineCap='round';
+    [[150,178],[166,176]].forEach(([x,y])=>{g.beginPath();g.moveTo(x,y);g.lineTo(x-8,y-34);
+      g.moveTo(x-4,y-18);g.lineTo(x-20,y-30);g.moveTo(x-6,y-26);g.lineTo(x+8,y-40);g.stroke();});
+    g.strokeStyle='#9a6a3e';g.lineWidth=9;
+    [72,96,128,146].forEach(x=>{g.beginPath();g.moveTo(x,266);g.lineTo(x,310);g.stroke();});
+    [[88,232],[116,248],[102,222]].forEach(([x,y])=>circ(g,x,y,6,'#fff3e0'));}
+  else if(id===41){ /* 柳に燕 */
+    g.save();g.translate(118,150);g.rotate(0.25);
+    ell(g,0,0,38,17,'#2e3a5a',-0.2);ell(g,8,7,26,11,'#ffffff',-0.2);
+    circ(g,34,-8,12,'#2e3a5a');circ(g,38,-11,3,'#fff');
+    g.fillStyle='#2e3a5a';g.beginPath();g.moveTo(-30,2);g.lineTo(-76,26);g.lineTo(-34,14);
+    g.lineTo(-72,-12);g.closePath();g.fill();
+    ell(g,-2,-16,30,11,'#3a4a72',-0.7);g.restore();}
+}
+const TYPE_BADGE={h:['光','#c8912a'],t:['種','#3e8a44'],r:['短','#d8283f'],b:['短','#2456c8'],s:['短','#8a7a6a'],k:['カ','#9a958c']};
+function drawCard(g,id){ /* 220x340 の座標系で描く */
+  rrPath(g,2,2,216,336,16);g.fillStyle='#191919';g.fill();
+  g.save();rrPath(g,11,11,198,318,10);g.clip();
+  if(id==null){ /* 裏面 */
+    const gr=g.createRadialGradient(110,150,20,110,170,240);
+    gr.addColorStop(0,'#e03a4e');gr.addColorStop(1,'#8f0f2e');g.fillStyle=gr;g.fillRect(0,0,220,340);
+    g.strokeStyle='#f4c542';g.lineWidth=5;g.beginPath();g.arc(110,170,58,0,7);g.stroke();
+    flower(g,110,170,42,'#ffffffcc','#f4c542');
+  }else{
+    const m=id>>2,gr=g.createLinearGradient(0,0,0,340);
+    gr.addColorStop(0,SKY[m][0]);gr.addColorStop(1,SKY[m][1]);g.fillStyle=gr;g.fillRect(0,0,220,340);
+    ell(g,110,368,190,86,GROUND[m]);
+    plant(g,m);special(g,id);
+    /* 月ラベル */
+    g.fillStyle='#191919cc';rrPath(g,16,16,52,30,9);g.fill();
+    g.fillStyle='#fff';g.font='800 19px "M PLUS Rounded 1c",sans-serif';
+    g.textAlign='center';g.textBaseline='middle';g.fillText((m+1)+'月',42,32);
+    /* 種類バッジ */
+    const[label,col]=TYPE_BADGE[ci(id).type];
+    circ(g,188,302,21,col);g.strokeStyle='#fff';g.lineWidth=3.5;
+    g.beginPath();g.arc(188,302,21,0,7);g.stroke();
+    g.fillStyle='#fff';g.font='800 21px "M PLUS Rounded 1c",sans-serif';g.fillText(label,188,304);
+  }
+  g.restore();
+  rrPath(g,11,11,198,318,10);g.strokeStyle='#00000026';g.lineWidth=2;g.stroke();
+}
+const imgCache=new Map();
+function cardImg(id){
+  const key=id==null?'back':id;
+  if(imgCache.has(key))return imgCache.get(key);
+  const cv=document.createElement('canvas');cv.width=220;cv.height=340;
+  drawCard(cv.getContext('2d'),id);
+  const url=cv.toDataURL();imgCache.set(key,url);return url;
+}
+/* ===== 表示共通（選択状態はクライアント側だけに持つ） ===== */
+let sel=null,selKey='',lastArgs=null,shownEv=-1;
+function matchesOf(s,card){return s.field.filter(id=>(id>>2)===(card>>2));}
+function handleAct(act,s,me,onCell){
+  if(s.over||s.turn!==me)return;
+  if(s.phase==='drawChoice'&&act.a==='field'){
+    if(matchesOf(s,s.drawn).includes(act.card)){Kit.buzz(8);onCell({a:'drawPick',target:act.card});}
+    return;
+  }
+  if(s.phase!=='play')return;
+  if(act.a==='hand'){
+    if(!s.hands[me].includes(act.card))return;
+    if(sel===act.card){
+      if(matchesOf(s,act.card).length===0){sel=null;Kit.buzz(8);onCell({a:'play',card:act.card,target:null});}
+    }else{sel=act.card;Kit.sfx.tap();Kit.buzz(5);rerender();}
+  }else if(act.a==='field'&&sel!=null){
+    if((act.card>>2)===(sel>>2)){
+      const card=sel;sel=null;Kit.buzz(8);onCell({a:'play',card,target:act.card});
+    }
+  }
+}
+function rerender(){if(lastArgs)renderBoard(...lastArgs);}
+function playersHTML(s,me,mode){
+  return Kit.players([me,1-me].map(p=>({
+    name:Kit.who(p,me,mode)+(p===s.dealer?'（親）':''),
+    sub:s.round+'/'+s.rounds+'月'+(s.koi[p]?'・こいこい'+s.koi[p]+'回':''),
+    score:s.scores[p]+'点',on:!s.over&&s.turn===p,
+    av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')})));
+}
+function yakuHTML(s,me,mode){
+  const order={h:0,t:1,r:2,b:2,s:2,k:3};
+  return[1-me,me].map(p=>{
+    const y=yakuOf(s.taken[p]);
+    const chips=y.list.length?y.list.map(v=>'<span class="chip">'+v.name+' '+v.pts+'</span>').join('')
+      :'<span class="chip none">役なし</span>';
+    const taken=[...s.taken[p]].sort((a,b)=>order[ci(a).type]-order[ci(b).type]||a-b)
+      .map(id=>'<img src="'+cardImg(id)+'" alt="'+(ci(id).m+1)+'月'+MONTH_NAMES[ci(id).m]+'">').join('');
+    const pts=y.total>=7?y.total+'点→'+scorePoints(y.total)+'点':y.total+'点';
+    return'<div class="yk"><div class="hd"><span>'+Kit.who(p,me,mode)+'の役</span>'+
+      '<span class="pts">'+pts+'<small>（あがり時）</small></span></div>'+
+      '<div class="chips">'+chips+'</div>'+
+      '<div class="taken">'+(taken||'<span class="empty">取った札はまだない</span>')+'</div></div>';
+  }).join('');
+}
+function barHTML(s,me,mode){
+  const my=!s.over&&s.turn===me;
+  let h='<span class="c3info">山札 '+s.deck.length+'枚・'+s.round+'/'+s.rounds+'月</span>';
+  if(s.phase==='choose'&&my){
+    const y=yakuOf(s.taken[me]);
+    h+='<span class="c3info accent">役ができた！ '+y.list.map(v=>v.name).join('・')+'（'+scorePoints(y.total)+'点）</span>'+
+      '<button class="btn koi" data-bar="koi">こいこい</button>'+
+      '<button class="btn primary" data-bar="agari">あがり（'+scorePoints(y.total)+'点）</button>';
+  }else if(s.phase==='roundEnd'){
+    const r=s.roundResult;
+    h+='<span class="c3info accent">'+(r.winner==null?'流局':Kit.who(r.winner,me,mode)+'のあがり')+
+      '：'+r.label+' '+r.pts+'点</span>'+
+      (my?'<button class="btn primary" data-bar="next">次の月へ</button>'
+         :'<span class="c3info">相手が進めるのを待ってる…</span>');
+  }else if(my&&s.phase==='drawChoice'){
+    h+='<span class="c3info accent">山札から'+(ci(s.drawn).m+1)+'月（'+MONTH_NAMES[ci(s.drawn).m]+'）！ 合わせる札を選ぼう</span>';
+  }else if(my&&s.phase==='play'){
+    if(sel!=null&&matchesOf(s,sel).length===0)
+      h+='<button class="btn primary" data-bar="place">場に出す</button>';
+    else if(sel!=null)h+='<span class="c3info accent">光っている場の札をタップ</span>';
+    else h+='<span class="c3info">手札を選ぼう</span>';
+  }
+  return h;
+}
+function wireBar(el,s,me,onCell){
+  el.querySelectorAll('[data-bar]').forEach(b=>b.onclick=()=>{
+    Kit.buzz(8);
+    if(b.dataset.bar==='koi')onCell({a:'choose',koi:true});
+    else if(b.dataset.bar==='agari')onCell({a:'choose',koi:false});
+    else if(b.dataset.bar==='next')onCell({a:'next'});
+    else if(b.dataset.bar==='place'&&sel!=null){const c=sel;sel=null;onCell({a:'play',card:c,target:null});}
+  });
+}
+function ensureStructure(el){
+  if(!el.querySelector('.c3wrap')){
+    el.innerHTML='<div class="c3wrap"><div class="pls"></div><div class="boardhost"></div></div>'+
+      '<div class="yakup"></div><div class="c3bar"></div>';
+  }
+}
+function fillCommon(el,s,me,mode,onCell){
+  el.querySelector('.pls').innerHTML=playersHTML(s,me,mode);
+  el.querySelector('.yakup').innerHTML=yakuHTML(s,me,mode);
+  const bar=el.querySelector('.c3bar');bar.innerHTML=barHTML(s,me,mode);wireBar(bar,s,me,onCell);
+}
+function renderDOM(el,s,me,mode,onCell){
+  ensureStructure(el);fillCommon(el,s,me,mode,onCell);
+  const host=el.querySelector('.boardhost');
+  const my=!s.over&&s.turn===me;
+  const glowField=my&&s.phase==='drawChoice'?matchesOf(s,s.drawn)
+    :(my&&s.phase==='play'&&sel!=null?matchesOf(s,sel):[]);
+  const cardBtn=(id,cls,act)=>'<button class="hfcard '+cls+'" '+(act?'data-act="'+act+'" data-card="'+id+'"':'disabled')+
+    ' aria-label="'+(id==null?'裏向きの札':(ci(id).m+1)+'月'+MONTH_NAMES[ci(id).m])+'"><img src="'+cardImg(id)+'" alt=""></button>';
+  let h='<div class="domboard"><div class="lb"><span>'+Kit.who(1-me,me,mode)+'の手札</span><span>'+s.hands[1-me].length+'枚</span></div>';
+  h+='<div class="domrow opp">'+s.hands[1-me].map(()=>cardBtn(null,'')).join('')+'</div>';
+  h+='<div class="deckinfo">山札 '+s.deck.length+'枚'+
+    (s.phase==='drawChoice'?'　めくった札：<img src="'+cardImg(s.drawn)+'" style="width:38px;height:59px;border-radius:4px;vertical-align:middle" alt="">':'')+'</div>';
+  h+='<div class="domrow field">'+s.field.map(id=>
+    cardBtn(id,glowField.includes(id)?'ok glow':'',glowField.includes(id)?'field':null)).join('')+'</div>';
+  h+='<div class="lb"><span>あなたの手札</span><span>'+s.hands[me].length+'枚</span></div>';
+  h+='<div class="domrow">'+s.hands[me].map(id=>{
+    const ok=my&&s.phase==='play';
+    const cls=(ok?'ok ':'')+(sel===id?'sel glow':'')+(!ok?'dim':'');
+    return cardBtn(id,cls,ok?'hand':null);}).join('')+'</div></div>';
+  host.innerHTML=h;
+  host.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>
+    handleAct({a:b.dataset.act,card:+b.dataset.card},s,me,onCell));
+}
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   読み込めない・WebGLが使えない環境では、DOM版(renderDOM)で表示する */
+const C3={st:'idle',args:null,
+  use(el,s,me,mode,onCell){
+    this.args=[el,s,me,mode,onCell];
+    if(this.st==='idle'){this.st='loading';this.load();}
+    if(this.st!=='ready')return false;
+    this.draw(el,s,me,mode,onCell);return true;},
+  async load(){
+    try{
+      const T=await import('three');const{RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      const{RoundedBoxGeometry}=await import('three/addons/geometries/RoundedBoxGeometry.js');
+      this.init(T,RoomEnvironment,RoundedBoxGeometry);this.st='ready';
+      if(this.args)rerender();
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment,RoundedBoxGeometry){
+    const R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();const pm=new T.PMREMGenerator(R);
+    sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;sc.environmentIntensity=0.5;
+    const cam=new T.PerspectiveCamera(28,1,0.1,100);
+    const sun=new T.DirectionalLight(0xfff1dc,2.7);sun.position.set(-6,9,5);sun.castShadow=true;
+    sun.shadow.mapSize.set(1024,1024);
+    Object.assign(sun.shadow.camera,{left:-8,right:8,top:7,bottom:-7,near:1,far:40});
+    sun.shadow.radius=4;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+    const fill=new T.DirectionalLight(0xdfeaff,0.35);fill.position.set(6,5,-4);
+    sc.add(sun,fill,new T.HemisphereLight(0xffffff,0x24402e,0.28));
+    /* テーブル（木枠＋緑フェルト） */
+    const wc=document.createElement('canvas');wc.width=512;wc.height=128;{const g=wc.getContext('2d');
+      g.fillStyle='#5e3a1e';g.fillRect(0,0,512,128);
+      for(let i=0;i<90;i++){const y=Math.random()*128;g.strokeStyle=Math.random()<0.5?'#00000026':'#ffb36b1f';
+        g.lineWidth=1+Math.random()*2.4;g.beginPath();g.moveTo(0,y);
+        for(let x=0;x<=512;x+=64)g.lineTo(x,y+Math.sin(x/90+i)*2.5);g.stroke();}}
+    const woodTex=new T.CanvasTexture(wc);woodTex.wrapS=woodTex.wrapT=T.RepeatWrapping;
+    woodTex.repeat.set(2,2);woodTex.colorSpace=T.SRGBColorSpace;woodTex.anisotropy=8;
+    const wood=new T.MeshStandardMaterial({map:woodTex,roughness:0.42,envMapIntensity:0.5});
+    let wide=false;
+    const tableGeo={p:new RoundedBoxGeometry(8.1,0.42,10.9,3,0.1),w:new RoundedBoxGeometry(11.9,0.42,8.6,3,0.1)};
+    const table=new T.Mesh(tableGeo.p,wood);table.position.y=-0.22;table.castShadow=true;table.receiveShadow=true;sc.add(table);
+    const catcher=new T.Mesh(new T.PlaneGeometry(34,34),new T.ShadowMaterial({opacity:0.38}));
+    catcher.rotation.x=-Math.PI/2;catcher.position.y=-0.85;catcher.receiveShadow=true;sc.add(catcher);
+    const feltTexture=(w,h)=>{const fc=document.createElement('canvas');fc.width=w;fc.height=h;const g=fc.getContext('2d');
+      const gr=g.createRadialGradient(w/2,h/2,80,w/2,h/2,Math.max(w,h)*0.74);
+      gr.addColorStop(0,'#22784a');gr.addColorStop(0.65,'#17663d');gr.addColorStop(1,'#0d4529');
+      g.fillStyle=gr;g.fillRect(0,0,w,h);
+      for(let i=0;i<w*h/20;i++){g.fillStyle=Math.random()<0.5?'#ffffff0d':'#00000016';
+        g.fillRect(Math.random()*w,Math.random()*h,1.5,1.5);}
+      const cr=Math.min(w,h)*0.21;
+      g.strokeStyle='#ffd23f2e';g.lineWidth=3;g.beginPath();g.arc(w/2,h/2,cr,0,7);g.stroke();
+      g.strokeStyle='#ffffff14';g.lineWidth=2;g.beginPath();g.arc(w/2,h/2,cr*0.88,0,7);g.stroke();
+      g.globalAlpha=0.13;flower(g,w/2,h/2,cr*0.52,'#ffb8cc','#ffd23f');g.globalAlpha=1;
+      const t=new T.CanvasTexture(fc);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;};
+    const feltTex={p:feltTexture(660,900),w:feltTexture(1120,790)};
+    const feltGeo={p:new T.PlaneGeometry(7.6,10.4),w:new T.PlaneGeometry(11.4,8.1)};
+    const felt=new T.Mesh(feltGeo.p,new T.MeshStandardMaterial({map:feltTex.p,roughness:0.98,envMapIntensity:0.25}));
+    felt.rotation.x=-Math.PI/2;felt.position.y=0.005;felt.receiveShadow=true;sc.add(felt);
+    /* 札テクスチャ（自作描画をCanvasTextureに） */
+    const texCache=new Map();
+    function cardTex(id){
+      const key=id==null?'back':id;
+      if(texCache.has(key))return texCache.get(key);
+      const cv=document.createElement('canvas');cv.width=220;cv.height=340;
+      drawCard(cv.getContext('2d'),id);
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+      texCache.set(key,t);return t;
+    }
+    const CW=0.8,CH=1.24,CT=0.035;
+    const bodyG=new T.BoxGeometry(CW-0.02,CT,CH-0.02),faceG=new T.PlaneGeometry(CW,CH);
+    const edgeM=new T.MeshStandardMaterial({color:0x2a2a2a,roughness:0.55});
+    /* 札48枚ぶんのメッシュ（IDで固定し、移動をアニメーションさせる） */
+    const meshes=[];
+    for(let id=0;id<48;id++){
+      const grp=new T.Group();
+      const body=new T.Mesh(bodyG,edgeM);body.castShadow=true;grp.add(body);
+      const top=new T.Mesh(faceG,new T.MeshStandardMaterial({map:cardTex(id),roughness:0.34,transparent:true,envMapIntensity:0.6}));
+      top.rotation.x=-Math.PI/2;top.position.y=CT/2+0.002;grp.add(top);
+      const bot=new T.Mesh(faceG,new T.MeshStandardMaterial({map:cardTex(null),roughness:0.34,transparent:true,envMapIntensity:0.6}));
+      bot.rotation.x=Math.PI/2;bot.position.y=-CT/2-0.002;grp.add(bot);
+      grp.userData={id,top,face:true,act:null,target:null,flip:0};
+      grp.visible=false;sc.add(grp);meshes.push(grp);
+    }
+    /* 光る下敷き（選べる札） */
+    const glows=[];
+    for(let i=0;i<16;i++){
+      const m=new T.Mesh(new T.PlaneGeometry(CW+0.16,CH+0.16),
+        new T.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:0.55,depthWrite:false}));
+      m.rotation.x=-Math.PI/2;m.renderOrder=2;m.visible=false;sc.add(m);glows.push(m);
+    }
+    /* 配置計算 */
+    function placements(s,me){
+      const P=new Map();
+      const my=!s.over&&s.turn===me;
+      const glowField=my&&s.phase==='drawChoice'?matchesOf(s,s.drawn)
+        :(my&&s.phase==='play'&&sel!=null?matchesOf(s,sel):[]);
+      const put=(id,x,z,o)=>P.set(id,Object.assign({x,z,y:0.05,rot:0,scale:1,face:true,act:null,glow:false},o||{}));
+      /* 相手の手札（裏向き） */
+      const oh=s.hands[1-me];
+      oh.forEach((id,k)=>{
+        const sp=wide?0.64:0.56,x=(k-(oh.length-1)/2)*sp;
+        put(id,x,wide?-3.42:-4.62,{face:false,scale:wide?0.82:0.74,rot:(k-(oh.length-1)/2)*0.03,y:0.05+k*0.004});
+      });
+      /* 場 */
+      const cols=wide?6:4;
+      s.field.forEach((id,k)=>{
+        const col=k%cols,row=(k/cols)|0,rows=Math.ceil(s.field.length/cols);
+        const x=(col-(Math.min(cols,s.field.length-row*cols)-1)/2)*(wide?0.98:1.06);
+        const z=(row-(rows-1)/2)*(wide?1.48:1.52);
+        put(id,x,z,{act:glowField.includes(id)?{a:'field',card:id}:null,glow:glowField.includes(id),
+          y:glowField.includes(id)?0.12:0.05});
+      });
+      /* 山札（上の4枚だけ見せる） */
+      const dk=s.deck.slice(-4);
+      dk.forEach((id,k)=>put(id,(wide?-4.72:-3.05)-k*0.014,(wide?-0.85:0)+k*0.014,
+        {face:false,y:0.05+k*0.045,rot:0.03*k}));
+      /* めくった札 */
+      if(s.phase==='drawChoice'&&s.drawn!=null)
+        put(s.drawn,wide?-4.72:3.05,wide?1.15:0,{scale:1.08,y:0.3,glow:true});
+      /* 取り札（種類ごとに重ねる） */
+      const order={h:0,t:1,r:2,b:2,s:2,k:3};
+      [me,1-me].forEach(p=>{
+        const mine=p===me,groups=[[],[],[],[]];
+        [...s.taken[p]].sort((a,b)=>order[ci(a).type]-order[ci(b).type]||a-b)
+          .forEach(id=>groups[order[ci(id).type]].push(id));
+        groups.forEach((ids,gi)=>ids.forEach((id,k)=>{
+          if(wide){
+            const x=3.92+gi*0.52,z=(mine?3.28:-3.28)+(mine?-1:1)*Math.min(k,9)*0.33;
+            put(id,x,z,{scale:0.54,y:0.04+k*0.012});
+          }else{
+            const x=-2.62+gi*1.75+Math.min(k,7)*0.17,z=mine?3.42:-3.62;
+            put(id,x,z,{scale:0.5,y:0.04+k*0.012});
+          }
+        }));
+      });
+      /* 自分の手札 */
+      const mh=s.hands[me];
+      mh.forEach((id,k)=>{
+        const sp=wide?0.94:0.87,x=(k-(mh.length-1)/2)*sp,isSel=sel===id;
+        put(id,x,(wide?3.18:4.5)-(isSel?0.3:0),{
+          scale:wide?1.04:0.96,y:isSel?0.34:0.06+k*0.003,glow:isSel,
+          act:my&&s.phase==='play'?{a:'hand',card:id}:null});
+      });
+      return P;
+    }
+    let dirty=true,snapNext=true;
+    function sync(s,me){
+      const P=placements(s,me);
+      let gi=0;
+      meshes.forEach(grp=>{
+        const id=grp.userData.id,p=P.get(id);
+        if(!p){grp.visible=false;grp.userData.act=null;grp.userData.target=null;return;}
+        grp.visible=true;grp.userData.act=p.act;
+        grp.userData.target={x:p.x,y:p.y,z:p.z,rot:p.rot,scale:p.scale};
+        if(grp.userData.face!==p.face){
+          grp.userData.face=p.face;grp.userData.flip=1;
+          grp.userData.top.material.map=cardTex(p.face?id:null);
+          grp.userData.top.material.needsUpdate=true;
+        }
+        if(snapNext){
+          grp.position.set(p.x,p.y,p.z);grp.rotation.set(0,p.rot,0);grp.scale.setScalar(p.scale);
+        }
+        if(p.glow&&gi<glows.length){
+          const m=glows[gi++];m.visible=true;
+          m.position.set(p.x,0.03,p.z);m.scale.setScalar(p.scale);
+        }
+      });
+      for(;gi<glows.length;gi++)glows[gi].visible=false;
+      snapNext=false;dirty=true;
+    }
+    function applyLayout(){
+      const k=wide?'w':'p';
+      table.geometry=tableGeo[k];felt.geometry=feltGeo[k];
+      felt.material.map=feltTex[k];felt.material.needsUpdate=true;
+      snapNext=true;dirty=true;
+      const a=C3.args;if(a)sync(a[1],a[2]);
+    }
+    const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
+    function fit(){
+      const w=host.clientWidth||300,h=host.clientHeight||300;
+      R.setSize(w,h,false);cam.aspect=w/h;
+      const nw=w/h>=1.08;
+      if(nw!==wide){wide=nw;applyLayout();}
+      const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+      const dW=((wide?12.3:8.5)/2)/Math.tan(hf/2),dH=((wide?9.2:11.5)/2)/Math.tan(vf/2);
+      const d=Math.max(dW,dH)*1.02,ang=1.40; /* 仰角約80°（ほぼ真上） */
+      cam.position.set(0,Math.sin(ang)*d,Math.cos(ang)*d+0.05);
+      cam.lookAt(0,0,0.05);cam.updateProjectionMatrix();dirty=true;
+    }
+    new ResizeObserver(fit).observe(host);
+    const ray=new T.Raycaster(),ndc=new T.Vector2();
+    function pick(e){
+      const b=R.domElement.getBoundingClientRect();
+      ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+      ray.setFromCamera(ndc,cam);
+      const targets=[];
+      meshes.forEach(grp=>{if(grp.visible&&grp.userData.act)
+        grp.traverse(o=>{if(o.isMesh){o.userData.act=grp.userData.act;targets.push(o);}});});
+      const hit=ray.intersectObjects(targets,false)[0];
+      return hit?hit.object.userData.act:null;
+    }
+    host.addEventListener('click',e=>{
+      const a=C3.args;if(!a)return;
+      const act=pick(e);if(act)handleAct(act,a[1],a[2],a[4]);
+    });
+    host.addEventListener('pointermove',e=>{
+      if(e.pointerType==='mouse')host.style.cursor=pick(e)?'pointer':'default';
+    });
+    let tPrev=performance.now(),lastRender=0;
+    function loop(t){
+      requestAnimationFrame(loop);
+      const dt=Math.min(0.05,(t-tPrev)/1000);tPrev=t;
+      if(!host.isConnected)return;
+      let moving=false;
+      meshes.forEach(grp=>{
+        const tg=grp.userData.target;
+        if(!grp.visible||!tg)return;
+        const k=1-Math.pow(0.0001,dt); /* なめらかに追従 */
+        const dx=tg.x-grp.position.x,dy=tg.y-grp.position.y,dz=tg.z-grp.position.z;
+        if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>0.01){
+          grp.position.x+=dx*k;grp.position.y+=dy*k;grp.position.z+=dz*k;moving=true;
+        }else grp.position.set(tg.x,tg.y,tg.z);
+        const sc=grp.scale.x+(tg.scale-grp.scale.x)*k;
+        if(Math.abs(sc-tg.scale)>0.002)moving=true;
+        grp.scale.setScalar(sc);
+        grp.rotation.y+=(tg.rot-grp.rotation.y)*k;
+        if(grp.userData.flip>0){
+          grp.userData.flip=Math.max(0,grp.userData.flip-dt*2.6);
+          grp.rotation.x=Math.sin(grp.userData.flip*Math.PI)*0.9;moving=true;
+        }else grp.rotation.x=0;
+      });
+      const glowOn=glows.some(m=>m.visible);
+      if(glowOn){
+        const o=0.42+Math.sin(t/180)*0.2;
+        glows.forEach(m=>{if(m.visible)m.material.opacity=o;});
+      }
+      /* 光の明滅だけのフレームは間引く（影も描き直さない） */
+      if(dirty||moving||(glowOn&&t-lastRender>80)){
+        if(dirty||moving)R.shadowMap.needsUpdate=true;
+        R.render(sc,cam);dirty=false;lastRender=t;
+      }
+    }
+    requestAnimationFrame(loop);
+    C3.debug={meshes,cam,R,host}; /* 検証用 */
+    this.draw=(el,s,me,mode,onCell)=>{
+      ensureStructure(el);fillCommon(el,s,me,mode,onCell);
+      const bh=el.querySelector('.boardhost');
+      if(!bh.contains(host)){bh.innerHTML='';bh.appendChild(host);requestAnimationFrame(fit);}
+      sync(s,me);
+    };
+  }
+};
+function renderBoard(el,s,me,mode,onCell){
+  lastArgs=[el,s,me,mode,onCell];
+  const key=s.round+'-'+s.turn+'-'+s.hands[me].length+'-'+s.phase;
+  if(key!==selKey){selKey=key;if(s.turn!==me||s.phase!=='play')sel=null;}
+  if(sel!=null&&!s.hands[me].includes(sel))sel=null;
+  if(s.ev&&s.ev.n!==shownEv){
+    const fresh=shownEv>=0;shownEv=s.ev.n;
+    if(fresh){
+      const t=s.ev.t;
+      if(t==='take'||t==='drawTake')Kit.sfx.pop();
+      else if(t==='place'||t==='drawPlace')Kit.sfx.card();
+      else if(t==='drawChoice')Kit.sfx.flip();
+      else if(t==='koi'){Kit.sfx.good();Kit.toast('こいこい！');}
+      else if(t==='yaku')Kit.sfx.good();
+      else if(t==='roundEnd'&&!s.over){
+        const r=s.roundResult;
+        Kit.toast(r.winner==null?'流局':(r.winner===me?'あがり！ ':'')+r.label+' '+r.pts+'点',1900);
+        if(r.winner===me)Kit.sfx.fanfare();else if(r.winner!=null)Kit.sfx.sad();
+      }
+    }
+  }
+  if(!C3.use(el,s,me,mode,onCell))renderDOM(el,s,me,mode,onCell);
+  const st=document.getElementById('status');
+  if(st&&!document.body.classList.contains('menu'))
+    st.innerHTML='<span class="dot"></span><span>'+statusText(s,me,mode)+'</span>';
+}
+function statusText(s,me,mode){
+    if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+    if(mode==='host'&&s.n===0&&s.turn!==me)return'相手の参加を待っています…';
+    if(s.phase==='roundEnd'){
+      const r=s.roundResult;
+      return r.winner==null?'流局（親権1点）':Kit.who(r.winner,me,mode)+'のあがり：'+r.label+' '+r.pts+'点';
+    }
+    if(s.turn!==me)return Kit.who(s.turn,me,mode)+'の番'+(s.phase==='choose'?'（こいこい判断中）':'');
+    if(s.phase==='choose')return'役ができた！ こいこい？ あがり？';
+    if(s.phase==='drawChoice')return'山札は'+(ci(s.drawn).m+1)+'月。合わせる札を選ぼう';
+    if(sel!=null)return matchesOf(s,sel).length?'光っている場の札をタップ':'合う札がない。「場に出す」を押そう';
+    return'あなたの番：手札を選ぼう';
+}
+Kit.option('months','月数',[['3','3ヶ月'],['6','6ヶ月'],['12','12ヶ月']],'6');
+GameApp({
+  id:'hana',
+  newState(){sel=null;shownEv=-1;return newGame(+(Kit.opt('months')||6));},
+  apply:applyMove,
+  cpuMove(s,level){return cpuMoveFor(s,1,level);},
+  status:statusText,
+  result(s,me,mode){
+    const dt=s.rounds+'ヶ月対戦　<b>'+s.scores[me]+'</b> 対 <b>'+s.scores[1-me]+'</b> 点';
+    if(s.win===-1)return{kind:'draw',em:'🌸',title:'引き分け',detail:dt};
+    return s.win===me?{kind:'win',em:'🌸',title:'あなたの勝ち！',detail:dt}
+      :{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+  },
+  resultDelay:1300,
+  render:renderBoard
+});
+/* スタート画面の番号バッジ（shared/start.js の表に未登録のため、このゲーム側で足す） */
+(function(){
+  const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
+  if(top&&h1&&!top.querySelector('.start-num')){
+    const n=document.createElement('span');n.className='start-num';n.textContent='32';
+    top.insertBefore(n,h1);
+    const p=document.createElement('div');p.className='start-players';
+    p.innerHTML='<span>👤</span><span class="cpu">🤖</span>';
+    top.appendChild(p);
+  }
+})();
+/* テスト用フック（役判定・自動シミュレーションの検証に使う） */
+window.__hf={yakuOf,scorePoints,applyMove,cpuMoveFor,newGame,ci,TYPES};
+</script>
+</body>
+</html>
