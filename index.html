@@ -149,7 +149,7 @@ const obj=g=>'<span class="obj"><img src="icons/'+g.id+'.webp" alt="" draggable=
 row.innerHTML=GAMES.map((g,i)=>'<button class="it" role="option" data-i="'+i+'"><span class="lift">'+obj(g)+'<span class="ring"></span></span><span><span class="lbl">'+esc(g.name)+'</span><span class="sm">'+esc(g.players)+'</span></span></button>').join('');
 const its=[...row.children];
 let cur=Math.min(GAMES.length-1,Math.max(0,+(localStorage.getItem('menu-sel')||0)||0));
-const open=i=>{location.href=GAMES[i].id+'/';};
+const open=i=>{location.href=GAMES[i].id+'/?v='+Date.now();};
 function panel(){
   const g=GAMES[cur];
   info.innerHTML='<div class="thumb swap">'+obj(g)+'</div>'+
