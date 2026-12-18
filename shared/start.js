@@ -38,4 +38,49 @@ function shape(){
 }
 if(panel){new MutationObserver(shape).observe(panel,{childList:true});shape();}
 new MutationObserver(shape).observe(document.body,{attributes:true,attributeFilter:['class']});
+/* 招待リンク (?code=1234) で来たらコード欄に入れておく */
+const qCode=new URLSearchParams(location.search).get('code');
+if(qCode&&/^\d{4}$/.test(qCode)){
+  const fill=()=>{const i=document.getElementById('joinCode');if(i&&!i.value)i.value=qCode;};
+  if(panel)new MutationObserver(fill).observe(panel,{childList:true});
+  fill();
+}
+/* オンライン待機カード: 部屋を作っても画面遷移せず、左側の空きスペースに出す */
+let waitCard=null,waitCode='';
+function showWait(code){
+  waitCode=code;
+  if(!waitCard){
+    waitCard=document.createElement('div');waitCard.className='hostwait-card';
+    waitCard.innerHTML='<div class="hw-title">相手の参加を待っています<span class="hw-dots"><i></i><i></i><i></i></span></div>'+
+      '<div class="hw-label">部屋コード</div><div class="hw-code"></div>'+
+      '<div class="hw-note">友達にコードか招待リンクを送ってね</div>'+
+      '<div class="hw-btns"><button class="hw-copy">招待リンクをコピー</button>'+
+      '<button class="hw-cancel">キャンセル</button></div><div class="hw-msg"></div>';
+    document.body.appendChild(waitCard);
+    waitCard.querySelector('.hw-cancel').onclick=()=>{
+      if(window.GameHostWaitCancel)GameHostWaitCancel();else hideWait();};
+    waitCard.querySelector('.hw-copy').onclick=async()=>{
+      const url=location.origin+location.pathname+'?code='+waitCode;
+      const msg=waitCard.querySelector('.hw-msg');
+      try{await navigator.clipboard.writeText(url);msg.textContent='招待リンクをコピーしたよ';}
+      catch(e){msg.textContent=url;}
+    };
+  }
+  waitCard.querySelector('.hw-code').textContent=code;
+  waitCard.querySelector('.hw-title').firstChild.textContent='相手の参加を待っています';
+  waitCard.querySelector('.hw-msg').textContent='';
+  document.body.classList.add('hostwait');
+}
+function hideWait(){
+  document.body.classList.remove('hostwait');
+  if(waitCard)waitCard.remove(),waitCard=null;
+}
+document.addEventListener('hostwait',e=>showWait(e.detail.code));
+document.addEventListener('hostwait-end',hideWait);
+document.addEventListener('hostwait-error',e=>{
+  if(waitCard){
+    waitCard.querySelector('.hw-title').firstChild.textContent=e.detail.message;
+    waitCard.querySelector('.hw-msg').textContent='キャンセルして、もう一度部屋を作ってね';
+  }
+});
 })();

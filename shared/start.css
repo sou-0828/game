@@ -69,3 +69,28 @@ body.menu .pills button.on,body.menu .seg button.on{background:#fff!important;co
 body.menu .opt>span{color:#eafffd!important}
 body.menu .panel button[data-act=sound]{background:none!important;box-shadow:none!important;color:#eafffd!important}
 body.menu .panel button.start-rules,body.menu .panel button.start-back{background:none!important;box-shadow:none!important}
+/* オンライン待機カード（左側の空きスペース） */
+.hostwait-card{display:none}
+body.menu.hostwait .hostwait-card{display:block;position:fixed;left:38px;bottom:34px;width:min(340px,40vw);z-index:7;background:#ffffffee;color:#17302c;border-radius:24px;padding:24px 26px 18px;box-shadow:0 14px 34px #0003;text-align:center;animation:hwpop .25s ease-out}
+@keyframes hwpop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hw-title{font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:2px}
+.hw-dots{display:inline-flex;gap:3px;margin-left:5px}
+.hw-dots i{width:5px;height:5px;border-radius:50%;background:#f43f7f;animation:hwdot 1.2s infinite}
+.hw-dots i:nth-child(2){animation-delay:.2s}.hw-dots i:nth-child(3){animation-delay:.4s}
+@keyframes hwdot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.hw-label{margin-top:16px;font-size:12px;font-weight:800;letter-spacing:.25em;color:#5b7a75}
+.hw-code{font-size:56px;font-weight:800;letter-spacing:.18em;text-indent:.18em;line-height:1.15;color:#0d1514;font-variant-numeric:tabular-nums}
+.hw-note{font-size:13px;color:#4a6660;margin-bottom:16px}
+.hw-btns{display:flex;flex-direction:column;gap:9px}
+.hw-btns button{border:0;border-radius:999px;min-height:46px;font-weight:800;font-size:15px;cursor:pointer}
+.hw-copy{background:#f43f7f;color:#fff;box-shadow:0 6px 16px #f43f7f55}
+.hw-cancel{background:#9fd1c8;color:#17302c}
+.hw-msg{min-height:20px;margin-top:10px;font-size:13px;font-weight:700;color:#c2185b;word-break:break-all}
+/* 待機中は右側の設定・ボタンを触れないように */
+body.menu.hostwait #opts,body.menu.hostwait .panel{opacity:.45;pointer-events:none}
+@media (max-width:767px){
+ body.menu.hostwait .hostwait-card{left:18px;right:18px;bottom:20px;width:auto;padding:18px 20px 12px}
+ body.menu.hostwait #opts,body.menu.hostwait .panel{display:none!important}
+ body.menu.hostwait .hero .art{top:36%}
+ .hw-code{font-size:46px}
+}
