@@ -23,6 +23,7 @@ function shape(){
   if(cpu)cpu.textContent='プレイする';
   const seg=panel.querySelector('.seg');
   if(seg&&opts&&!seg.closest('#opts')){
+    opts.querySelectorAll('.seg-row').forEach(r=>r.remove());
     const row=document.createElement('div');row.className='seg-row';
     row.innerHTML='<span>CPUのつよさ</span>';row.appendChild(seg);
     opts.insertBefore(row,opts.firstChild);
