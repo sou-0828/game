@@ -76,6 +76,21 @@ input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff
 .res div{display:flex;justify-content:space-between;gap:8px;background:#ffffff14;border-radius:10px;padding:8px 12px}
 .res div.mine{outline:2px solid var(--gold)}
 @media(prefers-reduced-motion:reduce){.cd{transition:none}}
+/* 自分の番：画面のふちを金色の光が流れる（タップはさえぎらない） */
+#tg{position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+#tg.on{opacity:1;visibility:visible;transition:opacity .35s}
+#tg .gw,#tg .ln{position:absolute;inset:0;overflow:hidden}
+#tg i{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:conic-gradient(#ffd23f,#ff9a1f 14%,#fff4c2 27%,#ffc21a 40%,#ff8f0a 55%,#fff7d6 68%,#ffcf33 82%,#ffd23f);animation:tgr 5.5s linear infinite;animation-play-state:paused}
+#tg.on i{animation-play-state:running}
+#tg .gw{-webkit-mask:linear-gradient(#000,#0000 30px),linear-gradient(0deg,#000,#0000 30px),linear-gradient(90deg,#000,#0000 30px),linear-gradient(270deg,#000,#0000 30px);mask:linear-gradient(#000,#0000 30px),linear-gradient(0deg,#000,#0000 30px),linear-gradient(90deg,#000,#0000 30px),linear-gradient(270deg,#000,#0000 30px);opacity:.6}
+#tg.on .gw{animation:tgb 1.8s ease-in-out infinite alternate}
+#tg.pop .gw{animation:tgp 1s ease-out}
+#tg .ln{padding:3px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@keyframes tgr{to{transform:rotate(1turn)}}
+@keyframes tgb{from{opacity:.45}to{opacity:.75}}
+@keyframes tgp{0%{opacity:1;filter:brightness(1.45)}100%{opacity:.6;filter:none}}
+@media(prefers-reduced-motion:reduce){#tg i,#tg.on .gw,#tg.pop .gw{animation:none}}
+
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 33% 62%,#fffc,transparent),radial-gradient(1.4px 1.4px at 71% 27%,#fff,transparent),radial-gradient(1px 1px at 85% 74%,#fffb,transparent),radial-gradient(1px 1px at 54% 8%,#fffa,transparent),radial-gradient(1.2px 1.2px at 22% 88%,#fffb,transparent),radial-gradient(1px 1px at 92% 44%,#fff9,transparent),radial-gradient(1px 1px at 46% 41%,#fff8,transparent);background-size:240px 240px,310px 310px,280px 280px,350px 350px,200px 200px,260px 260px,330px 330px,190px 190px}
 #sky::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 40% at 70% 30%,#6b4fd033,transparent 70%),radial-gradient(ellipse 50% 35% at 20% 70%,#2f8cff22,transparent 70%)}
 .gwrap{max-width:720px;margin:0 auto;padding:0}
@@ -156,7 +171,7 @@ html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 .fxrk{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}.fxrk span{font-size:12px;color:var(--mute);margin-right:2px}.fxrk .chip{min-height:30px;padding:0 9px;font-size:12px}
 .fxp .chip.on{background:#2f8cff}
 .fxpb{max-height:38vh;overflow:auto}.fxp.min .fxpb{display:none}
-.fxp.min{left:auto;padding:5px 6px}.fxp.min .fxrk,.fxp.min .fxph b,.fxp.min .fxph .chip:not([data-x=agari]):not([data-x=min]){display:none}
+.fxp.min{left:auto;padding:5px 6px}.fxp.min .fxrk,.fxp.min .fxph b,.fxp.min .fxph .chip:not([data-x=agari]):not([data-x=tg]):not([data-x=min]){display:none}
 .fxpb p{margin:8px 0 4px;font-size:12px;color:var(--mute)}.fxpb div{display:flex;flex-wrap:wrap;gap:6px}
 .rfx{position:absolute;inset:0;z-index:3;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 .rfx .blk{position:absolute;inset:0;background:#000;opacity:0}
@@ -261,7 +276,7 @@ html,body,button,a,input,label,[data-a]{touch-action:manipulation}
 </style>
 </head>
 <body>
-<div id="sky" aria-hidden="true"></div><div id="fx" aria-hidden="true"></div>
+<div id="sky" aria-hidden="true"></div><div id="fx" aria-hidden="true"></div><div id="tg" aria-hidden="true"><div class="gw"><i></i></div><div class="ln"><i></i></div></div>
 <div id="app" class="wrap"><div class="hero"><div><h1>大富豪</h1><p>読み込み中…</p></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
@@ -679,6 +694,11 @@ function othersHands(v,me){if(me<0||!v?.s?.[me]?.p)return null;if(mode==='guest'
 function handOf(me){if(mode==='guest')return myHand;return G&&me>=0?G.seats[me].hand:[]}
 
 let rKey='';
+/* 自分が操作する番なら、ふちを光らせる。演出が流れている間は消しておく */
+let turnWant=false,tgOn=false,tgForce=false;const tgEl=()=>document.getElementById('tg');
+function tgSync(){const el=tgEl();if(!el)return;let fb=false;try{fb=RFX.busy}catch{}const on=(turnWant||tgForce)&&!fb&&!document.hidden;if(on===tgOn)return;tgOn=on;el.classList.toggle('on',on);
+ if(on){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),1000)}}
+setInterval(tgSync,200);
 function render(force){
  const v=mode==='menu'?null:curView(),me=seatOf(v);if(v?.s){fx3dPreload();fx3dCards(v)}
  const key=JSON.stringify([mode,v,[...sel],[...rsel],msg,ovr,handOf(me),!!hostPeer,hostGone,roomSt,mode==='menu'?lobbyPeers.map(p=>p.presence):0,innerWidth,innerHeight,avOpen,myAv,peersT.map(p=>p.presence?.av),hostPeer?.presence?.avm]);
@@ -686,7 +706,7 @@ function render(force){
  const of=document.getElementById('field');oldField=of?{html:of.innerHTML,r:of.getBoundingClientRect(),cw:getComputedStyle(of).getPropertyValue('--cw')}:null;
  const ae=document.activeElement,fid=ae&&ae.id,pos=ae&&ae.selectionStart;
  const ing=!!(v&&v.s&&v.ph!=='lobby');app.className=ing?'gwrap':'wrap';
- app.innerHTML=(mode==='menu'?menuH():tableH())+(avOpen?avPickH():'');
+ turnWant=false;app.innerHTML=(mode==='menu'?menuH():tableH())+(avOpen?avPickH():'');tgSync();
  if(ing)playEvents(v);else lastEv=null;
  if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
 }
@@ -761,6 +781,7 @@ function gameH(v){
  if(me<0)pr='観戦中 — '+pr;
  if(mode==='guest'&&ms?.cpu)pr='通信が切れたのでCPUが代打中…（つなぎ直しています）';
  if(busy)pr+='（送信中…）';
+ turnWant=mine&&!busy;
  if(pv)pr=`${esc(v.s[vw].n)}の視点で観戦中`+(v.ph==='play'&&v.s[v.t]?`・${esc(v.s[v.t].n)}の番`:'');
  const pk=oh&&v.ph!=='end'?`<div class="peek"><span class="note">視点</span><button class="chip${pv?'':' on'}" data-a="peek" data-k="-1">自分</button>${v.s.map((x,k)=>oh[k]&&k!==me?`<button class="chip${peek===k?' on':''}" data-a="peek" data-k="${k}">${esc(x.n)}</button>`:'').join('')}</div>`:'';
  const badges=[v.rv&&'<span class="bd">革命中</span>',v.bk&&'<span class="bd">11バック</span>',v.lk&&`<span class="bd g">しばり ${v.lk.map(s=>SU[s]).join('')}</span>`].filter(Boolean).join('');
@@ -1420,7 +1441,7 @@ function fxPreview(){
   ['まれ',[['革命',[C(6),C(6,1),C(6,2),C(6,3)]],['革命返し',[C(10),C(10,1),C(10,2),C(10,3)]],['砂嵐',[C(0,1),C(0,2),C(0,3)]],['スペ3返し',[C(0)]],['都落ち',null]]],
   ['めったに出ない',[['階段革命',[C(3,2),C(4,2),C(5,2),C(6,2)]],['天変地異',null],['下克上！',null]]]];
  const el=document.createElement('div');el.className='fxp';
- el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="3d"></button><button class="chip" data-x="fps">FPS</button><button class="chip" data-x="cut"></button><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="agari">あがり後の手札</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxrk"><span>格付け</span>${['席どおり','大富豪','富豪','平民','貧民','大貧民','身分なし'].map((n,i)=>`<button class="chip${i?'':' on'}" data-x="rk" data-k="${i}">${n}</button>`).join('')}</div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
+ el.innerHTML=`<div class="fxph"><b>演出確認</b><button class="chip" data-x="3d"></button><button class="chip" data-x="fps">FPS</button><button class="chip" data-x="cut"></button><button class="chip" data-x="all">ぜんぶ順番に</button><button class="chip" data-x="agari">あがり後の手札</button><button class="chip" data-x="tg">番の光</button><button class="chip" data-x="min" aria-label="たたむ">▼</button></div><div class="fxrk"><span>格付け</span>${['席どおり','大富豪','富豪','平民','貧民','大貧民','身分なし'].map((n,i)=>`<button class="chip${i?'':' on'}" data-x="rk" data-k="${i}">${n}</button>`).join('')}</div><div class="fxpb">${LIST.map(([g,a])=>`<p>${g}</p><div>${a.map(([n])=>`<button class="chip" data-x="${n}">${n.replace('！','')}</button>`).join('')}</div>`).join('')}</div>`;
  document.body.append(el);
  const lab=()=>{el.querySelector('[data-x="3d"]').textContent='3D '+(SET3D?'オン':'オフ');el.querySelector('[data-x="cut"]').textContent='型：'+CUTS[CUT].name;el.querySelectorAll('[data-x="rk"]').forEach(b=>b.classList.toggle('on',+b.dataset.k===prk))};
  const RKS=['','大富豪','富豪','平民','貧民','大貧民','なし'];let prk=0;lab();
@@ -1435,6 +1456,7 @@ function fxPreview(){
   if(x==='fps'){fpsOn=!fpsOn;b.classList.toggle('on',fpsOn);if(fpsOn)fpsRun();else document.querySelector('.fps')?.remove();return}
   if(x==='rk'){prk=+b.dataset.k;lab();return}
   /* 自分があがった後の画面（ほかの人の手札が表で見える）を試す。もう一度押すと元にもどす */
+  if(x==='tg'){tgForce=!tgForce;b.classList.toggle('on',tgForce);tgSync();return}
   if(x==='agari'){if(!G)return;const s=G.seats[0];if(s.place){s.hand=s.svH;delete s.svH;s.place=null;s.out=false;G.top=G.top.filter(i=>i);b.classList.remove('on')}
    else{s.svH=s.hand;s.hand=[];s.place=1;s.out=true;G.top=[0,...G.top.filter(i=>i)];b.classList.add('on');el.classList.add('min');el.querySelector('[data-x=min]').textContent='▲'}
    render();return}
