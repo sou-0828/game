@@ -461,7 +461,7 @@ function legalMoves(s,p,dice){
   return out;
 }
 function newStateL(){
-  return{pieces:[0,1,2,3].map(()=>[ -1,-1,-1,-1]),turn:0,phase:'roll',dice:0,
+  return{pieces:[0,1,2,3].map(()=>[ -1,-1,-1,-1]),turn:Math.random()*4|0,phase:'roll',dice:0,
     sixes:0,ranks:[],out:[null,null,null,null],over:false,win:null,n:0,last:null};
 }
 function nextTurnL(s){

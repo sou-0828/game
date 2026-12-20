@@ -274,9 +274,9 @@ function spawnFish(id,anywhere){
     pts:Math.round(t.base+size*0.9),hidden:anywhere?0:rnd(1,3),turn:rnd(1.5,4)};
 }
 const typeOf=f=>FISH_TYPES.find(t=>t.key===f.type)||FISH_TYPES[0];
-function newPlayer(seat){
-  return {seat,score:0,caught:0,phase:'idle',t:0,
-    aimX:-4.5+seat*3,aimZ:-0.6,bobX:0,bobZ:0,fishId:-1,
+function newPlayer(seat,spot){
+  return {seat,spot:spot==null?seat:spot,score:0,caught:0,phase:'idle',t:0,
+    aimX:-4.5+(spot==null?seat:spot)*3,aimZ:-0.6,bobX:0,bobZ:0,fishId:-1,
     tension:0,prog:0,slack:0,surge:0,surgeT:rnd(1.2,2),biteT:0,waitT:0,
     hold:false,last:null,msg:'',cpuT:rnd(.4,1.2),cpuHold:false};
 }
@@ -284,8 +284,10 @@ let gameSeq=0;
 function newState(duration){
   const fishes=[];
   for(let i=0;i<14;i++)fishes.push(spawnFish(i,true));
-  return {gid:++gameSeq,duration,timeLeft:duration,over:false,win:-1,ranking:null,
-    fishes,players:[0,1,2,3].map(newPlayer),events:[],evSeq:0,feed:[]};
+  const spots=[0,1,2,3]; /* 釣り座の並びを毎回シャッフル（ホストが決めて同期） */
+  for(let i=3;i>0;i--){const j=Math.random()*(i+1)|0;[spots[i],spots[j]]=[spots[j],spots[i]];}
+  return {gid:++gameSeq,duration,timeLeft:duration,over:false,win:-1,ranking:null,spots,
+    fishes,players:[0,1,2,3].map(p=>newPlayer(p,spots[p])),events:[],evSeq:0,feed:[]};
 }
 function pushEvent(s,seat,kind,text,sub){
   s.events.push({seq:++s.evSeq,seat,kind,text,sub:sub||''});
@@ -663,19 +665,19 @@ const Scene=(()=>{
     }
     /* 釣り人・竿・糸・ウキ */
     for(let s=0;s<4;s++){
-      const g=new T.Group();const x=seatX(s);
+      const g=new T.Group(),fig=new T.Group();g.add(fig);const x=seatX(s);
       const col=new T.Color(SEAT_COL[s]);
       const body=new T.Mesh(new T.CapsuleGeometry(.34,.62,6,14),mat(col.getHex(),{roughness:.6}));
-      body.position.set(x,1.02,6.85);body.castShadow=true;g.add(body);
+      body.position.set(x,1.02,6.85);body.castShadow=true;fig.add(body);
       const head=new T.Mesh(new T.SphereGeometry(.31,20,16),mat(0xf2c49b,{roughness:.55}));
-      head.position.set(x,1.78,6.85);head.castShadow=true;g.add(head);
+      head.position.set(x,1.78,6.85);head.castShadow=true;fig.add(head);
       const cap=new T.Mesh(new T.SphereGeometry(.34,20,12,0,Math.PI*2,0,Math.PI*.52),mat(col.getHex(),{roughness:.55}));
-      cap.position.set(x,1.86,6.85);g.add(cap);
+      cap.position.set(x,1.86,6.85);fig.add(cap);
       const brim=new T.Mesh(new T.CylinderGeometry(.3,.34,.06,16),mat(col.getHex()));
-      brim.scale.z=.75;brim.position.set(x,1.9,6.5);g.add(brim);
+      brim.scale.z=.75;brim.position.set(x,1.9,6.5);fig.add(brim);
       [-.3,.3].forEach(ox=>{
         const leg=new T.Mesh(new T.CapsuleGeometry(.13,.4,4,10),mat(0x33506b));
-        leg.position.set(x+ox,.42,6.8);g.add(leg);
+        leg.position.set(x+ox,.42,6.8);fig.add(leg);
       });
       const rodPivot=new T.Group();rodPivot.position.set(x+.28,1.25,6.55);
       const rod=new T.Mesh(new T.CylinderGeometry(.022,.045,3.3,8),mat(0x5b3a1e,{roughness:.5}));
@@ -684,7 +686,7 @@ const Scene=(()=>{
       grip.position.y=.22;rodPivot.add(grip);
       const reel=new T.Mesh(new T.CylinderGeometry(.14,.14,.09,16),mat(0xc9cedd,{metalness:.6,roughness:.3}));
       reel.rotation.z=Math.PI/2;reel.position.set(.1,.55,0);rodPivot.add(reel);
-      rodPivot.rotation.x=-0.78;g.add(rodPivot);
+      rodPivot.rotation.x=-0.78;fig.add(rodPivot);
       const lineGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);
       const line=new T.Line(lineGeo,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
       line.frustumCulled=false;g.add(line);
@@ -695,7 +697,7 @@ const Scene=(()=>{
       bobBot.scale.y=.7;bobBot.position.y=-.07;bob.add(bobBot);
       bob.visible=false;g.add(bob);
       sc.add(g);
-      anglers.push({g,rodPivot,line,bob,x});
+      anglers.push({g,fig,rodPivot,line,bob,x});
     }
     /* 狙いレティクル */
     reticle=new T.Group();
@@ -743,7 +745,7 @@ const Scene=(()=>{
   function bobPos(p,t){
     if(p.phase==='casting'){
       const k=clamp(p.t/0.45,0,1);
-      const sx=seatX(p.seat)+.28,sz=4.35;
+      const sx=seatX(p.spot!=null?p.spot:p.seat)+.28,sz=4.35;
       return {x:sx+(p.bobX-sx)*k,z:sz+(p.bobZ-sz)*k,y:2.6*(1-k)+Math.sin(k*Math.PI)*1.5+0.05};
     }
     let y=0.07+Math.sin(t*3.2+p.seat*1.7)*0.035;
@@ -773,11 +775,13 @@ const Scene=(()=>{
     /* 釣り人 */
     s.players.forEach((p,seat)=>{
       const a=anglers[seat];
+      a.fig.position.x=seatX(p.spot!=null?p.spot:seat)-a.x; /* シャッフルした釣り座へ移動 */
       const target=p.phase==='reeling'?(p.hold?-0.98:-0.72):
         p.phase==='bite'?-1.02:p.phase==='casting'?-0.45-0.5*clamp(p.t/0.45,0,1):-0.78;
       a.rodPivot.rotation.x+=(target-a.rodPivot.rotation.x)*0.22;
       a.rodPivot.rotation.z=p.phase==='reeling'&&p.surge?Math.sin(t*26)*0.035:0;
       const tip=new T.Vector3(0,3.3,0).applyEuler(a.rodPivot.rotation).add(a.rodPivot.position);
+      tip.x+=a.fig.position.x;
       const showBob=['casting','waiting','bite','reeling'].includes(p.phase);
       a.bob.visible=showBob;
       const bp=bobPos(p,t);
@@ -884,7 +888,7 @@ const Scene=(()=>{
     for(let i=1;i<16;i++){const x=dx1+(dx2-dx1)*i/16;ctx.beginPath();ctx.moveTo(x,dy1);ctx.lineTo(x,dy2);ctx.stroke();}
     /* 釣り人・糸・ウキ */
     s.players.forEach((p,seat)=>{
-      const [ax,ay]=fbXY(seatX(seat),6.85,w,h);
+      const [ax,ay]=fbXY(seatX(p.spot!=null?p.spot:seat),6.85,w,h);
       const showBob=['casting','waiting','bite','reeling'].includes(p.phase);
       const bp=bobPos(p,t);
       const [bx,by]=fbXY(bp.x,bp.z,w,h);

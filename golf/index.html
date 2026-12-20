@@ -407,8 +407,9 @@ document.addEventListener('click',e=>{
 function newState(){
   const solo=Kit.opt('players')==='1'&&!onlineIntent;
   const winds=HOLES.map(()=>({dir:Math.round(Math.random()*360),spd:Math.round(Math.random()*6)}));
+  const starter=solo?0:(Math.random()*2|0); /* 最初のホールの先打をランダムに（以後ホールごとに交代） */
   return{gid:Math.random().toString(36).slice(2),solo,
-    hole:0,turn:0,starter:0,phase:'aim',lock:false,seq:0,
+    hole:0,turn:starter,starter,phase:'aim',lock:false,seq:0,
     balls:[{x:-1.4,z:0,strokes:0,holed:false},{x:1.4,z:0,strokes:0,holed:false}],
     scores:[Array(9).fill(null),Array(9).fill(null)],
     winds,last:null,pending:null,rollEnd:0,holeMsg:null,

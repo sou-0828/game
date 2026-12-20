@@ -261,7 +261,7 @@ function GameN(cfg){
     },fast?300:520+Math.random()*280);
   }
   function afterMove(){render();broadcast();scheduleCpu();}
-  function fresh(){state=cfg.newState(seats.slice(),round%np());round++;
+  function fresh(){state=cfg.newState(seats.slice(),Math.random()*np()|0);round++;
     counted=false;prevOver=false;prevSnap=null;resDismissed=false;hideResult();}
   function startCpu(){
     mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();const n=playerCount();
@@ -466,7 +466,8 @@ const POINT_APEX=POINT_CELLS.map(cs=>cs.reduce((best,i)=>
   Math.hypot(CELLS[i].x,CELLS[i].z)>Math.hypot(CELLS[best].x,CELLS[best].z)?i:best,cs[0]));
 
 function newStateCC(seats,first){
-  const np=seats.length,homes=HOMES[np].slice();
+  const np=seats.length,rot=Math.random()*6|0; /* 配置（色・陣地）を回転させてランダムに */
+  const homes=HOMES[np].map(pt=>(pt+rot)%6);
   const b=Array(CELLS.length).fill(-1);
   homes.forEach((pt,p)=>{for(const i of POINT_CELLS[pt])b[i]=p;});
   return{np,homes,b,turn:first||0,first:first||0,ranks:[],over:false,win:null,n:0,last:null};

@@ -241,8 +241,11 @@ const TRK=(()=>{ /* Catmull-Rom で閉曲線をサンプリングし、弧長・
 function newRace(seats,level,seed){
   let rngState=(seed==null?(Math.random()*1e9|0):seed)>>>0||1;
   const rng=()=>{rngState=(rngState*1664525+1013904223)>>>0;return rngState/4294967296;};
+  /* スタートグリッド（前後位置）とレーンを毎回シャッフル（ホストが決めて同期） */
+  const grid=[0,1,2,3],lanes=[0,1,2,3];
+  for(const a of [grid,lanes])for(let i=3;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}
   const cars=[0,1,2,3].map(p=>({
-    p,prog:-2.4-p*1.6,v:0,off:0,offSide:1,fin:0,rank:0,lap:0,
+    p,grid:grid[p],lane:lanes[p],prog:-2.4-grid[p]*1.6,v:0,off:0,offSide:1,fin:0,rank:0,lap:0,
     skill:0.97+rng()*0.06,mistakeT:0,think:rng()*0.2,deslots:0,lastLapT:0,bestLap:0,
   }));
   return{seats:seats.slice(),level,cars,phase:'count',t:0,cd:3.6,over:false,
@@ -481,7 +484,7 @@ function startOnline(){
 function packState(){
   return{t:'state',seats,level,phase:S.phase,cd:+S.cd.toFixed(2),tm:+S.t.toFixed(2),
     over:S.over,win:S.win,ranks:S.ranks,
-    cars:S.cars.map(c=>[+c.prog.toFixed(2),+c.v.toFixed(2),+c.off.toFixed(2),c.fin?1:0,c.rank,c.lap]),
+    cars:S.cars.map(c=>[+c.prog.toFixed(2),+c.v.toFixed(2),+c.off.toFixed(2),c.fin?1:0,c.rank,c.lap,c.lane,c.grid]),
     ev:S.ev.filter(e=>e.seq>lastEvSeq-6)};
 }
 function broadcast(force){
@@ -578,7 +581,8 @@ function applyRemote(m){
   }
   S.phase=m.phase;S.cd=m.cd;S.t=m.tm;S.over=m.over;S.win=m.win;S.ranks=m.ranks;
   m.cars.forEach((c,p)=>{const car=S.cars[p];
-    car.prog=c[0];car.v=c[1];car.off=c[2];car.fin=c[3]?1:0;car.rank=c[4];car.lap=c[5];});
+    car.prog=c[0];car.v=c[1];car.off=c[2];car.fin=c[3]?1:0;car.rank=c[4];car.lap=c[5];
+    if(c[6]!=null)car.lane=c[6];if(c[7]!=null)car.grid=c[7];});
   S.ev=m.ev||[];
 }
 async function act(a){
@@ -958,7 +962,7 @@ function init2d(stage){
 }
 function carPose(c,d,now){
   const a=TRK.at(d.prog);
-  let off=LANE[c.p],y=0.06,spin=0;
+  let off=LANE[c.lane!=null?c.lane:c.p],y=0.06,spin=0;
   if(c.off>0){
     const ph=2.3-c.off;
     off+=c.offSide*Math.min(ph*2.6,2.9);

@@ -853,7 +853,7 @@ function nextHand(){
     st.out=st.chips<=0;
   });
   /* ボタン移動（チップのある席へ） */
-  H.button=H.button<0?aliveSeats()[0]:nextAlive(H.button);
+  H.button=H.button<0?aliveSeats()[Math.random()*aliveSeats().length|0]:nextAlive(H.button); /* 最初のボタンはランダム、以後は順に移動 */
   const alive=aliveSeats();
   const sbSeat=alive.length===2?H.button:nextAlive(H.button);
   const bbSeat=nextAlive(sbSeat);

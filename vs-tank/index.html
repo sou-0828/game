@@ -73,7 +73,14 @@ body:not(.menu) .scorebar{display:none}
 .vt-btn.on,.vt-btn:active{background:var(--accent);color:var(--accent-ink);transform:scale(.94)}
 .vt-btn.tur{background:linear-gradient(180deg,#4f9dff,#1553b8);border:0}
 .vt-btn.fire{grid-column:1/3;background:linear-gradient(180deg,#ff8a3d,#d63c14);border:0;font-size:18px}
-.vt-tip{text-align:center;font-size:11px;color:var(--mute)}
+.vt-btn.tur.on,.vt-btn.fire.on{background:var(--accent);color:var(--accent-ink)}
+.vt-tip{text-align:center;font-size:12px;color:var(--sub);font-weight:700;line-height:1.9;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 10px;width:100%}
+.vt-tip b{color:#ffe27a}
+.vt-tip .grp{white-space:nowrap}
+.vt-tip kbd{display:inline-block;min-width:20px;padding:0 5px;margin:0 1px;border-radius:6px;
+  background:#0d1526;border:1px solid #ffffff55;border-bottom-width:3px;color:#fff;
+  font:inherit;font-size:11px;font-weight:800;line-height:1.6;vertical-align:baseline}
 /* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
 @media (min-width:768px){
   :root{--w:1240px}
@@ -93,7 +100,8 @@ body:not(.menu) .scorebar{display:none}
   .vt-pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,44px)}
   .vt-acts{grid-template-columns:repeat(2,104px);grid-template-rows:repeat(2,44px)}
   .vt-btn{font-size:16px}
-  .vt-tip{grid-column:2;grid-row:2;align-self:center;font-size:13px;line-height:1.7;text-align:left}
+  .vt-tip{grid-column:2;grid-row:2;align-self:center;font-size:13px;line-height:2;text-align:left;width:auto}
+  .vt-tip kbd{font-size:12px}
   body:not(.menu) .panel{margin-top:6px}
   body:not(.menu) .panel button{min-height:40px;font-size:15px;padding:0 20px}
 }
@@ -137,11 +145,11 @@ body:not(.menu) .scorebar{display:none}
 </main>
 <template id="rules">
 <p>1〜2人用（CPU対戦・オンライン対戦）。壁のあるアリーナで戦車を動かし、砲塔を向けて撃ち合うリアルタイム対戦です。相手の体力を0にすると1勝、先に決めた勝ち数（基本は3勝）に届いた人の勝ちです。</p>
-<h4>操作</h4>
+<h4>操作（キーボードだけで遊べます）</h4>
 <ul>
-<li><b>移動</b>: WASD／矢印キー、または画面のボタン。押した方向へ進みます。</li>
-<li><b>砲塔</b>: マウスを動かすとその方向を狙います。Q／Eキーや青いボタンでも回せます。スマホではアリーナをなぞって狙えます。</li>
-<li><b>射撃</b>: クリック長押し／Space／Jキー、または赤い「撃つ」ボタン。連射には少し間隔があります。</li>
+<li><b>移動</b>: <b>WASD</b>／<b>矢印キー</b>（画面のボタンでもOK）。押した方向へ進みます。</li>
+<li><b>砲塔を回す</b>: <b>Qキー長押しで左回転</b>、<b>Eキー長押しで右回転</b>。離した向きで止まります（青い「砲塔」ボタンでも回せます）。マウスを動かすとその方向を狙う照準にも切り替わり、スマホではアリーナをなぞって狙えます。</li>
+<li><b>射撃</b>: <b>Spaceキー長押し</b>（Jキー／クリック長押し／赤い「撃つ」ボタンでもOK）。連射には少し間隔があります。</li>
 </ul>
 <h4>勝ち方</h4>
 <ul>
@@ -201,7 +209,7 @@ function newTank(p){
 let G=null,builtRound=-1,bulletSeq=1;
 function newRuntime(s,me,mode,el){
   return{s,me,mode,el,raf:0,last:0,keys:{},touch:{f:0,b:0,l:0,r:0,tl:0,tr:0,fire:0},
-    mouseFire:false,aimWorld:null,
+    mouseFire:false,aimWorld:null,aimLock:false,aimLockX:null,aimLockY:null,ptrX:null,ptrY:null,
     disp:{tanks:[{...s.tanks[0]},{...s.tanks[1]}],bullets:new Map()},
     brains:[null,null],sendT:0,syncT:0,lastSent:'',counted:false,finalSent:false,
     hudKey:'',nameKey:'',clockKey:'',msgShown:null,lastEv:{...s.ev},lastPhase:s.phase,
@@ -618,6 +626,17 @@ function hud(){
   if(G.subMsg&&performance.now()>G.subUntil){
     G.subMsg='';if(e.submsg)e.submsg.style.display='none';
   }
+  /* キーボードで押している操作は画面のボタンも光らせて対応を分かりやすく */
+  if(e.holdBtns){
+    const k=G.keys,t=G.touch;
+    const on={f:k.KeyW||k.ArrowUp||t.f,b:k.KeyS||k.ArrowDown||t.b,
+      l:k.KeyA||k.ArrowLeft||t.l,r:k.KeyD||k.ArrowRight||t.r,
+      tl:k.KeyQ||t.tl,tr:k.KeyE||t.tr,fire:k.Space||t.fire||G.mouseFire};
+    for(const key in on){
+      const btn=e.holdBtns[key];
+      if(btn)btn.classList.toggle('on',!!on[key]);
+    }
+  }
 }
 /* ---------- パーティクル（3D/2D共通） ---------- */
 function spawnParts(x,y,n,cols,spd,up){
@@ -690,8 +709,26 @@ function localInput(){
   const fire=!!(k.Space||k.KeyJ||k.KeyZ||t.fire||G.mouseFire);
   return{mx:right-left,my:back-fwd,aim:rot?null:G.aimWorld,rot,fire};
 }
+/* Q/E（や砲塔ボタン）で回した向きを、マウス照準が勝手に引き戻さないようにする。
+   Q/Eを使ったら照準ロックをかけ、マウスを大きく動かす（＝狙い直す意思）か
+   アリーナをクリック／タッチするまでマウス照準に戻らない。 */
+function lockAim(){
+  if(!G)return;
+  G.aimWorld=null;G.aimLock=true;G.aimLockX=G.ptrX;G.aimLockY=G.ptrY;
+}
 function aimFromPointer(e){
   const arena=G.els.arena;if(!arena)return;
+  if(e.pointerType==='mouse'){
+    if(G.aimLock&&e.type==='pointermove'){
+      if(G.aimLockX==null){G.aimLockX=e.clientX;G.aimLockY=e.clientY;
+        G.ptrX=e.clientX;G.ptrY=e.clientY;return;}
+      if(Math.hypot(e.clientX-G.aimLockX,e.clientY-G.aimLockY)<28){
+        G.ptrX=e.clientX;G.ptrY=e.clientY;return;
+      }
+      G.aimLock=false;
+    }
+    G.ptrX=e.clientX;G.ptrY=e.clientY;
+  }else G.aimLock=false; /* タッチのなぞり照準はそのまま効かせる */
   let wx=null,wy=null;
   if(C3.st==='ready'&&C3.aimAt){
     const p=C3.aimAt(e.clientX,e.clientY,arena);
@@ -828,12 +865,14 @@ function buildBoard(el,s,me,mode){
         '<button type="button" class="vt-btn" data-hold="r" aria-label="右へ">▶</button>'+
       '</div>'+
       '<div class="vt-acts">'+
-        '<button type="button" class="vt-btn tur" data-hold="tl">砲塔◀<small>Qキー</small></button>'+
-        '<button type="button" class="vt-btn tur" data-hold="tr">砲塔▶<small>Eキー</small></button>'+
-        '<button type="button" class="vt-btn fire" data-hold="fire">撃つ<small>Space／クリック長押し</small></button>'+
+        '<button type="button" class="vt-btn tur" data-hold="tl">◀ 砲塔<small>Qキー長押し</small></button>'+
+        '<button type="button" class="vt-btn tur" data-hold="tr">砲塔 ▶<small>Eキー長押し</small></button>'+
+        '<button type="button" class="vt-btn fire" data-hold="fire">撃つ<small>Space長押し</small></button>'+
       '</div>'+
     '</div>'+
-    '<div class="vt-tip">WASD／矢印で移動、マウスで狙ってクリック長押し（Space）で射撃。弾は壁で跳ね返るよ！</div>'+
+    '<div class="vt-tip"><span class="grp"><b>キーボード操作</b></span>　<span class="grp">移動 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>／矢印キー</span><br>'+
+      '<span class="grp">砲塔 <kbd>Q</kbd> 左回転・<kbd>E</kbd> 右回転</span>（長押し）　<span class="grp">射撃 <kbd>Space</kbd> 長押し</span><br>'+
+      'マウスで狙ってクリック長押しでも撃てるよ。弾は壁で跳ね返る！</div>'+
     '</div>';
   const q=id=>el.querySelector('#'+id);
   G.els={arena:el.querySelector('.vt-arena'),msg:el.querySelector('.vt-msg'),
@@ -843,15 +882,18 @@ function buildBoard(el,s,me,mode){
     meName:q('vtMeName'),oppName:q('vtOppName'),meAv:q('vtMeAv'),oppAv:q('vtOppAv'),
     meCardName:q('vtMeCardName'),oppCardName:q('vtOppCardName'),
     meCardAv:q('vtMeCardAv'),oppCardAv:q('vtOppCardAv'),
-    meHp:q('vtMeHp'),oppHp:q('vtOppHp'),meSub:q('vtMeSub'),oppSub:q('vtOppSub'),info:q('vtInfo')};
+    meHp:q('vtMeHp'),oppHp:q('vtOppHp'),meSub:q('vtMeSub'),oppSub:q('vtOppSub'),info:q('vtInfo'),
+    holdBtns:{}};
+  el.querySelectorAll('[data-hold]').forEach(b=>{G.els.holdBtns[b.dataset.hold]=b;});
   G.hudKey='';G.nameKey='';G.clockKey='';G.msgShown=null;
   /* タッチ・マウスボタン */
   el.querySelectorAll('[data-hold]').forEach(btn=>{
     const key=btn.dataset.hold;
     const on=e=>{e.preventDefault();G.touch[key]=1;btn.classList.add('on');
-      if(key==='tl'||key==='tr')G.aimWorld=null;
+      if(key==='tl'||key==='tr')lockAim();
       try{btn.setPointerCapture(e.pointerId);}catch(_){}};
-    const off=e=>{G.touch[key]=0;btn.classList.remove('on');};
+    const off=e=>{G.touch[key]=0;btn.classList.remove('on');
+      if(btn.blur)btn.blur();}; /* Spaceでボタンが再発火しないように */
     btn.addEventListener('pointerdown',on);
     btn.addEventListener('pointerup',off);
     btn.addEventListener('pointercancel',off);
@@ -862,7 +904,7 @@ function buildBoard(el,s,me,mode){
   const arena=G.els.arena;
   arena.addEventListener('pointermove',e=>{aimFromPointer(e);});
   arena.addEventListener('pointerdown',e=>{
-    e.preventDefault();aimFromPointer(e);
+    e.preventDefault();G.aimLock=false;aimFromPointer(e);
     if(e.pointerType==='mouse'&&e.button===0){
       G.mouseFire=true;
       try{arena.setPointerCapture(e.pointerId);}catch(_){}
@@ -878,7 +920,7 @@ function buildBoard(el,s,me,mode){
       if(!G||document.body.classList.contains('menu'))return;
       if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
       G.keys[e.code]=true;
-      if(e.code==='KeyQ'||e.code==='KeyE')G.aimWorld=null;
+      if(e.code==='KeyQ'||e.code==='KeyE')lockAim();
     });
     document.addEventListener('keyup',e=>{if(G)G.keys[e.code]=false;});
     window.addEventListener('blur',()=>{if(G){G.keys={};

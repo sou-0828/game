@@ -277,7 +277,7 @@ const CPUCFG=[
    mix:[['straight',0.34],['slider',0.24],['curve',0.14],['change',0.12],['fork',0.16]]},
 ];
 const WINDUP=380;
-const battingOf=s=>s.half==='top'?0:1;
+const battingOf=s=>s.half==='top'?(s.firstBat||0):1-(s.firstBat||0);
 const pitchingOf=s=>1-battingOf(s);
 
 /* ---------- ゲーム状態 ---------- */
@@ -291,11 +291,12 @@ function newState(){
   const total=clamp(+(Kit.opt('innings')||3),1,5);
   const level=clamp(+(localStorage.getItem('game-level')||1),0,2);
   const line=[Array(total+3).fill(null),Array(total+3).fill(null)];
-  line[0][0]=0;
-  return{gid:Math.random().toString(36).slice(2),total,online:onlineIntent,
+  const firstBat=Math.random()*2|0; /* 先攻・後攻をランダムに */
+  line[firstBat][0]=0;
+  return{gid:Math.random().toString(36).slice(2),total,online:onlineIntent,firstBat,
     cpuSides:onlineIntent?[false,false]:[false,true],levels:[level,level],
     inning:1,half:'top',outs:0,balls:0,strikes:0,bases:[false,false,false],
-    score:[0,0],line,phase:'pitch',turn:1,seq:0,pitch:null,pending:null,
+    score:[0,0],line,phase:'pitch',turn:1-firstBat,seq:0,pitch:null,pending:null,
     lastMsg:'',hr:[0,0],lock:false,over:false,win:null};
 }
 function applyPitch(s,p,m){
@@ -436,16 +437,17 @@ function advanceOnWalk(s){
 }
 function endHalfOrGame(s){
   s.outs=0;s.balls=0;s.strikes=0;s.bases=[false,false,false];
+  const topTeam=s.firstBat||0,botTeam=1-topTeam;
   if(s.half==='top'){
-    if(s.inning>=s.total&&s.score[1]>s.score[0])return finish(s,1);
+    if(s.inning>=s.total&&s.score[botTeam]>s.score[topTeam])return finish(s,botTeam);
     s.half='bottom';
-    if(s.line[1][s.inning-1]==null)s.line[1][s.inning-1]=0;
+    if(s.line[botTeam][s.inning-1]==null)s.line[botTeam][s.inning-1]=0;
   }else{
     if(s.inning>=s.total&&s.score[0]!==s.score[1])
       return finish(s,s.score[0]>s.score[1]?0:1);
     if(s.inning>=s.total+2)return finish(s,-1);
     s.inning++;s.half='top';
-    if(s.line[0][s.inning-1]==null)s.line[0][s.inning-1]=0;
+    if(s.line[topTeam][s.inning-1]==null)s.line[topTeam][s.inning-1]=0;
   }
   s.phase='pitch';s.turn=pitchingOf(s);s.pitch=null;s.pending=null;
 }
@@ -472,7 +474,8 @@ function settle(s){
     s.outs++;resetCount();
   }
   /* サヨナラ */
-  if(s.half==='bottom'&&s.inning>=s.total&&s.score[1]>s.score[0]){finish(s,1);return true;}
+  if(s.half==='bottom'&&s.inning>=s.total&&s.score[1-(s.firstBat||0)]>s.score[s.firstBat||0])
+    {finish(s,1-(s.firstBat||0));return true;}
   if(s.outs>=3){endHalfOrGame(s);return true;}
   s.phase='pitch';s.turn=pitchingOf(s);s.pitch=null;
   return true;
@@ -667,8 +670,9 @@ const View={
     const s=this.s,t=now/1000;
     const bat=battingOf(s),pit=1-bat;
     const P={bat,pit,ball:{x:0.35,y:2.0+Math.sin(t*2.2)*0.05,z:-16.6},
-      windup:0,swing:-1,hitU:-1,hitBall:null,
-      batter:{x:-1.75,z:0.7},runners:s.bases.map((on,i)=>on?{x:BASE_POS[i][0],z:BASE_POS[i][1]}:null),
+      windup:0,swing:-1,load:0,swingReturn:0,batDrop:0,running:0,hitU:-1,hitBall:null,
+      batter:{x:-1.5,z:0.7},runDir:{x:0.707,z:-0.707},
+      runners:s.bases.map((on,i)=>on?{x:BASE_POS[i][0],z:BASE_POS[i][1]}:null),
       zone:false};
     const an=this.anim;
     if(!an)return P;
@@ -705,8 +709,13 @@ const View={
           return runnerPathPos(i+1,dest,ru);
         });
         const bDest=o.bases===4?4:o.bases;
-        const bp=runnerPathPos(0,bDest,ru);
-        P.batter={x:bp.x+(ru<0.08?-1.75*(1-ru/0.08):0),z:bp.z+(ru<0.08?0.7*(1-ru/0.08):0)};
+        /* 打者はフォロースルーを終えてから走り出す（走者より少し遅れて出発） */
+        const bru=clamp((u-0.16)/0.84,0,1)*clamp(u*1.25,0,1);
+        const bp=runnerPathPos(0,bDest,bru);
+        const bp2=runnerPathPos(0,bDest,Math.min(1,bru+0.03));
+        const rdx=bp2.x-bp.x,rdz=bp2.z-bp.z,rdl=Math.hypot(rdx,rdz);
+        if(rdl>0.001)P.runDir={x:rdx/rdl,z:rdz/rdl};
+        P.batter={x:bp.x+(bru<0.08?-1.5*(1-bru/0.08):0),z:bp.z+(bru<0.08?0.7*(1-bru/0.08):0)};
       }
     }else{
       P.windup=1;
@@ -715,14 +724,33 @@ const View={
       P.ball={x:plate.x+(mitt.x-plate.x)*u,y:plate.y+(mitt.y-plate.y)*u,
         z:plate.z+(mitt.z-plate.z)*u};
     }
-    /* バッタースイング */
-    let swingStart=-1;
-    if(this.localSwingAt)swingStart=(this.localSwingAt-an.start)/1000;
-    else if(o&&!o.take)swingStart=contactT-0.10;
-    if(swingStart>=0&&el>=swingStart)P.swing=clamp((el-swingStart)/0.30,0,1);
+    /* バッター: 投球に合わせてタメ（load）→スイング。
+       P.swing は 0=タメ完了, 0.45=接触, 1=フォロースルー。
+       自分の打撃はクリックが接触時刻なので、振り始めを少し先回りさせて
+       クリック直後に接触ポーズへ入る（ボールが来てから振り出す見た目を防ぐ） */
+    P.load=clamp((el-W+0.08)/(T*0.9),0,1);
+    if(o&&o.take&&el>plateT+0.12)
+      P.load*=clamp(1-(el-plateT-0.12)/0.5,0,1); /* 見送ったら構えに戻る */
+    let swingElapsed=-1;
+    if(this.localSwingAt){
+      const raw=(now-this.localSwingAt)/1000;
+      if(raw>=0)swingElapsed=raw+0.14*clamp(raw/0.07,0,1);
+    }else if(o&&!o.take)swingElapsed=el-(contactT-0.16);
+    if(swingElapsed>=0){
+      const u=swingElapsed;
+      P.swing=u<0.16?0.45*Math.pow(u/0.16,1.3)
+        :u<0.40?0.45+0.55*(1-Math.pow(1-(u-0.16)/0.24,2)):1;
+      P.load=1;
+      if(o&&o.kind.startsWith('hit')){
+        P.batDrop=clamp((u-0.48)/0.28,0,1);   /* バットを置いて走る */
+        P.running=clamp((u-0.52)/0.35,0,1);
+      }else if(o){
+        P.swingReturn=clamp((u-0.58)/0.45,0,1); /* 空振り・ファウル後は構えへ */
+      }
+    }
     /* イベント（音・ポップ） */
     if(!an.evRelease&&el>=W){an.evRelease=true;Kit.noise(0.18,{freq:800,q:0.7,vol:0.05,decay:1.4});}
-    if(!an.evSwing&&swingStart>=0&&el>=swingStart&&!this.localSwingAt){
+    if(!an.evSwing&&swingElapsed>=0&&!this.localSwingAt){
       an.evSwing=true;sfxSwing();}
     if(o&&!an.evMain){
       const mainT=isContact(o)?contactT:plateT;
@@ -963,7 +991,8 @@ View.init3=function(T,RoomEnvironment){
     const hL=new T.Mesh(handGeo,skinM);hL.position.y=-0.78;armL.add(hL);
     const hR=new T.Mesh(handGeo,skinM);hR.position.y=-0.78;armR.add(hR);
     g.add(legL,legR,shoeL,shoeR,torso,belt,head,cap,brim,armL,armR);
-    g.userData={torsoMat,capMat,armL,armR,legL,legR};
+    g.userData={torsoMat,capMat,armL,armR,legL,legR,
+      torso,belt,head,cap,brim,shoeL,shoeR,skinM,pantsM};
     sc.add(g);
     return g;
   }
@@ -974,13 +1003,125 @@ View.init3=function(T,RoomEnvironment){
   catcher.position.set(0,0,2.55);catcher.rotation.y=Math.PI;catcher.scale.y=0.8;
   const glove=new T.Mesh(new T.SphereGeometry(0.34,12,9),M(0x8a5a2b,0.9));
   glove.position.set(-0.35,1.05,-0.55);glove.scale.set(1,1.15,0.55);catcher.add(glove);
+  /* バッター専用リグ（右打者・3塁側ボックス）。
+     座標は batter ローカル: +x=ホーム/1塁側, -z=投手, +z=捕手。
+     上半身（upper）だけ回し、脚は踏ん張ったまま、手足は2関節で
+     肩・腰から手・足へつなぐ。バットは両手で握る。 */
   const batter=makePlayer(skins[2]);
-  batter.position.set(-1.75,0,0.7);batter.rotation.y=-2.25;
+  batter.position.set(-1.5,0,0.7);
+  const bu=batter.userData;
+  bu.armL.visible=bu.armR.visible=bu.legL.visible=bu.legR.visible=false;
+  bu.shoeL.visible=bu.shoeR.visible=false;
+  bu.cap.visible=bu.brim.visible=false;
+  const upper=new T.Group();batter.add(upper);
+  upper.add(bu.torso,bu.belt);
+  const headG=new T.Group();headG.position.y=2.24;upper.add(headG);
+  bu.head.position.y=0;headG.add(bu.head);
+  const helmet=new T.Mesh(new T.SphereGeometry(0.43,18,12,0,Math.PI*2,0,Math.PI*0.58),bu.capMat);
+  helmet.position.y=0.06;helmet.castShadow=true;headG.add(helmet);
+  const hBrim=new T.Mesh(new T.CylinderGeometry(0.3,0.34,0.06,14),bu.capMat);
+  hBrim.position.set(0,0.1,0.44);hBrim.scale.z=1.2;headG.add(hBrim);
+  const earFlap=new T.Mesh(new T.CylinderGeometry(0.2,0.2,0.08,14),bu.capMat);
+  earFlap.rotation.z=Math.PI/2;earFlap.position.set(0.38,-0.05,0.02);headG.add(earFlap);
+  /* 胸ロゴと背番号パネル（体の向きが読めるように） */
+  const chestLogo=new T.Mesh(new T.CircleGeometry(0.19,20),M(0xffffff,0.6));
+  chestLogo.position.set(0,1.58,0.47);upper.add(chestLogo);
+  const numCv=document.createElement('canvas');numCv.width=numCv.height=96;
+  const nx=numCv.getContext('2d');
+  nx.fillStyle='#ffffff';nx.fillRect(0,0,96,96);
+  nx.fillStyle='#23201a';nx.font='800 64px sans-serif';
+  nx.textAlign='center';nx.textBaseline='middle';nx.fillText('1',48,52);
+  const numTex=new T.CanvasTexture(numCv);numTex.colorSpace=T.SRGBColorSpace;
+  const backPanel=new T.Mesh(new T.PlaneGeometry(0.4,0.4),
+    new T.MeshStandardMaterial({map:numTex,roughness:0.6,envMapIntensity:0.12}));
+  backPanel.position.set(0,1.6,-0.47);backPanel.rotation.y=Math.PI;upper.add(backPanel);
+  const seg=(r,mat)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r*0.88,1,10),mat);
+    m.castShadow=true;batter.add(m);return m;};
+  const ballAt=(r,mat)=>{const m=new T.Mesh(new T.SphereGeometry(r,12,9),mat);
+    m.castShadow=true;batter.add(m);return m;};
+  const limbs={
+    upF:seg(0.155,bu.torsoMat),foF:seg(0.125,bu.skinM),
+    upB:seg(0.155,bu.torsoMat),foB:seg(0.125,bu.skinM),
+    thF:seg(0.19,bu.pantsM),shF:seg(0.155,bu.pantsM),
+    thB:seg(0.19,bu.pantsM),shB:seg(0.155,bu.pantsM),
+    shFj:ballAt(0.21,bu.torsoMat),shBj:ballAt(0.21,bu.torsoMat),
+    handF:ballAt(0.155,bu.skinM),handB:ballAt(0.155,bu.skinM),
+    pelvis:ballAt(0.42,bu.pantsM),
+  };
+  limbs.pelvis.scale.set(1.12,0.75,0.88);
+  const shoeGeo2=new T.BoxGeometry(0.52,0.16,0.3);
+  const shoeF=new T.Mesh(shoeGeo2,M(0x2a2a30,0.7));
+  const shoeB=new T.Mesh(shoeGeo2,M(0x2a2a30,0.7));
+  shoeF.castShadow=shoeB.castShadow=true;batter.add(shoeF,shoeB);
+  /* バット（グリップ細く先太り。打ったら地面に置くためシーン直下） */
   const bat=new T.Group();
-  const batMesh=new T.Mesh(new T.CylinderGeometry(0.09,0.17,2.25,10),M(0xd9a45b,0.6));
-  batMesh.position.y=1.12;batMesh.castShadow=true;bat.add(batMesh);
-  bat.position.set(0,-0.78,0);bat.rotation.z=0.5;
-  batter.userData.armR.add(bat);
+  const grip=new T.Mesh(new T.CylinderGeometry(0.075,0.085,0.48,10),M(0x5a3a1e,0.8));
+  grip.position.y=0.18;bat.add(grip);
+  const barrel=new T.Mesh(new T.CylinderGeometry(0.165,0.09,1.32,12),M(0xd9a45b,0.55));
+  barrel.position.y=1.08;barrel.castShadow=true;bat.add(barrel);
+  const batTip=new T.Mesh(new T.SphereGeometry(0.165,12,9),M(0xd9a45b,0.55));
+  batTip.position.y=1.74;batTip.scale.y=0.55;bat.add(batTip);
+  const knob=new T.Mesh(new T.CylinderGeometry(0.13,0.13,0.07,12),M(0x5a3a1e,0.8));
+  knob.position.y=-0.06;bat.add(knob);
+  sc.add(bat);
+  let batDropFrom=null;
+  /* 手足をつなぐ補助（セグメント配置と2関節IK） */
+  const V3=(x,y,z)=>new T.Vector3(x,y,z);
+  const _d=new T.Vector3(),_m=new T.Vector3(),UPV=V3(0,1,0);
+  function aimSeg(mesh,a,b){
+    _d.subVectors(b,a);const len=Math.max(_d.length(),0.001);
+    mesh.position.copy(a).addScaledVector(_d,0.5);
+    mesh.quaternion.setFromUnitVectors(UPV,_d.normalize());
+    mesh.scale.set(1,len,1);
+  }
+  function jointPos(a,b,l1,l2,pole,out){
+    _d.subVectors(b,a);let d=_d.length();
+    const maxD=(l1+l2)*0.999;
+    if(d>maxD){_d.multiplyScalar(maxD/d);d=maxD;}
+    if(d<0.001)d=0.001;
+    _d.normalize();
+    const x=(l1*l1-l2*l2+d*d)/(2*d);
+    const h=Math.sqrt(Math.max(l1*l1-x*x,0));
+    out.copy(a).addScaledVector(_d,x);
+    _m.copy(pole).addScaledVector(_d,-pole.dot(_d));
+    if(_m.lengthSq()<1e-6)_m.set(0,-1,0);
+    out.addScaledVector(_m.normalize(),h);
+    return out;
+  }
+  /* スイングのキーフレーム [k, 上半身の向き, グリップ位置, バットの向き, 腰の沈み, 頭の向き]
+     向きは rotation.y（π=投手向き）。構えは胸が1塁側を向く右打者の横向き */
+  const BKEYS=[
+    [0.00,1.16,[-0.34,2.06,0.48],[-0.40,0.82,0.41],0.14,3.05],
+    [0.20,1.52,[0.00,1.88,0.50],[-0.60,0.52,0.60],0.15,3.10],
+    [0.45,2.35,[0.46,1.32,0.30],[0.72,-0.04,-0.69],0.10,2.85],
+    [0.68,2.88,[0.28,1.50,-0.40],[0.02,0.22,-0.97],0.07,2.95],
+    [1.00,3.48,[-0.50,1.94,-0.02],[-0.80,0.30,0.52],0.09,3.35],
+  ];
+  const smooth01=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+  function sampleKeys(k){
+    let i=0;
+    while(i<BKEYS.length-2&&k>BKEYS[i+1][0])i++;
+    const a=BKEYS[i],b=BKEYS[i+1];
+    const f=smooth01((k-a[0])/(b[0]-a[0]));
+    const L=(u,v)=>u+(v-u)*f;
+    return{yaw:L(a[1],b[1]),
+      hands:V3(L(a[2][0],b[2][0]),L(a[2][1],b[2][1]),L(a[2][2],b[2][2])),
+      dir:V3(L(a[3][0],b[3][0]),L(a[3][1],b[3][1]),L(a[3][2],b[3][2])).normalize(),
+      drop:L(a[4],b[4]),head:L(a[5],b[5])};
+  }
+  function stancePose(t){
+    const wag=Math.sin(t*3.1);
+    return{yaw:1.45+Math.sin(t*1.7)*0.03,
+      hands:V3(-0.20+Math.sin(t*1.7)*0.02,2.00+wag*0.035,0.36),
+      dir:V3(-0.33+Math.sin(t*3.1+0.6)*0.07,0.89,0.32+Math.cos(t*3.1)*0.05).normalize(),
+      drop:0.11+wag*0.012,head:Math.PI};
+  }
+  function blendPose(a,b,f){
+    return{yaw:a.yaw+(b.yaw-a.yaw)*f,
+      hands:a.hands.clone().lerp(b.hands,f),
+      dir:a.dir.clone().lerp(b.dir,f).normalize(),
+      drop:a.drop+(b.drop-a.drop)*f,head:a.head+(b.head-a.head)*f};
+  }
   const umpire=makePlayer(skins[3]);
   umpire.position.set(0.75,0,4.1);umpire.rotation.y=Math.PI;umpire.scale.y=0.92;
   umpire.userData.torsoMat.color.set(0x2a2f3a);umpire.userData.capMat.color.set(0x2a2f3a);
@@ -1054,21 +1195,91 @@ View.init3=function(T,RoomEnvironment){
     pitcher.userData.legL.rotation.x=Math.sin(Math.min(w,1)*Math.PI)*-0.7;
     catcher.position.y=Math.sin(t*2.4)*0.03;
     catcher.userData.armL.rotation.x=-1.25;
-    if(P.swing>=0){
-      const k=P.swing;
-      batter.rotation.y=-2.25+k*2.5;
-      batter.userData.armR.rotation.x=-2.3+k*1.5;
-      batter.userData.armL.rotation.x=-2.0+k*1.6;
-      bat.rotation.z=0.5-k*0.4;
-    }else{
-      batter.rotation.y=-2.25+Math.sin(t*2.6)*0.05;
-      batter.userData.armR.rotation.x=-2.3+Math.sin(t*2.6)*0.08;
-      batter.userData.armL.rotation.x=-2.0;
-      bat.rotation.z=0.5;
-    }
+    /* バッターのポーズ決定: 構え→タメ→スイング→（構えへ戻る／走り出す） */
     batter.position.set(P.batter.x,0,P.batter.z);
-    if(P.hitU>0&&this.anim&&this.anim.outcome&&this.anim.outcome.kind.startsWith('hit'))
-      batter.position.y=Math.abs(Math.sin(t*11))*0.09;
+    let bp;
+    if(P.swing>=0){
+      bp=sampleKeys(P.swing);
+      if(P.swingReturn>0)bp=blendPose(bp,stancePose(t),smooth01(P.swingReturn));
+    }else{
+      bp=blendPose(stancePose(t),sampleKeys(0),smooth01(P.load));
+    }
+    const runF=smooth01(P.running);
+    const runYaw=Math.atan2(P.runDir.x,P.runDir.z);
+    if(runF>0){
+      bp=blendPose(bp,{yaw:runYaw,hands:bp.hands,dir:bp.dir,drop:0.05,head:runYaw},runF);
+      batter.position.y=Math.abs(Math.sin(t*11))*0.08*runF;
+    }
+    /* 体重移動: スイングで投手側へ少し踏み込む */
+    const shiftZ=P.swing>=0?-0.14*smooth01(P.swing/0.45)*(1-runF):-0.05*P.load;
+    const shiftX=P.swing>=0?0.06*smooth01(P.swing/0.45)*(1-runF):0;
+    upper.rotation.y=bp.yaw;
+    upper.position.set(shiftX,-bp.drop,shiftZ);
+    headG.rotation.y=bp.head-bp.yaw;
+    const hipYaw=bp.yaw-0.08*(1-runF);
+    limbs.pelvis.position.set(shiftX,1.0-bp.drop,shiftZ);
+    limbs.pelvis.rotation.y=hipYaw;
+    /* 肩と手（前手=下、後手=上でグリップを握る） */
+    const shY=1.74-bp.drop;
+    const shF=V3(shiftX+0.46*Math.cos(bp.yaw),shY,shiftZ-0.46*Math.sin(bp.yaw));
+    const shB=V3(shiftX-0.46*Math.cos(bp.yaw),shY,shiftZ+0.46*Math.sin(bp.yaw));
+    let handF=bp.hands.clone().addScaledVector(bp.dir,0.08);
+    let handB=bp.hands.clone().addScaledVector(bp.dir,0.32);
+    if(runF>0){ /* 走るときは腕振り */
+      const ph=Math.sin(t*11),rd=V3(P.runDir.x,0,P.runDir.z);
+      const side=V3(P.runDir.z,0,-P.runDir.x);
+      const pumpF=shF.clone().addScaledVector(rd,0.45*ph).addScaledVector(side,0.16);
+      pumpF.y-=0.58;
+      const pumpB=shB.clone().addScaledVector(rd,-0.45*ph).addScaledVector(side,-0.16);
+      pumpB.y-=0.58;
+      handF.lerp(pumpF,runF);handB.lerp(pumpB,runF);
+    }
+    const elF=jointPos(shF,handF,0.54,0.54,V3(-0.15,-1,0.45),new T.Vector3());
+    const elB=jointPos(shB,handB,0.54,0.54,V3(-0.55,-1,0.35),new T.Vector3());
+    aimSeg(limbs.upF,shF,elF);aimSeg(limbs.foF,elF,handF);
+    aimSeg(limbs.upB,shB,elB);aimSeg(limbs.foB,elB,handB);
+    limbs.shFj.position.copy(shF);limbs.shBj.position.copy(shB);
+    limbs.handF.position.copy(handF);limbs.handB.position.copy(handB);
+    /* 脚: 前足はストライドで投手側へ、後足はスイングで踵が上がる */
+    const hipF=V3(shiftX+0.24*Math.cos(hipYaw),0.98-bp.drop,shiftZ-0.24*Math.sin(hipYaw));
+    const hipB=V3(shiftX-0.24*Math.cos(hipYaw),0.98-bp.drop,shiftZ+0.24*Math.sin(hipYaw));
+    const stride=P.swing>=0?1:P.load;
+    let footF=V3(0.02,0.14,-0.60-0.22*smooth01(stride));
+    if(P.swing<0)footF.y+=Math.sin(clamp(P.load,0,1)*Math.PI)*0.16; /* 前足を上げて踏み込む */
+    let footB=V3(0.02,0.14,0.62);
+    if(P.swing>=0){const kf=smooth01(P.swing/0.68)*(1-smooth01(P.swingReturn));
+      footB.y+=0.12*kf;footB.z-=0.10*kf;}
+    if(runF>0){
+      const ph=t*11,rd=V3(P.runDir.x,0,P.runDir.z),side=V3(P.runDir.z,0,-P.runDir.x);
+      const rf=side.clone().multiplyScalar(0.24)
+        .addScaledVector(rd,Math.sin(ph)*0.55);rf.y=0.14+Math.max(0,Math.cos(ph))*0.34;
+      const rb=side.clone().multiplyScalar(-0.24)
+        .addScaledVector(rd,-Math.sin(ph)*0.55);rb.y=0.14+Math.max(0,-Math.cos(ph))*0.34;
+      footF.lerp(rf,runF);footB.lerp(rb,runF);
+    }
+    const kneePole=runF>0.5?V3(P.runDir.x,0.15,P.runDir.z):V3(1,0.1,0);
+    const knF=jointPos(hipF,footF,0.48,0.48,kneePole,new T.Vector3());
+    const knB=jointPos(hipB,footB,0.48,0.48,kneePole,new T.Vector3());
+    aimSeg(limbs.thF,hipF,knF);aimSeg(limbs.shF,knF,footF);
+    aimSeg(limbs.thB,hipB,knB);aimSeg(limbs.shB,knB,footB);
+    shoeF.position.set(footF.x+0.06,Math.max(0.08,footF.y-0.06),footF.z);
+    shoeB.position.set(footB.x+0.06,Math.max(0.08,footB.y-0.06),footB.z);
+    shoeF.rotation.set(0,runF*Math.atan2(-P.runDir.z,P.runDir.x),0);
+    shoeB.rotation.set(0,runF*Math.atan2(-P.runDir.z,P.runDir.x),
+      P.swing>=0?-0.45*smooth01(P.swing/0.68)*(1-runF)*(1-smooth01(P.swingReturn)):0);
+    /* バット: 握っている間はグリップ位置へ、打ったら地面に置く */
+    if(P.batDrop>0){
+      if(!batDropFrom)batDropFrom={pos:bat.position.clone(),dir:bp.dir.clone()};
+      const f=smooth01(P.batDrop);
+      bat.position.copy(batDropFrom.pos).lerp(
+        V3(batDropFrom.pos.x+0.25,0.16,batDropFrom.pos.z+0.65),f);
+      const dropDir=batDropFrom.dir.clone().lerp(V3(0.35,0.04,0.94).normalize(),f).normalize();
+      bat.quaternion.setFromUnitVectors(UPV,dropDir);
+    }else{
+      batDropFrom=null;
+      bat.position.set(P.batter.x+bp.hands.x,bp.hands.y,P.batter.z+bp.hands.z);
+      bat.quaternion.setFromUnitVectors(UPV,bp.dir);
+    }
     runners.forEach((r,i)=>{
       const rp=P.runners[i];
       r.visible=!!rp;
@@ -1194,12 +1405,16 @@ View.init2=function(){
     fig(0,-17,P.pit,0.72);
     P.runners.forEach(rp=>{if(rp)fig(rp.x,rp.z,P.bat,0.66);});
     fig(P.batter.x,P.batter.z,P.bat,0.78);
-    /* バット */
-    const bp=proj(P.batter.x,1.7,P.batter.z);
-    const batAng=P.swing>=0?-2.4+P.swing*2.6:-2.4+Math.sin(now/380)*0.08;
-    x.strokeStyle='#d9a45b';x.lineWidth=Math.max(3,bp.sc*0.16);x.lineCap='round';
-    x.beginPath();x.moveTo(bp.x,bp.y);
-    x.lineTo(bp.x+Math.cos(batAng)*bp.sc*1.9,bp.y+Math.sin(batAng)*bp.sc*1.9);x.stroke();
+    /* バット（構えは後ろ上、接触でホームを横切り、フォローで振り抜く） */
+    if(P.batDrop<0.5){
+      const bp=proj(P.batter.x,1.7,P.batter.z);
+      const batAng=P.swing>=0
+        ?(P.swing<0.45?-2.35+P.swing/0.45*2.15:-0.2+(P.swing-0.45)/0.55*0.75)
+        :-2.35+Math.sin(now/380)*0.08+P.load*0.15;
+      x.strokeStyle='#d9a45b';x.lineWidth=Math.max(3,bp.sc*0.16);x.lineCap='round';
+      x.beginPath();x.moveTo(bp.x,bp.y);
+      x.lineTo(bp.x+Math.cos(batAng)*bp.sc*1.9,bp.y+Math.sin(batAng)*bp.sc*1.9);x.stroke();
+    }
     /* ストライクゾーン */
     if(P.zone||myPitchTurn()){
       const zc=proj(0,1.05,0.2),zw=zc.sc*1.7*0.55,zh=zc.sc*1.05*0.52;
@@ -1422,7 +1637,7 @@ window.__toyBaseball={PITCHES,CPUCFG,newState,applyPitch,applySwing,settle,
   simulate(levelA,levelB,innings){
     const s=newState();
     s.total=innings||3;s.cpuSides=[true,true];s.levels=[levelA,levelB];
-    s.line=[Array(s.total+3).fill(null),Array(s.total+3).fill(null)];s.line[0][0]=0;
+    s.line=[Array(s.total+3).fill(null),Array(s.total+3).fill(null)];s.line[s.firstBat||0][0]=0;
     let pitches=0,guard=0;
     while(!s.over&&guard++<3000){
       const pit=pitchingOf(s),bat=battingOf(s);

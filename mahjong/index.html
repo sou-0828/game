@@ -1119,8 +1119,9 @@ function kanOptions(h,seat){
 function startMatch(kinds){
   clearTimers();
   const prevScores=null;
-  H={match:(H?H.match+1:1),seq:0,kyoku:0,honba:0,kyotaku:0,dealer:0,
-    phase:'discard',turn:0,wall:[],wallPos:0,dead:[],doraInd:[],uraInd:[],
+  const dealer0=Math.random()*4|0; /* 起家（最初の親）をランダムに */
+  H={match:(H?H.match+1:1),seq:0,kyoku:0,honba:0,kyotaku:0,dealer:dealer0,
+    phase:'discard',turn:dealer0,wall:[],wallPos:0,dead:[],doraInd:[],uraInd:[],
     kanCount:0,rinshanUsed:0,drawnId:null,rinshanFlag:false,callMade:false,
     discardCounts:[0,0,0,0],claim:null,pendingKakan:null,kuikae:[],
     lastDiscard:null,result:null,banner:null,pendingNext:null,over:false,

@@ -669,7 +669,7 @@ const CFG={
   newState(){
     const target=clamp(+(Kit.opt('target')||5),3,7);
     return{turn:1,over:false,win:null,gid:Math.random().toString(36).slice(2),
-      phase:'serve',serve:1.2,serveTo:0,target,score:[0,0],goalN:0,lastScorer:null,
+      phase:'serve',serve:1.2,serveTo:Math.random()*2|0,target,score:[0,0],goalN:0,lastScorer:null,
       puck:{x:0,y:0,vx:0,vy:0},
       mal:[{x:0,y:2.6},{x:0,y:-2.6}],malT:[{x:0,y:2.6},{x:0,y:-2.6}]};
   },

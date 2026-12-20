@@ -734,7 +734,8 @@ function newStateLC(){
   for(let i=0;i<7;i++)for(let p=0;p<4;p++)hands[p].push(d.pop());
   let start=d.pop();
   while(start.v>9){d.unshift(start);start=d.pop();}
-  return{hands,deck:d,discard:[start],color:start.c,dir:1,turn:0,drew:false,
+  return{hands,deck:d,discard:[start],color:start.c,dir:Math.random()<0.5?1:-1,
+    turn:Math.random()*4|0,drew:false,
     over:false,win:null,n:0,last:null,why:''};
 }
 function applyLC(s,p,m){

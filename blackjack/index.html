@@ -728,6 +728,7 @@ function startMatch(kinds){
 function beginBetting(){
   clearTimers();
   H.phase='bet';H.dealer={cards:[]};H.turn=-1;H.msg='';
+  H.firstSeat=Math.random()*4|0; /* そのラウンド最初に行動する席をランダムに（以後は席順に回る） */
   if(H.shoe.length<52){H.shoeGen++;H.shoe=newShoe(H.shoeGen);}
   H.seats.forEach(st=>{
     st.bet=0;st.betReady=false;st.hands=[];st.hi=0;st.result=null;
@@ -777,8 +778,11 @@ function canSplit(st,h){return pairVal(h)&&st.hands.length<2&&st.chips>=h.bet;}
 function advance(fromSeat){
   if(!H||H.phase!=='play')return;
   clearTimers();
-  for(let i=Math.max(0,fromSeat);i<4;i++){
-    const st=H.seats[i];
+  const first=H.firstSeat||0;
+  const order=[0,1,2,3].map(k=>(first+k)%4);
+  const startAt=fromSeat<0?0:order.indexOf(fromSeat);
+  for(let k=startAt;k<4;k++){
+    const i=order[k],st=H.seats[i];
     while(st.hi<st.hands.length&&st.hands[st.hi].done)st.hi++;
     if(st.hi<st.hands.length){
       H.turn=i;H.seq++;broadcast();

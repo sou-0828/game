@@ -50,6 +50,16 @@ body:not(.menu) .panel button{min-height:44px;padding:0 16px}
 .ct-card .lives{font-size:15px;letter-spacing:.15em;color:#ff8a97;line-height:1.3;min-height:20px}
 .ct-card .st{display:block;font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ct-tip{text-align:center;font-size:11px;color:var(--mute);line-height:1.6}
+/* 操作方法の常時表示（アリーナ下部） */
+.ct-keys{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;pointer-events:none;
+  background:#000a;color:#fff;border:1px solid #ffffff33;border-radius:999px;padding:4px 14px;
+  font-size:12.5px;font-weight:700;white-space:nowrap;text-shadow:0 1px 2px #000}
+.ct-keys b{color:#ffe27a}
+.ct-keys .tc{display:none}
+@media (pointer:coarse){
+  .ct-keys{bottom:6px;padding:3px 10px;font-size:10.5px;line-height:1.35;text-align:center;white-space:normal}
+  .ct-keys .kb{display:none}.ct-keys .tc{display:block}
+}
 .ct-stats{text-align:center;font-size:12px;color:var(--sub);font-weight:700;margin-top:10px}
 /* バーチャルスティック（タッチ端末のみ） */
 .ct-stick{position:absolute;bottom:14px;z-index:7;width:118px;height:118px;border-radius:50%;
@@ -148,8 +158,9 @@ body.menu .start-players span{width:38px;height:38px;font-size:19px}
 <h4>操作</h4>
 <ul>
 <li><b>移動</b>: WASD／矢印キー（スマホは左スティック）。</li>
-<li><b>砲塔の向き</b>: マウス（スマホは右スティック）。</li>
-<li><b>発射</b>: クリック長押し／Space／Jキー（スマホは右スティックを倒すと発射）。</li>
+<li><b>砲塔の向き</b>: <b>Qキーで左回転・Eキーで右回転</b>（押し続けると回り続けます）。マウスでも狙えます（スマホは右スティック）。</li>
+<li><b>発射</b>: Spaceキー／Jキー／クリック長押し（スマホは右スティックを倒すと発射）。</li>
+<li>キーボードだけでも遊べます：<b>WASDで移動＋Q／Eで砲塔＋Spaceで発射</b>。</li>
 </ul>
 <h4>ルール</h4>
 <ul>
@@ -508,7 +519,7 @@ function setupStage(s,first){
   /* 味方を配置（残機は引き継ぎ、やられていた味方も復活） */
   s.tanks=s.tanks.filter(t=>t.team===0);
   for(const t of s.tanks){
-    const sp=ALLY_SPAWN[t.seat];
+    const sp=ALLY_SPAWN[(s.spawnOf||[])[t.seat]!=null?s.spawnOf[t.seat]:t.seat];
     t.x=sp[0];t.y=sp[1];t.vx=0;t.vy=0;t.a=-Math.PI/2;t.ta=-Math.PI/2;
     t.hp=1;t.alive=true;t.respawnT=0;t.cool=0.4;t.invuln=1.2;t.blinkInvuln=false;t.flash=0;
     if(!first)t.lives=clamp(t.lives+1,1,3);
@@ -516,11 +527,13 @@ function setupStage(s,first){
   s.ev.stage++;
 }
 function newState(seats,level){
-  const s={stage:1,level,phase:'intro',phaseT:0,score:0,kills:0,over:false,win:0,
+  const spawnOf=[0,1,2,3]; /* 出撃位置を毎回シャッフル（ホストが決めて同期） */
+  for(let i=3;i>0;i--){const j=Math.random()*(i+1)|0;[spawnOf[i],spawnOf[j]]=[spawnOf[j],spawnOf[i]];}
+  const s={stage:1,level,phase:'intro',phaseT:0,score:0,kills:0,over:false,win:0,spawnOf,
     tanks:[],bullets:[],queue:[],enemiesTotal:0,enemiesDown:0,spawnT:0,time:0,
     ev:{shot:0,hit:0,boom:0,bounce:0,clear:0,stage:0,down:0}};
   for(let p=0;p<4;p++){
-    const t=mkTank(0,p,'ally',ALLY_SPAWN[p][0],ALLY_SPAWN[p][1]);
+    const t=mkTank(0,p,'ally',ALLY_SPAWN[spawnOf[p]][0],ALLY_SPAWN[spawnOf[p]][1]);
     t.lives=level===0?3:2;
     s.tanks.push(t);
   }
@@ -740,7 +753,8 @@ function step(s,dt,inputs){
         t.respawnT-=dt;
         if(t.respawnT<=0&&t.lives>0){
           t.lives--;t.alive=true;t.hp=1;t.invuln=2;t.blinkInvuln=true; /* 復活直後だけ点滅 */
-          const sp=ALLY_SPAWN[t.seat];t.x=sp[0];t.y=sp[1];t.a=-Math.PI/2;t.ta=-Math.PI/2;t.cool=0.4;
+          const sp=ALLY_SPAWN[(s.spawnOf||[])[t.seat]!=null?s.spawnOf[t.seat]:t.seat];
+          t.x=sp[0];t.y=sp[1];t.a=-Math.PI/2;t.ta=-Math.PI/2;t.cool=0.4;
         }
       }
       continue;
@@ -804,7 +818,7 @@ function saveStats(v){try{localStorage.setItem('cooptank-stats',JSON.stringify(v
 </script>
 <script>
 /* ===== 入力（キーボード・マウス・タッチスティック） ===== */
-const IN={keys:{},aimPoint:null,aimAngle:null,mouseDown:false,
+const IN={keys:{},aimPoint:null,aimAngle:null,kbAim:null,myTa:null,lastInputT:0,lastStage:0,mouseDown:false,
   stickL:{x:0,y:0,id:null},stickR:{x:0,y:0,id:null}};
 addEventListener('keydown',e=>{
   if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
@@ -820,11 +834,25 @@ function getInput(){
   if(IN.stickL.id!=null&&(Math.abs(IN.stickL.x)>0.18||Math.abs(IN.stickL.y)>0.18)){
     mx=IN.stickL.x;my=IN.stickL.y;
   }
-  let aim=IN.aimAngle,fire=!!(k.Space||k.KeyJ||IN.mouseDown);
+  /* 砲塔のキーボード回転: Q=左回転・E=右回転（押し続けで回転）。
+     現在の砲塔角から回し始め、回した角度を aim として送るので
+     オンラインのゲストでもそのまま効く。マウスを動かすとマウス照準に戻る。 */
+  const now=performance.now();
+  const dt=IN.lastInputT?Math.min(0.25,(now-IN.lastInputT)/1000):0.016;
+  IN.lastInputT=now;
+  const rot=(k.KeyE?1:0)-(k.KeyQ?1:0);
+  if(rot){
+    if(IN.kbAim==null)
+      IN.kbAim=IN.myTa!=null?IN.myTa:(IN.aimAngle!=null?IN.aimAngle:-Math.PI/2);
+    IN.kbAim+=rot*3.0*dt;
+    IN.kbAim=Math.atan2(Math.sin(IN.kbAim),Math.cos(IN.kbAim));
+  }
+  let aim=IN.kbAim!=null?IN.kbAim:IN.aimAngle,fire=!!(k.Space||k.KeyJ||IN.mouseDown);
   if(IN.stickR.id!=null&&Math.hypot(IN.stickR.x,IN.stickR.y)>0.3){
-    aim=Math.atan2(IN.stickR.y,IN.stickR.x);
+    aim=Math.atan2(IN.stickR.y,IN.stickR.x);IN.kbAim=null;
     if(Math.hypot(IN.stickR.x,IN.stickR.y)>0.55)fire=true;
   }
+  if(aim!=null)aim=Math.round(aim*1000)/1000;
   return{mx,my,aim,fire};
 }
 /* ===== 効果音（Kit の tone/noise を使う） ===== */
@@ -894,13 +922,16 @@ function buildDom(boardEl){
    '<div class="ct-msg" id="ctMsg"></div><div class="ct-submsg" id="ctSub"></div>'+
    '<div class="ct-stick l" id="ctStickL"><i></i><span>いどう</span></div>'+
    '<div class="ct-stick r" id="ctStickR"><i></i><span>ねらう・うつ</span></div>'+
+   '<div class="ct-keys"><span class="kb">移動 <b>WASD</b>／矢印　砲塔 <b>Q</b>◀ ▶<b>E</b>　発射 <b>Space</b></span>'+
+   '<span class="tc">左:いどう<br>右:ねらう・うつ</span></div>'+
    '</div><div class="ct-side" id="ctSide"></div>'+
-   '<div class="ct-tip">移動: WASD／矢印キー<br>砲塔: マウス　発射: クリック／Space<br>弾は壁で2回まで跳ね返るよ</div></div>';
+   '<div class="ct-tip">移動: WASD／矢印キー<br>砲塔: Q（左回転）／E（右回転）<br>発射: Space<br>マウス照準・クリックもOK<br>弾は壁で2回まで跳ね返るよ</div></div>';
   dom={arena:boardEl.querySelector('#ctArena'),stage:boardEl.querySelector('#ctStage'),
     foes:boardEl.querySelector('#ctFoes'),score:boardEl.querySelector('#ctScore'),
     msg:boardEl.querySelector('#ctMsg'),sub:boardEl.querySelector('#ctSub'),
     side:boardEl.querySelector('#ctSide')};
   lastCardKey='';lastHudKey='';lastMsgKey='';lastEv=null;disp.clear();prevTank.clear();
+  IN.kbAim=null;IN.aimAngle=null;IN.aimPoint=null;IN.myTa=null;IN.lastStage=0;
   attachPointer(dom.arena);
   if(C3.canvas&&C3.canvas.parentNode!==dom.arena)dom.arena.insertBefore(C3.canvas,dom.arena.firstChild);
   if(C2.canvas&&C2.canvas.parentNode!==dom.arena)dom.arena.insertBefore(C2.canvas,dom.arena.firstChild);
@@ -910,6 +941,7 @@ function attachPointer(arena){
   const setKnob=(el,st)=>{el.querySelector('i').style.transform=
     'translate(calc(-50% + '+(st.x*34)+'px),calc(-50% + '+(st.y*34)+'px))';};
   const aimFromEvent=e=>{
+    IN.kbAim=null; /* マウスを動かしたらマウス照準に戻す */
     const r=arena.getBoundingClientRect();
     const px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
     if(C3.st==='ready'&&C3.aimPoint){IN.aimPoint=C3.aimPoint(px,py);}
@@ -1264,6 +1296,8 @@ function init3D(T,RoomEnvironment){
     for(const[id,g]of[...tankMeshes])if(!seen.has(id)){scene.remove(g);tankMeshes.delete(id);}
     for(let p=0;p<4;p++){
       const t=s.tanks.find(x=>x.team===0&&x.seat===p);
+      const sp=ALLY_SPAWN[(s.spawnOf||[])[p]!=null?s.spawnOf[p]:p];
+      respawnRings[p].position.set(sp[0],0.04,sp[1]);
       respawnRings[p].visible=!!(t&&!t.alive&&t.respawnT>0&&t.lives>0);
       if(respawnRings[p].visible){const k=1+Math.sin(s.time*6)*0.12;respawnRings[p].scale.set(k,k,1);}
     }
@@ -1387,6 +1421,10 @@ function renderGame(boardEl,s,me,mode,ctx){
   /* 自分の砲塔の照準角を更新 */
   const mine=s.tanks.find(t=>t.team===0&&t.seat===me);
   if(mine&&IN.aimPoint)IN.aimAngle=Math.atan2(IN.aimPoint.y-mine.y,IN.aimPoint.x-mine.x);
+  IN.myTa=mine?mine.ta:null;
+  /* ステージが変わったら／やられたら、キーボード照準は初期方向からやり直す */
+  if(s.stage!==IN.lastStage){IN.lastStage=s.stage;IN.kbAim=null;}
+  if(mine&&!mine.alive)IN.kbAim=null;
   if(!C3.use(s,me,mode,ctx,dt,age))C2.draw(s,me,mode,ctx,dt,age);
   updateDom(s,me,ctx);
 }

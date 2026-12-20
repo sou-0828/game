@@ -17,6 +17,18 @@ body{min-height:100vh;min-height:100dvh;font-family:"M PLUS Rounded 1c",system-u
 .top h1{font-size:22px;font-weight:800;letter-spacing:.08em}
 .top p{font-size:13px;color:var(--sub)}
 
+/* ---------- 人数絞り込み ---------- */
+.filter{display:flex;align-items:center;gap:4px;width:fit-content;max-width:calc(100% - 20px);margin:14px auto 0;padding:4px;
+  background:var(--panel);border:1.5px solid var(--line);border-radius:99px;box-shadow:0 10px 24px #6b5a3f1c,0 2px 0 #fff inset}
+.filter .fl{font-size:13px;font-weight:800;color:var(--sub);padding:0 6px 0 12px;white-space:nowrap}
+.filter button{border:0;background:none;font:inherit;font-size:15px;font-weight:800;color:var(--sub);padding:7px 16px;border-radius:99px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.filter button .ct{font-size:11px;font-weight:700;opacity:.65;margin-left:4px}
+.filter button:hover{color:var(--ink);background:#efe9df}
+.filter button.on{background:var(--red);color:#fff;box-shadow:0 3px 0 #a51f18}
+.filter button.on .ct{opacity:.85}
+.filter button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.it[hidden]{display:none!important}
+
 /* ---------- 情報パネル（吹き出し） ---------- */
 .info{position:relative;margin:18px auto 0;width:min(980px,calc(100% - 40px));background:var(--panel);border:1.5px solid var(--line);border-radius:18px;
   box-shadow:0 18px 40px #6b5a3f22,0 2px 0 #fff inset;padding:22px 26px;display:grid;grid-template-columns:auto 1fr;gap:6px 26px;align-items:center}
@@ -64,7 +76,11 @@ body{min-height:100vh;min-height:100dvh;font-family:"M PLUS Rounded 1c",system-u
 /* ---------- スマホ：縦リスト ---------- */
 @media (max-width:767px){
   .top{padding:14px 16px 0}.top p{display:none}
-  .info{position:sticky;top:8px;z-index:5;width:calc(100% - 20px);margin-top:10px;padding:14px;grid-template-columns:auto 1fr;gap:6px 12px;border-radius:16px}
+  .filter{position:sticky;top:62px;z-index:6;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+  .filter::-webkit-scrollbar{display:none}
+  .filter .fl{display:none}
+  .filter button{font-size:14px;padding:7px 13px}
+  .info{position:sticky;top:118px;z-index:5;width:calc(100% - 20px);margin-top:10px;padding:14px;grid-template-columns:auto 1fr;gap:6px 12px;border-radius:16px}
   .info::before,.info::after{display:none}
   .thumb{grid-row:1/3;width:84px;height:84px}
   .thumb .obj{width:96px;height:96px}
@@ -91,7 +107,8 @@ body{min-height:100vh;min-height:100dvh;font-family:"M PLUS Rounded 1c",system-u
   .thumb{width:230px;height:180px}.thumb .obj{width:220px;height:220px}
   .hd h2{font-size:36px}.no{min-width:54px;height:54px;font-size:26px}
   .desc{font-size:18px}
-  .info{margin-top:auto}
+  .filter{margin-top:auto}
+  .info{margin-top:16px}
   .shelf{margin-top:clamp(8px,4vh,56px)}
   .hint{margin-bottom:auto}
   .top{position:absolute;left:0;top:0}
@@ -108,6 +125,7 @@ body{min-height:100vh;min-height:100dvh;font-family:"M PLUS Rounded 1c",system-u
 </head>
 <body>
 <header class="top"><h1>ゲーム</h1><p>身内で遊ぶゲーム集。オンライン対戦は部屋の4桁コードで参加できるよ</p></header>
+<nav class="filter" id="filter" aria-label="人数で絞り込み"><span class="fl">👥 人数</span></nav>
 <section class="info" id="info" aria-live="polite"></section>
 <div class="shelf">
   <button class="arw l" aria-label="前のゲーム">‹</button>
@@ -118,62 +136,62 @@ body{min-height:100vh;min-height:100dvh;font-family:"M PLUS Rounded 1c",system-u
 <noscript><p style="padding:20px">JavaScriptをオンにしてね</p></noscript>
 <script>
 /* ゲーム一覧：ここだけ編集すればメニューに反映される
-   id=フォルダ名 / name / desc / icon=絵文字 / col=アイコン色 / players=対応人数 */
+   id=フォルダ名 / name / desc / icon=絵文字 / col=アイコン色 / players=対応人数表示 / min・max=遊べる人数（絞り込み用） */
 const GAMES=[
-  {"id": "nokkete-tower", "name": "のっけてタワー", "desc": "交代でピースを積み上げて、落としたら負けの物理パズル対戦", "icon": "🗼", "col": "#ff8fab,#ffd166", "players": "1〜2人"},
-  {"id": "daifugo", "name": "大富豪", "desc": "友だちやCPUとオンラインで遊べるトランプの大富豪", "icon": "🃏", "col": "#2ec4b6,#2f8cff", "players": "複数人"},
-  {"id": "tictactoe", "name": "○×ゲーム", "desc": "3つ並べたら勝ちの定番", "icon": "⭕", "col": "#ffd23f,#ff8c42", "players": "1〜2人"},
-  {"id": "reversi", "name": "リバーシ", "desc": "石をはさんでひっくり返すボードゲーム", "icon": "⚫", "col": "#128a4c,#2ec4b6", "players": "1〜2人"},
-  {"id": "gomoku", "name": "五目並べ", "desc": "5つ並べたら勝ち", "icon": "⚪", "col": "#c89b5a,#8a5a2b", "players": "1〜2人"},
-  {"id": "memory", "name": "神経衰弱", "desc": "同じ絵のカードをそろえる記憶ゲーム", "icon": "🂠", "col": "#7b5cff,#ff6ec7", "players": "1〜2人"},
-  {"id": "mancala", "name": "マンカラ", "desc": "石を配って自分の倉庫に多く集めた方が勝ち", "icon": "🪨", "col": "#e0a96d,#8a4f2b", "players": "1〜2人"},
-  {"id": "dots-boxes", "name": "ドット＆ボックス", "desc": "線を引いて四角を閉じたら自分の陣地", "icon": "✏️", "col": "#5ec8ff,#2f6bff", "players": "1〜2人"},
-  {"id": "connect-four", "name": "コネクトフォー", "desc": "コマを落として縦・横・ななめに4つ並べる", "icon": "🔴", "col": "#ff5f6d,#ffc371", "players": "1〜2人"},
-  {"id": "hex", "name": "ヘックス", "desc": "自分の色の辺どうしをつないだら勝ち", "icon": "🔷", "col": "#4facfe,#e94e77", "players": "1〜2人"},
-  {"id": "rabbit-hounds", "name": "ウサギと猟犬", "desc": "逃げきるか、追いつめるかの頭脳戦", "icon": "🐰", "col": "#a8e063,#56ab2f", "players": "1〜2人"},
-  {"id": "yacht", "name": "ヨット", "desc": "サイコロを振って役をそろえ、得点を競う", "icon": "🎲", "col": "#f7971e,#ffd200", "players": "1〜2人"},
-  {"id": "hit-blow", "name": "ヒット＆ブロー", "desc": "相手のひみつの数字をヒントから当てる", "icon": "🔢", "col": "#00c6ff,#0072ff", "players": "1〜2人"},
-  {"id": "war", "name": "戦争", "desc": "カードをめくって大きい方が勝ち", "icon": "⚔️", "col": "#cb356b,#bd3f32", "players": "1〜2人"},
-  {"id": "pig-tail", "name": "ぶたのしっぽ", "desc": "同じマークや数字を出したら場札を引き取り", "icon": "🐷", "col": "#ff9a9e,#fad0c4", "players": "1〜2人"},
-  {"id": "takoyaki", "name": "たこやき", "desc": "カードを並べて1〜10を先にそろえる", "icon": "🐙", "col": "#f46b45,#eea849", "players": "1〜2人"},
-  {"id": "slide-puzzle", "name": "スライドパズル", "desc": "1人用・タイルをすべらせて元どおりに", "icon": "🧩", "col": "#43cea2,#185a9d", "players": "1人用"},
-  {"id": "six-ball", "name": "6ボールパズル", "desc": "同じ色を6つつなげて消す。対戦もできる", "icon": "🔵", "col": "#8e2de2,#4a00e0", "players": "1〜2人"},
-  {"id": "target", "name": "的あて", "desc": "動く的と風を読んで高得点をねらう", "icon": "🎯", "col": "#ff512f,#f09819", "players": "1〜2人"},
-  {"id": "piano", "name": "ピアノ", "desc": "自由に弾いたり、曲のレッスンをしたり", "icon": "🎹", "col": "#3a3d5c,#8e9eff", "players": "1人用"},
-  {"id": "nine-mens-morris", "name": "ナインメンズモリス", "desc": "コマを置いて3つ並べ、相手のコマを取る", "icon": "⚪", "col": "#c89b5a,#8a5a2b", "players": "1〜2人"},
-  {"id": "checkers", "name": "チェッカー", "desc": "飛び越えて相手のコマを取るボードゲーム", "icon": "🔴", "col": "#8a3324,#3b3b3b", "players": "1〜2人"},
-  {"id": "sevens", "name": "7ならべ", "desc": "7から上下にカードを並べていく", "icon": "7️⃣", "col": "#2ec4b6,#2f8cff", "players": "1〜4人"},
-  {"id": "blackjack", "name": "ブラックジャック", "desc": "21に近づけてディーラーに勝つ", "icon": "🃏", "col": "#128a4c,#0b3d2e", "players": "1〜4人"},
-  {"id": "last-card", "name": "ラストカード", "desc": "色や数字を合わせて手札をなくす", "icon": "🎴", "col": "#ff5f6d,#7b5cff", "players": "1〜4人"},
-  {"id": "klondike", "name": "クロンダイク", "desc": "1人用・カードを組札にそろえるソリティア", "icon": "♠️", "col": "#128a4c,#2ec4b6", "players": "1人用"},
-  {"id": "spider", "name": "スパイダー", "desc": "1人用・KからAまで同じスートでそろえる", "icon": "🕷️", "col": "#3a3d5c,#8e9eff", "players": "1人用"},
-  {"id": "speed", "name": "スピード", "desc": "台札に合うカードを素早く出す", "icon": "⚡", "col": "#ffd23f,#ff8c42", "players": "1〜2人"},
-  {"id": "domino", "name": "ドミノ", "desc": "同じ目の端につなげて、手札を先になくす", "icon": "🁢", "col": "#3b3b3b,#8b857b", "players": "1〜4人"},
-  {"id": "ludo", "name": "ルドー", "desc": "サイコロを振ってコマを進め、先にゴールさせる", "icon": "🏁", "col": "#ff5f6d,#2f8cff", "players": "1〜4人"},
-  {"id": "chinese-checkers", "name": "チャイニーズチェッカー", "desc": "飛び越えて進み、向かいの陣地へ先に全部入れる", "icon": "⭐", "col": "#f7971e,#e94e77", "players": "1〜6人"},
-  {"id": "hanafuda", "name": "花札", "desc": "同じ月の札を合わせて役を作る、こいこい", "icon": "🌸", "col": "#ff8fab,#128a4c", "players": "1〜2人"},
-  {"id": "mahjong-solitaire", "name": "麻雀ソリティア", "desc": "1人用・同じ牌のペアを取って全部なくす", "icon": "🀄", "col": "#128a4c,#ffd23f", "players": "1人用"},
-  {"id": "darts", "name": "ダーツ", "desc": "揺れる照準で狙って投げる、カウントアップと501", "icon": "🎯", "col": "#e63946,#222222", "players": "1〜2人"},
-  {"id": "bowling", "name": "ボウリング", "desc": "方向・パワー・スピンを決めてストライクを狙う", "icon": "🎳", "col": "#4361ee,#ffd23f", "players": "1〜2人"},
-  {"id": "air-hockey", "name": "エアホッケー", "desc": "リアルタイムでマレットを操って先取点制", "icon": "🏒", "col": "#4cc9f0,#e63946", "players": "1〜2人"},
-  {"id": "backgammon", "name": "バックギャモン", "desc": "ダイスを振ってコマを進める、ダブリングキューブ付き", "icon": "🎲", "col": "#8b5e3c,#f4e3c1", "players": "1〜2人"},
-  {"id": "chess", "name": "チェス", "desc": "王を詰ませる頭脳戦、キャスリングも対応", "icon": "♟️", "col": "#3a3a3a,#e8dcc8", "players": "1〜2人"},
-  {"id": "shogi5", "name": "5五将棋", "desc": "5×5盤の将棋、持ち駒と成りで詰ませよう", "icon": "☖", "col": "#c89b5a,#5a3a1a", "players": "1〜2人"},
-  {"id": "texas-poker", "name": "テキサスポーカー", "desc": "ノーリミットホールデム、最大4人でチップ勝負", "icon": "🃏", "col": "#1d6f42,#f4c542", "players": "1〜4人"},
-  {"id": "billiards", "name": "ビリヤード", "desc": "ナインボール、狙い線を見てキューで撞く", "icon": "🎱", "col": "#1d7a4c,#222222", "players": "1〜2人"},
-  {"id": "golf", "name": "ゴルフ", "desc": "9ホール、風と地形を読んでカップイン", "icon": "⛳", "col": "#3fa34d,#f4e3c1", "players": "1〜2人"},
-  {"id": "carrom", "name": "キャロム", "desc": "ストライカーを弾いてコインをポケットへ", "icon": "🪙", "col": "#c89b5a,#8b3a2a", "players": "1〜2人"},
-  {"id": "toy-tennis", "name": "トイテニス", "desc": "選手を動かして打ち返すリアルタイム対戦", "icon": "🎾", "col": "#7ac74f,#f4f4f4", "players": "1〜2人"},
-  {"id": "toy-soccer", "name": "トイサッカー", "desc": "3対3リアルタイム、パスと溜めシュートでゴール", "icon": "⚽", "col": "#2e9e4f,#ffffff", "players": "1〜2人"},
-  {"id": "toy-curling", "name": "トイカーリング", "desc": "ストーンを滑らせてハウス中心を狙う、スイープも", "icon": "🥌", "col": "#7fc4e8,#e23b3b", "players": "1〜2人"},
-  {"id": "toy-boxing", "name": "トイボクシング", "desc": "パンチとガードの駆け引き、KOを狙え", "icon": "🥊", "col": "#e23b3b,#2b5fc7", "players": "1〜2人"},
-  {"id": "toy-baseball", "name": "トイベースボール", "desc": "球種とコース、打撃タイミングの勝負", "icon": "⚾", "col": "#f4f4f4,#c73b3b", "players": "1〜2人"},
-  {"id": "vs-tank", "name": "VSタンク", "desc": "壁で跳ねる弾で撃ち合う戦車対戦、先取制", "icon": "🛡️", "col": "#4a6741,#c73b3b", "players": "1〜2人"},
-  {"id": "coop-tank", "name": "協力タンク", "desc": "みんなで協力して敵戦車を全滅、ステージ制", "icon": "🤝", "col": "#4a6741,#2b5fc7", "players": "1〜4人"},
-  {"id": "slot-car", "name": "スロットカー", "desc": "アクセルの押し引き、コーナーでコースアウト注意", "icon": "🏎️", "col": "#e23b3b,#f4c542", "players": "1〜4人"},
-  {"id": "fishing", "name": "フィッシング", "desc": "魚影を狙ってキャスト、テンション管理で釣り上げろ", "icon": "🎣", "col": "#2b7fc7,#f4e3c1", "players": "1〜4人"},
-  {"id": "shogi", "name": "将棋", "desc": "9×9の本将棋、持ち駒と成りで王を詰ませよう", "icon": "☗", "col": "#c89b5a,#5a3a1a", "players": "1〜2人"},
-  {"id": "mahjong", "name": "麻雀", "desc": "四人打ち東風戦、リーチ・ポン・チー・カンで役を作る", "icon": "🀄", "col": "#128a4c,#c8283c", "players": "1〜4人"}
+  {"id": "nokkete-tower", "name": "のっけてタワー", "desc": "交代でピースを積み上げて、落としたら負けの物理パズル対戦", "icon": "🗼", "col": "#ff8fab,#ffd166", "players": "2〜4人", "min": 2, "max": 4},
+  {"id": "daifugo", "name": "大富豪", "desc": "友だちやCPUとオンラインで遊べるトランプの大富豪", "icon": "🃏", "col": "#2ec4b6,#2f8cff", "players": "1〜8人", "min": 1, "max": 8},
+  {"id": "tictactoe", "name": "○×ゲーム", "desc": "3つ並べたら勝ちの定番", "icon": "⭕", "col": "#ffd23f,#ff8c42", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "reversi", "name": "リバーシ", "desc": "石をはさんでひっくり返すボードゲーム", "icon": "⚫", "col": "#128a4c,#2ec4b6", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "gomoku", "name": "五目並べ", "desc": "5つ並べたら勝ち", "icon": "⚪", "col": "#c89b5a,#8a5a2b", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "memory", "name": "神経衰弱", "desc": "同じ絵のカードをそろえる記憶ゲーム", "icon": "🂠", "col": "#7b5cff,#ff6ec7", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "mancala", "name": "マンカラ", "desc": "石を配って自分の倉庫に多く集めた方が勝ち", "icon": "🪨", "col": "#e0a96d,#8a4f2b", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "dots-boxes", "name": "ドット＆ボックス", "desc": "線を引いて四角を閉じたら自分の陣地", "icon": "✏️", "col": "#5ec8ff,#2f6bff", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "connect-four", "name": "コネクトフォー", "desc": "コマを落として縦・横・ななめに4つ並べる", "icon": "🔴", "col": "#ff5f6d,#ffc371", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "hex", "name": "ヘックス", "desc": "自分の色の辺どうしをつないだら勝ち", "icon": "🔷", "col": "#4facfe,#e94e77", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "rabbit-hounds", "name": "ウサギと猟犬", "desc": "逃げきるか、追いつめるかの頭脳戦", "icon": "🐰", "col": "#a8e063,#56ab2f", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "yacht", "name": "ヨット", "desc": "サイコロを振って役をそろえ、得点を競う", "icon": "🎲", "col": "#f7971e,#ffd200", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "hit-blow", "name": "ヒット＆ブロー", "desc": "相手のひみつの数字をヒントから当てる", "icon": "🔢", "col": "#00c6ff,#0072ff", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "war", "name": "戦争", "desc": "カードをめくって大きい方が勝ち", "icon": "⚔️", "col": "#cb356b,#bd3f32", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "pig-tail", "name": "ぶたのしっぽ", "desc": "同じマークや数字を出したら場札を引き取り", "icon": "🐷", "col": "#ff9a9e,#fad0c4", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "takoyaki", "name": "たこやき", "desc": "カードを並べて1〜10を先にそろえる", "icon": "🐙", "col": "#f46b45,#eea849", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "slide-puzzle", "name": "スライドパズル", "desc": "1人用・タイルをすべらせて元どおりに", "icon": "🧩", "col": "#43cea2,#185a9d", "players": "1人用", "min": 1, "max": 1},
+  {"id": "six-ball", "name": "6ボールパズル", "desc": "同じ色を6つつなげて消す。対戦もできる", "icon": "🔵", "col": "#8e2de2,#4a00e0", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "target", "name": "的あて", "desc": "動く的と風を読んで高得点をねらう", "icon": "🎯", "col": "#ff512f,#f09819", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "piano", "name": "ピアノ", "desc": "自由に弾いたり、曲のレッスンをしたり", "icon": "🎹", "col": "#3a3d5c,#8e9eff", "players": "1人用", "min": 1, "max": 1},
+  {"id": "nine-mens-morris", "name": "ナインメンズモリス", "desc": "コマを置いて3つ並べ、相手のコマを取る", "icon": "⚪", "col": "#c89b5a,#8a5a2b", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "checkers", "name": "チェッカー", "desc": "飛び越えて相手のコマを取るボードゲーム", "icon": "🔴", "col": "#8a3324,#3b3b3b", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "sevens", "name": "7ならべ", "desc": "7から上下にカードを並べていく", "icon": "7️⃣", "col": "#2ec4b6,#2f8cff", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "blackjack", "name": "ブラックジャック", "desc": "21に近づけてディーラーに勝つ", "icon": "🃏", "col": "#128a4c,#0b3d2e", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "last-card", "name": "ラストカード", "desc": "色や数字を合わせて手札をなくす", "icon": "🎴", "col": "#ff5f6d,#7b5cff", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "klondike", "name": "クロンダイク", "desc": "1人用・カードを組札にそろえるソリティア", "icon": "♠️", "col": "#128a4c,#2ec4b6", "players": "1人用", "min": 1, "max": 1},
+  {"id": "spider", "name": "スパイダー", "desc": "1人用・KからAまで同じスートでそろえる", "icon": "🕷️", "col": "#3a3d5c,#8e9eff", "players": "1人用", "min": 1, "max": 1},
+  {"id": "speed", "name": "スピード", "desc": "台札に合うカードを素早く出す", "icon": "⚡", "col": "#ffd23f,#ff8c42", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "domino", "name": "ドミノ", "desc": "同じ目の端につなげて、手札を先になくす", "icon": "🁢", "col": "#3b3b3b,#8b857b", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "ludo", "name": "ルドー", "desc": "サイコロを振ってコマを進め、先にゴールさせる", "icon": "🏁", "col": "#ff5f6d,#2f8cff", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "chinese-checkers", "name": "チャイニーズチェッカー", "desc": "飛び越えて進み、向かいの陣地へ先に全部入れる", "icon": "⭐", "col": "#f7971e,#e94e77", "players": "1〜6人", "min": 1, "max": 6},
+  {"id": "hanafuda", "name": "花札", "desc": "同じ月の札を合わせて役を作る、こいこい", "icon": "🌸", "col": "#ff8fab,#128a4c", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "mahjong-solitaire", "name": "麻雀ソリティア", "desc": "1人用・同じ牌のペアを取って全部なくす", "icon": "🀄", "col": "#128a4c,#ffd23f", "players": "1人用", "min": 1, "max": 1},
+  {"id": "darts", "name": "ダーツ", "desc": "揺れる照準で狙って投げる、カウントアップと501", "icon": "🎯", "col": "#e63946,#222222", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "bowling", "name": "ボウリング", "desc": "方向・パワー・スピンを決めてストライクを狙う", "icon": "🎳", "col": "#4361ee,#ffd23f", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "air-hockey", "name": "エアホッケー", "desc": "リアルタイムでマレットを操って先取点制", "icon": "🏒", "col": "#4cc9f0,#e63946", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "backgammon", "name": "バックギャモン", "desc": "ダイスを振ってコマを進める、ダブリングキューブ付き", "icon": "🎲", "col": "#8b5e3c,#f4e3c1", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "chess", "name": "チェス", "desc": "王を詰ませる頭脳戦、キャスリングも対応", "icon": "♟️", "col": "#3a3a3a,#e8dcc8", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "shogi5", "name": "5五将棋", "desc": "5×5盤の将棋、持ち駒と成りで詰ませよう", "icon": "☖", "col": "#c89b5a,#5a3a1a", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "texas-poker", "name": "テキサスポーカー", "desc": "ノーリミットホールデム、最大4人でチップ勝負", "icon": "🃏", "col": "#1d6f42,#f4c542", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "billiards", "name": "ビリヤード", "desc": "ナインボール、狙い線を見てキューで撞く", "icon": "🎱", "col": "#1d7a4c,#222222", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "golf", "name": "ゴルフ", "desc": "9ホール、風と地形を読んでカップイン", "icon": "⛳", "col": "#3fa34d,#f4e3c1", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "carrom", "name": "キャロム", "desc": "ストライカーを弾いてコインをポケットへ", "icon": "🪙", "col": "#c89b5a,#8b3a2a", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "toy-tennis", "name": "トイテニス", "desc": "選手を動かして打ち返すリアルタイム対戦", "icon": "🎾", "col": "#7ac74f,#f4f4f4", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "toy-soccer", "name": "トイサッカー", "desc": "3対3リアルタイム、パスと溜めシュートでゴール", "icon": "⚽", "col": "#2e9e4f,#ffffff", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "toy-curling", "name": "トイカーリング", "desc": "ストーンを滑らせてハウス中心を狙う、スイープも", "icon": "🥌", "col": "#7fc4e8,#e23b3b", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "toy-boxing", "name": "トイボクシング", "desc": "パンチとガードの駆け引き、KOを狙え", "icon": "🥊", "col": "#e23b3b,#2b5fc7", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "toy-baseball", "name": "トイベースボール", "desc": "球種とコース、打撃タイミングの勝負", "icon": "⚾", "col": "#f4f4f4,#c73b3b", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "vs-tank", "name": "VSタンク", "desc": "壁で跳ねる弾で撃ち合う戦車対戦、先取制", "icon": "🛡️", "col": "#4a6741,#c73b3b", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "coop-tank", "name": "協力タンク", "desc": "みんなで協力して敵戦車を全滅、ステージ制", "icon": "🤝", "col": "#4a6741,#2b5fc7", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "slot-car", "name": "スロットカー", "desc": "アクセルの押し引き、コーナーでコースアウト注意", "icon": "🏎️", "col": "#e23b3b,#f4c542", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "fishing", "name": "フィッシング", "desc": "魚影を狙ってキャスト、テンション管理で釣り上げろ", "icon": "🎣", "col": "#2b7fc7,#f4e3c1", "players": "1〜4人", "min": 1, "max": 4},
+  {"id": "shogi", "name": "将棋", "desc": "9×9の本将棋、持ち駒と成りで王を詰ませよう", "icon": "☗", "col": "#c89b5a,#5a3a1a", "players": "1〜2人", "min": 1, "max": 2},
+  {"id": "mahjong", "name": "麻雀", "desc": "四人打ち東風戦、リーチ・ポン・チー・カンで役を作る", "icon": "🀄", "col": "#128a4c,#c8283c", "players": "1〜4人", "min": 1, "max": 4}
 ];
 (function(){
 const $=s=>document.querySelector(s),row=$('#row'),info=$('#info');
@@ -184,6 +202,25 @@ row.innerHTML=GAMES.map((g,i)=>'<button class="it" role="option" data-i="'+i+'">
 const its=[...row.children];
 let cur=Math.min(GAMES.length-1,Math.max(0,+(localStorage.getItem('menu-sel')||0)||0));
 const open=i=>{location.href=GAMES[i].id+'/?v='+Date.now();};
+/* 人数絞り込み：0=全部 / 1〜3=その人数で遊べる / 4=4人以上で遊べる（max>=4） */
+const FILTERS=[[0,'全部'],[1,'1人'],[2,'2人'],[3,'3人'],[4,'4人以上']];
+const match=(g,f)=>f===0||(f===4?g.max>=4:(g.min<=f&&f<=g.max));
+let filter=[0,1,2,3,4].includes(+(localStorage.getItem('menu-filter')||0))?+(localStorage.getItem('menu-filter')||0):0;
+let vis=GAMES.map((g,i)=>i).filter(i=>match(GAMES[i],filter));
+if(!vis.includes(cur))cur=vis[0];
+const fnav=$('#filter'),fbtns=FILTERS.map(([f,label])=>{
+  const b=document.createElement('button');b.type='button';b.dataset.f=f;
+  b.innerHTML=label+'<span class="ct">'+GAMES.filter(g=>match(g,f)).length+'</span>';
+  b.setAttribute('aria-pressed',f===filter);b.classList.toggle('on',f===filter);
+  b.onclick=()=>applyFilter(f);fnav.appendChild(b);return b;});
+function applyFilter(f){
+  filter=f;localStorage.setItem('menu-filter',f);
+  fbtns.forEach(b=>{const on=+b.dataset.f===f;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  vis=GAMES.map((g,i)=>i).filter(i=>match(GAMES[i],f));
+  its.forEach((e,k)=>{e.hidden=!vis.includes(k);});
+  if(!vis.includes(cur))cur=vis[0];
+  select(vis.indexOf(cur),'filter');persp();
+}
 function panel(){
   const g=GAMES[cur];
   info.innerHTML='<div class="thumb swap">'+obj(g)+'</div>'+
@@ -192,54 +229,63 @@ function panel(){
     '<div class="ft swap"><span class="pl">👥 '+esc(g.players)+'</span><button class="go">▶ あそぶ</button></div>';
   info.querySelector('.go').onclick=()=>open(cur);
 }
-function select(i,how){
-  i=Math.max(0,Math.min(GAMES.length-1,i));
-  const ch=i!==cur;cur=i;localStorage.setItem('menu-sel',cur);
+/* p は絞り込み後の並び（vis）での位置 */
+function select(p,how){
+  p=Math.max(0,Math.min(vis.length-1,p));
+  const i=vis[p],ch=i!==cur;cur=i;localStorage.setItem('menu-sel',cur);
   its.forEach((e,k)=>{e.classList.toggle('sel',k===cur);e.setAttribute('aria-selected',k===cur)});
-  if(ch||how==='init')panel();
+  if(ch||how==='init'||how==='filter')panel();
   if(how!=='scroll'){
-    if(wide.matches)row.scrollTo({left:its[cur].offsetLeft+its[cur].offsetWidth/2-row.clientWidth/2,behavior:how==='init'?'auto':'smooth'});
-    else if(how!=='init'&&how!=='tap')its[cur].scrollIntoView({block:'nearest',behavior:'smooth'});
+    if(wide.matches)row.scrollTo({left:its[cur].offsetLeft+its[cur].offsetWidth/2-row.clientWidth/2,behavior:(how==='init'||how==='filter')?'auto':'smooth'});
+    else if(how!=='init'&&how!=='tap'&&how!=='filter')its[cur].scrollIntoView({block:'nearest',behavior:'smooth'});
   }
 }
+const curPos=()=>vis.indexOf(cur);
+const nearestPos=()=>{const c=row.scrollLeft+row.clientWidth/2;let b=0,bd=1e9;
+  vis.forEach((k,p)=>{const e=its[k],d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<bd){bd=d;b=p}});return b;};
 /* 遠近感：中央から離れるほど小さく薄く */
 function persp(){
   if(!wide.matches){its.forEach(e=>{e.style.removeProperty('--k');e.style.removeProperty('--o')});return;}
   const c=row.scrollLeft+row.clientWidth/2;
-  its.forEach(e=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c)/e.offsetWidth;
+  its.forEach(e=>{if(e.hidden)return;const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c)/e.offsetWidth;
     e.style.setProperty('--k',(1-Math.min(d,4)*.09).toFixed(3));e.style.setProperty('--o',(1-Math.min(d,5)*.14).toFixed(3));});
 }
 let raf=0,st=0;
 row.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;persp();});
   if(!wide.matches)return;clearTimeout(st);st=setTimeout(()=>{if(dragging)return;
-    const c=row.scrollLeft+row.clientWidth/2;let b=0,bd=1e9;its.forEach((e,k)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<bd){bd=d;b=k}});
-    if(b!==cur)select(b,'scroll');},90);},{passive:true});
+    const b=nearestPos();if(vis[b]!==cur)select(b,'scroll');},90);},{passive:true});
 /* タップ：選択中ならひらく、そうでなければ選ぶ */
 let moved=false;
-its.forEach((e,k)=>e.addEventListener('click',()=>{if(moved)return;if(k===cur)open(k);else select(k,'tap');}));
+its.forEach((e,k)=>e.addEventListener('click',()=>{if(moved)return;if(k===cur)open(k);else select(vis.indexOf(k),'tap');}));
 /* ドラッグ（マウス） */
 let dragging=false,sx=0,sl=0;
 row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!wide.matches)return;dragging=true;moved=false;sx=e.clientX;sl=row.scrollLeft;});
 addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-sx;if(Math.abs(dx)>5&&!moved){moved=true;row.classList.add('drag');}if(moved)row.scrollLeft=sl-dx;});
 addEventListener('pointerup',()=>{if(!dragging)return;dragging=false;
-  if(moved){row.classList.remove('drag');const c=row.scrollLeft+row.clientWidth/2;let b=0,bd=1e9;its.forEach((e,k)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<bd){bd=d;b=k}});
-    select(b,'snap');setTimeout(()=>moved=false,0);}});
+  if(moved){row.classList.remove('drag');select(nearestPos(),'snap');setTimeout(()=>moved=false,0);}});
 /* ホイール：1目盛りで1つ */
 let wl=0;row.addEventListener('wheel',e=>{if(!wide.matches)return;e.preventDefault();const v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-  const t=Date.now();if(Math.abs(v)<3||t-wl<160)return;wl=t;select(cur+(v>0?1:-1));},{passive:false});
+  const t=Date.now();if(Math.abs(v)<3||t-wl<160)return;wl=t;select(curPos()+(v>0?1:-1));},{passive:false});
 /* キー */
 addEventListener('keydown',e=>{
-  if(e.key==='ArrowRight'||(!wide.matches&&e.key==='ArrowDown')){e.preventDefault();select(cur+1);}
-  else if(e.key==='ArrowLeft'||(!wide.matches&&e.key==='ArrowUp')){e.preventDefault();select(cur-1);}
+  const fb=e.target.closest?e.target.closest('#filter button'):null;
+  if(fb){ /* 絞り込みボタン上ではEnter/Spaceはボタン操作、←→はボタン間の移動 */
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
+      const n=fbtns[(fbtns.indexOf(fb)+(e.key==='ArrowRight'?1:-1)+fbtns.length)%fbtns.length];n.focus();}
+    return;}
+  if(e.target.closest&&e.target.closest('.player-btn,.player-modal'))return;
+  if(e.key==='ArrowRight'||(!wide.matches&&e.key==='ArrowDown')){e.preventDefault();select(curPos()+1);}
+  else if(e.key==='ArrowLeft'||(!wide.matches&&e.key==='ArrowUp')){e.preventDefault();select(curPos()-1);}
   else if(e.key==='Enter'){e.preventDefault();open(cur);}});
-$('.arw.l').onclick=()=>select(cur-1);$('.arw.r').onclick=()=>select(cur+1);
+$('.arw.l').onclick=()=>select(curPos()-1);$('.arw.r').onclick=()=>select(curPos()+1);
 /* マウスを乗せると少し傾く */
 its.forEach(e=>{e.addEventListener('mousemove',ev=>{const r=e.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
   e.style.setProperty('--ry',(x*36).toFixed(1)+'deg');e.style.setProperty('--rx',(-y*28).toFixed(1)+'deg');});
   e.addEventListener('mouseleave',()=>{e.style.setProperty('--ry','0deg');e.style.setProperty('--rx','0deg');});});
-wide.addEventListener('change',()=>{persp();select(cur,'init');});
+wide.addEventListener('change',()=>{persp();select(curPos(),'init');});
 addEventListener('resize',persp);
-select(cur,'init');persp();
+its.forEach((e,k)=>{e.hidden=!vis.includes(k);});
+select(curPos(),'init');persp();
 })();
 </script>
 <script src="shared/player.js?v=3"></script>

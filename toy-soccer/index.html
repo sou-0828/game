@@ -1639,10 +1639,10 @@ const CFG={
       phase:'kickoff',clock:0,duration,timeLeft:duration,ext:false,
       score:[0,0],players:makePlayers(),
       ball:{x:0,y:0,z:BR,vx:0,vy:0,vz:0},
-      owner:null,passTarget:null,ctrl:[2,5],kickTeam:0,charge:[0,0],
+      owner:null,passTarget:null,ctrl:[2,5],kickTeam:Math.random()*2|0,charge:[0,0],
       goalN:0,kickN:0,whistleN:0,postN:0,saveN:0,tackleN:0,setupN:0,
       lastScorer:null,lastKicker:null,lastTackler:null,kickKind:'',lastCall:'',pk:null};
-    setupKickoff(s,0,true);
+    setupKickoff(s,s.kickTeam,true);
     return s;
   },
   apply(s,p,m){
