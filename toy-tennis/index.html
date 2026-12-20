@@ -32,6 +32,8 @@ body:not(.menu) .scorebar{display:none}
 .tt-box .sub{display:block;font-size:11px;color:var(--mute)}
 .tt-box .pts{font-size:15px;color:#ffe27a;font-weight:800}
 .tt-serve-dot{color:#b8e62e}
+.tt-av{display:inline-block;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:-6px;margin-right:5px}
+.tt-av:empty{display:none}
 /* 幅は画面いっぱい、高さは周辺UI分を引いた残り全部。短い画面でもスクロールなしで収まる */
 .tt-court{position:relative;width:min(100%,calc((100dvh - 248px)*0.68));aspect-ratio:0.68;
   border-radius:18px;overflow:hidden;background:#14532d;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;cursor:none}
@@ -117,7 +119,7 @@ body:not(.menu) .scorebar{display:none}
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 /* トイテニス: 1〜2人用リアルタイム。共通エンジン shared/net.js の GameApp を使う。
    物理・判定はホスト（CPU対戦では自分）が行い、ゲストは選手位置とサーブ操作だけ送る。
@@ -540,10 +542,21 @@ function oppName(){
   const peer=window.PlayerIcon&&PlayerIcon.peer&&PlayerIcon.peer(1-G.me);
   return(peer&&peer.name)||'相手';
 }
+function myName(){
+  const nm=window.PlayerIcon&&PlayerIcon.name&&PlayerIcon.name();
+  return nm||'あなた';
+}
+function avatarHTML(p){
+  if(p===G.me)return(window.PlayerIcon&&PlayerIcon.html&&PlayerIcon.html())||'';
+  if(G.mode==='cpu')return'';
+  return(window.PlayerIcon&&PlayerIcon.peerHTML&&PlayerIcon.peerHTML(p))||'';
+}
 function hud(){
   const s=G.s,st=stats(),opp=oppName();
+  const peer=window.PlayerIcon&&PlayerIcon.peer&&PlayerIcon.peer(1-G.me);
   const key=[s.games.join('-'),s.pts.join('-'),s.server,s.serveNum,s.targetGames,
-             st.w,st.l,opp].join('/');
+             st.w,st.l,opp,myName(),peer&&peer.icon?peer.icon.length:0,
+             window.PlayerIcon&&PlayerIcon.get?PlayerIcon.get().length:0].join('/');
   if(key===G.hudKey)return;G.hudKey=key;
   const q=id=>G.el.querySelector('#'+id);
   if(q('ttMeGames'))q('ttMeGames').textContent=s.games[G.me];
@@ -551,10 +564,13 @@ function hud(){
   if(q('ttMePts'))q('ttMePts').textContent=ptsLabel(s,G.me);
   if(q('ttOppPts'))q('ttOppPts').textContent=ptsLabel(s,1-G.me);
   if(q('ttOppName'))q('ttOppName').textContent=opp;
+  if(q('ttMeName'))q('ttMeName').textContent=myName();
+  if(q('ttMeAv'))q('ttMeAv').innerHTML=avatarHTML(G.me);
+  if(q('ttOppAv'))q('ttOppAv').innerHTML=avatarHTML(1-G.me);
   if(q('ttMeServe'))q('ttMeServe').textContent=s.server===G.me?' ●':'';
   if(q('ttOppServe'))q('ttOppServe').textContent=s.server!==G.me?' ●':'';
   if(q('ttInfo'))q('ttInfo').innerHTML=
-    'サーブ: '+(s.server===G.me?'あなた':opp)+'（'+(s.serveNum===1?'1st':'2nd')+'）<br>'+
+    'サーブ: '+(s.server===G.me?Kit.esc(myName()):Kit.esc(opp))+'（'+(s.serveNum===1?'1st':'2nd')+'）<br>'+
     s.targetGames+'ゲーム先取<br>通算 '+st.w+'勝 '+st.l+'敗';
 }
 function onEvents(){
@@ -634,9 +650,9 @@ function buildBoard(el,s,me,mode){
   el.innerHTML='<div class="tt-layout">'+
     '<div class="tt-court"><canvas></canvas><div class="tt-msg"></div></div>'+
     '<div class="tt-side">'+
-      '<div class="tt-box me">あなた<span class="tt-serve-dot" id="ttMeServe"></span><b id="ttMeGames">0</b>'+
+      '<div class="tt-box me"><span class="tt-av" id="ttMeAv"></span><span id="ttMeName">あなた</span><span class="tt-serve-dot" id="ttMeServe"></span><b id="ttMeGames">0</b>'+
         '<span class="sub">ポイント <span class="pts" id="ttMePts">0</span></span></div>'+
-      '<div class="tt-box opp"><span id="ttOppName">'+opp+'</span><span class="tt-serve-dot" id="ttOppServe"></span><b id="ttOppGames">0</b>'+
+      '<div class="tt-box opp"><span class="tt-av" id="ttOppAv"></span><span id="ttOppName">'+opp+'</span><span class="tt-serve-dot" id="ttOppServe"></span><b id="ttOppGames">0</b>'+
         '<span class="sub">ポイント <span class="pts" id="ttOppPts">0</span></span></div>'+
       '<div class="tt-box"><span class="sub" id="ttInfo"></span></div>'+
     '</div>'+

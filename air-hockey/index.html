@@ -30,6 +30,8 @@ body:not(.menu) .scorebar{display:none}
 .ah-box b{display:block;font-size:24px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
 .ah-box.me b{color:#7dd7ff}.ah-box.opp b{color:#ff9db0}
 .ah-box .sub{display:block;font-size:10px;color:var(--mute)}
+.ah-av{display:inline-block;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:-6px;margin-right:5px}
+.ah-av:empty{display:none}
 /* 幅は画面いっぱい、高さは周辺UI分(約232px)を引いた残り全部。短い画面でもスクロールなしで収まる */
 .ah-table{position:relative;width:min(100%,calc((100dvh - 196px)*0.62025));aspect-ratio:4.9/7.9;
   border-radius:18px;overflow:hidden;background:#0a1430;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;cursor:none}
@@ -102,7 +104,7 @@ body:not(.menu) .scorebar{display:none}
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 /* エアホッケー: 2人用リアルタイム。共通エンジン shared/net.js の GameApp を使う。
    物理判定はホスト（CPU対戦では自分）が行い、ゲストはマレット位置だけ送る。
@@ -323,14 +325,34 @@ function updateDisp(dt){
   G.trail.unshift({x:d.puck.x,y:d.puck.y});
   if(G.trail.length>14)G.trail.pop();
 }
+function oppName(){
+  if(G.mode==='cpu')return'CPU';
+  const peer=window.PlayerIcon&&PlayerIcon.peer&&PlayerIcon.peer(1-G.me);
+  return(peer&&peer.name)||'相手';
+}
+function myName(){
+  const nm=window.PlayerIcon&&PlayerIcon.name&&PlayerIcon.name();
+  return nm||'あなた';
+}
+function avatarHTML(p){
+  if(p===G.me)return(window.PlayerIcon&&PlayerIcon.html&&PlayerIcon.html())||'';
+  if(G.mode==='cpu')return'';
+  return(window.PlayerIcon&&PlayerIcon.peerHTML&&PlayerIcon.peerHTML(p))||'';
+}
 function hud(){
-  const s=G.s,opp=G.mode==='cpu'?'CPU':'相手',st=stats();
-  const key=s.score.join('-')+'/'+s.target+'/'+st.w+'-'+st.l+'/'+opp;
+  const s=G.s,opp=oppName(),st=stats();
+  const peer=window.PlayerIcon&&PlayerIcon.peer&&PlayerIcon.peer(1-G.me);
+  const key=s.score.join('-')+'/'+s.target+'/'+st.w+'-'+st.l+'/'+opp+'/'+myName()+'/'+
+    (peer&&peer.icon?peer.icon.length:0)+'/'+
+    (window.PlayerIcon&&PlayerIcon.get?PlayerIcon.get().length:0);
   if(key===G.hudKey)return;G.hudKey=key;
   const q=id=>G.el.querySelector('#'+id);
   if(q('ahMe'))q('ahMe').textContent=s.score[G.me];
   if(q('ahOpp'))q('ahOpp').textContent=s.score[1-G.me];
   if(q('ahOppName'))q('ahOppName').textContent=opp;
+  if(q('ahMeName'))q('ahMeName').textContent=myName();
+  if(q('ahMeAv'))q('ahMeAv').innerHTML=avatarHTML(G.me);
+  if(q('ahOppAv'))q('ahOppAv').innerHTML=avatarHTML(1-G.me);
   if(q('ahTarget'))q('ahTarget').textContent=s.target+'点先取';
   if(q('ahStats'))q('ahStats').textContent=st.w+'勝 '+st.l+'敗';
 }
@@ -387,8 +409,8 @@ function buildBoard(el,s,me,mode){
   el.innerHTML='<div class="ah-layout">'+
     '<div class="ah-table"><canvas></canvas><div class="ah-msg"></div></div>'+
     '<div class="ah-side">'+
-      '<div class="ah-box me">あなた<b id="ahMe">0</b><span class="sub" id="ahTarget"></span></div>'+
-      '<div class="ah-box opp"><span id="ahOppName">'+opp+'</span><b id="ahOpp">0</b><span class="sub">通算 <span id="ahStats"></span></span></div>'+
+      '<div class="ah-box me"><span class="ah-av" id="ahMeAv"></span><span id="ahMeName">あなた</span><b id="ahMe">0</b><span class="sub" id="ahTarget"></span></div>'+
+      '<div class="ah-box opp"><span class="ah-av" id="ahOppAv"></span><span id="ahOppName">'+opp+'</span><b id="ahOpp">0</b><span class="sub">通算 <span id="ahStats"></span></span></div>'+
     '</div>'+
     '<div class="ah-tip">マウス／指でマレットを動かしてね。速く当てるとパックも速く飛ぶよ。</div>'+
     '</div>';

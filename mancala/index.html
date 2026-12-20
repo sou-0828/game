@@ -33,9 +33,9 @@
 @keyframes gin{from{transform:translateY(-14px) scale(1.4);opacity:0}}
 .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:6px 6px 0;font-weight:700}
 .c3wrap{position:relative;width:min(660px,100%);margin:0 auto}
-.c3{position:relative;width:100%;height:min(calc(min(660px,100vw - 28px)*.47),60vh);touch-action:manipulation}
+.c3{position:relative;width:100%;height:min(calc(min(660px,100vw - 28px)*.47),60vh);touch-action:manipulation;overflow:hidden}
 .c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
-.c3chip{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:800;min-width:20px;padding:1px 5px;border-radius:8px;background:#000a;color:#fff;z-index:2;pointer-events:none;text-align:center}
+.c3chip{position:absolute;left:50%;top:50%;visibility:hidden;transform:translate(-50%,-50%);font-size:11px;font-weight:800;min-width:20px;padding:1px 5px;border-radius:8px;background:#000a;color:#fff;z-index:2;pointer-events:none;text-align:center}
 .c3chip.mine{background:#ffcf6ecc;color:#2e1500}
 .c3chip.store{font-size:15px;padding:2px 8px;width:auto;height:auto}
 
@@ -118,7 +118,7 @@
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 const STEP=170;
 const GC=['#5ee6ff','#ff6b9a','#ffd23f','#3ddc97','#b18cff','#ff9f43','#f5f5f5'];
@@ -350,7 +350,11 @@ const C3={st:'idle',args:null,lastHot:null,canPlay:false,
     function placeChips(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
       for(let pit=0;pit<14;pit++){const p=SLOTS[posOf[pit]],d=chips[pit];
         pv.set(p.x,BT+0.05,p.store?-1.02:p.z+(p.row==='bot'?0.66:-0.66)).project(cam);
-        d.style.left=((pv.x*0.5+0.5)*w)+'px';d.style.top=((-pv.y*0.5+0.5)*h)+'px';}}
+        /* カメラ未調整の初回フレーム等で投影が画面外へ飛ぶ場合は隠す（横スクロール防止） */
+        if(!isFinite(pv.x)||!isFinite(pv.y)||pv.z>1||pv.z<-1){d.style.visibility='hidden';continue;}
+        d.style.visibility='visible';
+        d.style.left=Math.min(w,Math.max(0,(pv.x*0.5+0.5)*w))+'px';
+        d.style.top=Math.min(h,Math.max(0,(-pv.y*0.5+0.5)*h))+'px';}}
     let tPrev=performance.now();
     function loop(t){requestAnimationFrame(loop);const dt=Math.min(0.033,(t-tPrev)/1000);tPrev=t;
       if(!host.isConnected)return;

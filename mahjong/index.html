@@ -203,7 +203,7 @@ body.over:not(.menu) .panel button[data-act="rematch"]{background:linear-gradien
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 /* 麻雀（四人打ち・東風戦）: 公式通り1〜4人。
    shared/net.js は2人用なので、4人用ネット（PeerJS・4桁コード・ホスト管理）は
@@ -1871,7 +1871,9 @@ function hwExtra(){
     ex.querySelector('.hw-start').onclick=()=>startOnline();}
   const kinds=lobbyKinds();
   ex.querySelector('.hw-seats').innerHTML=kinds.map((k,p)=>{
-    const t=p===0?'あなた（ホスト）':k==='human'?'プレイヤー'+(p+1)+' 参加中':'空き（CPU）';
+    const pp=window.PlayerIcon&&PlayerIcon.peer(p);
+    const t=p===0?((window.PlayerIcon&&PlayerIcon.html?PlayerIcon.html():'')+Kit.esc((window.PlayerIcon&&PlayerIcon.name&&PlayerIcon.name())||'あなた')+'（ホスト）'):
+      k==='human'?((pp&&pp.icon?PlayerIcon.peerHTML(p):'')+Kit.esc((pp&&pp.name)||('プレイヤー'+(p+1)))+' 参加中'):'空き（CPU）';
     return '<span class="'+(k==='human'?'in':'')+'">'+t+'</span>';}).join('');
 }
 document.addEventListener('hostwait',()=>setTimeout(hwExtra,0));
@@ -1939,7 +1941,7 @@ function lobbyRender(kinds){
   boardEl.innerHTML='<div class="lobby"><h3>部屋コード '+code+'</h3>'+
     '<div>ホストが開始するのを待っています（最大4人・空きはCPU）</div><div class="seats">'+
     kinds.map((k,p)=>'<div class="seat'+(p===me?' me':'')+'">'+
-      (p===me?'あなた':k==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||(p===0?'ホスト':'プレイヤー'+(p+1)))):'空き')+
+      (p===me?((window.PlayerIcon&&PlayerIcon.html?PlayerIcon.html():'')+Kit.esc((window.PlayerIcon&&PlayerIcon.name&&PlayerIcon.name())||'あなた')):k==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||(p===0?'ホスト':'プレイヤー'+(p+1)))):'空き')+
       '<small>'+(k==='human'?'参加中':'CPUが入ります')+'</small></div>').join('')+
     '</div></div>';
 }
@@ -1980,7 +1982,7 @@ function sendOrApply(action){
 }
 /* ================= 表示 ================= */
 const kyokuName=s=>'東'+(s.kyoku+1)+'局';
-const seatName=(s,i)=>i===me?'あなた':
+const seatName=(s,i)=>i===me?((window.PlayerIcon&&PlayerIcon.name&&PlayerIcon.name())||'あなた'):
   ((window.PlayerIcon&&PlayerIcon.peer(i)&&PlayerIcon.peer(i).name)||
    (s.seats[i].kind==='cpu'?'CPU'+(i+1):s.seats[i].kind==='open'?'空き':'プレイヤー'+(i+1)));
 function renderScore(){
@@ -2003,13 +2005,14 @@ function statusText(){
 }
 function playersHTML(){
   return Kit.players(S.seats.map((st,i)=>({
-    seat:i,name:WINDS[seatWindOf(S,i)]+' '+seatName(S,i),
+    seat:i,name:WINDS[seatWindOf(S,i)]+' '+Kit.esc(seatName(S,i)),
     sub:st.score+'点'+(st.riichi?'・リーチ中':'')+
       (st.melds.length?'・副露'+st.melds.length:''),
     score:st.score,
     on:(S.phase==='discard'&&S.turn===i)||(S.phase==='claim'&&S.claim&&S.claim.from===i),
     color:i===me?'#3ddc97':'#ff7a8a',
-    av:st.kind==='cpu'?'🤖':st.kind==='open'?'💺':'🙂'})));
+    av:i===me&&window.PlayerIcon&&PlayerIcon.html&&PlayerIcon.html()?PlayerIcon.html():
+      st.kind==='cpu'?'🤖':st.kind==='open'?'💺':'🙂'})));
 }
 function myHint(){
   if(!S||S.myShanten==null)return '';
@@ -2022,7 +2025,7 @@ function ctlHTML(){
   if(!S)return '<div class="ctl"></div>';
   let h='<div class="ctl">';
   if(S.phase==='over'){
-    const rank=S.rankings.map((r,k)=>(k+1)+'位 '+seatName(S,r.seat)+' '+r.score).join('　');
+    const rank=S.rankings.map((r,k)=>(k+1)+'位 '+Kit.esc(seatName(S,r.seat))+' '+r.score).join('　');
     h+='<button class="btn" disabled>'+rank+'</button>';
     return h+'</div>';
   }
@@ -2042,7 +2045,7 @@ function ctlHTML(){
         pair.map(tileName).join('・')+'</small></button>';
     });
     h+='<button class="btn" data-ctl="pass">パス</button>';
-    h+='<div class="hintline">'+seatName(S,S.claim.from)+'の'+
+    h+='<div class="hintline">'+Kit.esc(seatName(S,S.claim.from))+'の'+
       tileName(S.claim.tile.k)+'に反応できるよ</div>';
     return h+'</div>';
   }
@@ -2068,7 +2071,7 @@ function ctlHTML(){
     if(hint)h+='<div class="hintline">'+hint+(riichiMode?'　リーチで捨てる牌を選んでね':'')+'</div>';
     return h+'</div>';
   }
-  const t=S.phase==='claim'?'反応待ち…':seatName(S,S.turn)+'の番…';
+  const t=S.phase==='claim'?'反応待ち…':Kit.esc(seatName(S,S.turn))+'の番…';
   h+='<button class="btn" disabled>'+t+'</button>';
   const hint=myHint();
   if(hint)h+='<div class="hintline">'+hint+'</div>';
@@ -2164,11 +2167,11 @@ function resultDetailHTML(){
   if(r.type==='draw'){
     h+='<div class="r-dt">'+Kit.esc(r.msg)+'</div>';
     h+='<div class="r-dt">'+S.seats.map((st,i)=>
-      seatName(S,i)+' '+(r.tenpai[i]?'テンパイ':'ノーテン')+' '+
+      Kit.esc(seatName(S,i))+' '+(r.tenpai[i]?'テンパイ':'ノーテン')+' '+
       (r.changes[i]>0?'+':'')+r.changes[i]).join('<br>')+'</div>';
   }else{
     r.winners.forEach(w=>{
-      h+='<div class="r-dt"><b>'+seatName(S,w.seat)+'</b> '+
+      h+='<div class="r-dt"><b>'+Kit.esc(seatName(S,w.seat))+'</b> '+
         (r.type==='tsumo'?'ツモ':'ロン')+' '+
         (w.label?'<b>'+w.label+'</b>':w.han+'翻'+w.fu+'符')+' <b>'+w.pointsText+'</b></div>';
       h+='<div class="r-dt"><span class="yaku-list">'+
@@ -2177,7 +2180,7 @@ function resultDetailHTML(){
     if(r.kyotaku)h+='<div class="r-dt">供託 '+r.kyotaku+'本も獲得</div>';
   }
   h+='<div class="r-dt">'+S.seats.map((st,i)=>
-    WINDS[seatWindOf(S,i)]+' '+seatName(S,i)+' <b>'+st.score+'</b>').join('　')+'</div>';
+    WINDS[seatWindOf(S,i)]+' '+Kit.esc(seatName(S,i))+' <b>'+st.score+'</b>').join('　')+'</div>';
   return h;
 }
 function showResultModal(){
@@ -2193,7 +2196,7 @@ function showResultModal(){
   let detail=resultDetailHTML();
   if(over&&S.rankings){
     detail+='<div class="r-dt">'+S.rankings.map((r,k)=>
-      (k+1)+'位 '+seatName(S,r.seat)+' <b>'+r.score+'</b>').join('<br>')+'</div>';
+      (k+1)+'位 '+Kit.esc(seatName(S,r.seat))+' <b>'+r.score+'</b>').join('<br>')+'</div>';
   }
   const acts=over?
     '<button class="btn primary" data-r="again">もう一回</button>'+

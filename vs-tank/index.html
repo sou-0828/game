@@ -162,7 +162,7 @@ body:not(.menu) .scorebar{display:none}
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 /* VSタンク: 1〜2人用リアルタイム。共通エンジン shared/net.js の GameApp を使う。
    物理・判定はホスト（CPU対戦では自分）が行い、ゲストは移動・砲塔・射撃の
@@ -756,7 +756,8 @@ function updateDisp(dt){
 function loop(t){
   if(!G)return;
   G.raf=requestAnimationFrame(loop);
-  const dt=clamp((t-(G.last||t))/1000,0,0.1);G.last=t;
+  /* 低fpsでも実時間に追従させる（物理は下で1/60刻みに分割するので安定） */
+  const dt=clamp((t-(G.last||t))/1000,0,0.34);G.last=t;
   const s=G.s;
   if(G.mode==='guest'){
     const inp=localInput();

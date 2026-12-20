@@ -162,7 +162,7 @@ body.menu .start-players span{width:38px;height:38px;font-size:19px}
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 /* スロットカー: 1〜4人用リアルタイムレース（ルール自作）。
    車は溝に沿って自動で進み、操作はアクセル（押しっぱなし/離す）だけ。
@@ -381,7 +381,7 @@ let disp=null; /* 表示用に補間した車位置 */
 const statusEl=$('status'),boardEl=$('board'),panelEl=$('panel');
 const scoreEl=document.createElement('div');scoreEl.className='scorebar';panelEl.after(scoreEl);
 const emit=(n,d)=>document.dispatchEvent(new CustomEvent(n,{detail:d}));
-const nameOf=p=>p===me?'あなた':((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||
+const nameOf=p=>p===me?((window.PlayerIcon&&PlayerIcon.name&&PlayerIcon.name())||'あなた'):((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||
   (seats[p]==='cpu'?COLN[p]+'CPU':(p===0?'ホスト':'プレイヤー'+(p+1))));
 /* メニュー番号バッジ51＋プレイヤーアイコン（start.js の番号表に未登録のため自前） */
 (function(){const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
@@ -466,7 +466,7 @@ function hwExtra(){
     ex.querySelector('.hw-start').onclick=()=>startOnline();}
   ex.querySelector('.hw-seats').innerHTML=[0,1,2,3].map(p=>{
     const pp=window.PlayerIcon&&PlayerIcon.peer(p);
-    const t=p===0?'あなた（ホスト）':seats[p]==='human'?
+    const t=p===0?((window.PlayerIcon&&PlayerIcon.html?PlayerIcon.html():'')+Kit.esc(nameOf(0))+'（ホスト）'):seats[p]==='human'?
       ((pp&&pp.icon?PlayerIcon.peerHTML(p):'')+Kit.esc((pp&&pp.name)||('プレイヤー'+(p+1)))+' 参加中'):'空き（CPU）';
     return '<span class="'+(seats[p]==='human'?'in':'')+'">'+t+'</span>';}).join('');
 }
@@ -536,7 +536,7 @@ function lobbyRender(){
   boardEl.innerHTML='<div class="lobby stage"><h3>部屋コード '+code+'</h3>'+
     '<div>ホストが開始するのを待っています（最大4人・空きはCPU）</div><div class="seats">'+
     [0,1,2,3].map(p=>'<div class="seat'+(p===me?' me':'')+'">'+
-      (p===me?'あなた':seats[p]==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc(nameOf(p))):'空き')+
+      (p===me?((window.PlayerIcon&&PlayerIcon.html?PlayerIcon.html():'')+Kit.esc(nameOf(p))):seats[p]==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc(nameOf(p))):'空き')+
       '<small>'+(seats[p]==='human'?'参加中':'CPUが入ります')+'</small></div>').join('')+
     '</div></div>';
 }
@@ -663,7 +663,7 @@ function showMsg(t,ms){
   msgTimer=setTimeout(()=>els.msg.classList.remove('pop'),ms||1300);
 }
 function avatarHTML(p){
-  if(p===me&&window.PlayerIcon&&PlayerIcon.imgHTML&&PlayerIcon.imgHTML())return PlayerIcon.imgHTML();
+  if(p===me&&window.PlayerIcon&&PlayerIcon.html&&PlayerIcon.html())return PlayerIcon.html();
   if(window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon)return PlayerIcon.peerHTML(p);
   return '🏎️';
 }
@@ -1069,6 +1069,11 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 document.addEventListener('player-peer',()=>{
+  if(mode==='host'&&waiting)hwExtra();
+  if(mode==='guest'&&!started)lobbyRender();
+  if(els)els.standKey='';
+});
+document.addEventListener('player-icon-changed',()=>{
   if(mode==='host'&&waiting)hwExtra();
   if(mode==='guest'&&!started)lobbyRender();
   if(els)els.standKey='';

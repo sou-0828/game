@@ -41,7 +41,7 @@ body.notmyturn .ctrl button{opacity:.5}
 .vs-wells canvas{position:absolute;bottom:0;display:block}
 .vs-wells canvas.me{left:0;width:64%;height:100%}
 .vs-wells canvas.opp{right:0;width:35%;height:82%}
-.vs-label{position:absolute;top:8px;z-index:2;font-weight:800;font-size:13px;color:#fff;background:#0008;border-radius:999px;padding:3px 12px;pointer-events:none}
+.vs-label{position:absolute;top:8px;z-index:2;font-weight:800;font-size:13px;color:#fff;background:#0008;border-radius:999px;padding:3px 12px;pointer-events:none;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vs-label.me{left:10px}.vs-label.opp{right:10px;color:#ff9db0}
 .vs-count[hidden]{display:none}
 .vs-count{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;font-weight:800;color:#fff;z-index:4;pointer-events:none;text-shadow:0 4px 0 #000a,0 0 30px #b18cff}
@@ -78,12 +78,38 @@ body.notmyturn .ctrl button{opacity:.5}
   body:not(.menu):not(.soloplay) #board{grid-area:board}
   body:not(.menu):not(.soloplay) #panel{grid-area:panel;align-self:end;margin:0}
   body:not(.menu):not(.soloplay) .scorebar{grid-area:score;width:300px;margin:10px 0 0}
-  .vs-wells{width:min(800px,calc(100vw - 380px));height:min(64vh,700px);min-height:500px;border-radius:22px}
+  .vs-wells{width:min(800px,calc(100vw - 380px));height:min(58vh,640px);min-height:420px;border-radius:22px}
   .vs-side{width:min(800px,calc(100vw - 380px))}
+  .vs-side .box{padding:10px}
+  .vs-side .box b{font-size:30px}
+  .vs-side .box canvas{width:130px!important;height:68px!important;margin-top:4px}
   .vs-wrap .ctrl{width:min(800px,calc(100vw - 380px))}
+  .vs-wrap .ctrl button{min-height:60px}
   .vs-label{font-size:16px}
   .vs-count{font-size:120px}
   .panel button{min-height:50px;font-size:15px;padding:0 22px}
+}
+/* 対戦PC（広い画面）: HUDを盤面の右へ回して盤面自体を大きくし、
+   ヘッダー〜操作ボタンまでを画面高（950px）の中に収める */
+@media (min-width:1100px){
+  body:not(.menu):not(.soloplay){padding:10px 24px 12px}
+  body:not(.menu):not(.soloplay) .top{width:min(1520px,100%);height:46px}
+  body:not(.menu):not(.soloplay) main{width:min(1520px,100%);
+    grid-template-columns:auto 280px;column-gap:24px}
+  body:not(.menu):not(.soloplay) #status{justify-self:center;width:min(1100px,100%);
+    min-height:44px;margin:2px auto 8px;font-size:16px}
+  body:not(.menu):not(.soloplay) #board{display:block;width:auto}
+  body:not(.menu):not(.soloplay) .scorebar{width:280px}
+  .vs-wrap{--vs-w:min(880px,calc(100vw - 660px));display:grid;
+    grid-template-columns:auto 230px;grid-template-areas:"wells side" "ctrl side" "tip tip";
+    column-gap:16px;align-items:stretch}
+  .vs-wells{grid-area:wells;width:var(--vs-w);min-height:420px;
+    height:min(720px,calc(100dvh - 240px),calc(var(--vs-w)*0.82))}
+  .vs-side{grid-area:side;width:230px;flex-direction:column;margin-top:0}
+  .vs-side .box{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .vs-side .box canvas{width:150px!important;height:78px!important}
+  .vs-wrap .ctrl{grid-area:ctrl;width:var(--vs-w);margin-top:10px}
+  .vs-wrap .tip{grid-area:tip;margin-top:6px;text-align:center}
 }
 </style>
 </head>
@@ -121,7 +147,7 @@ body.notmyturn .ctrl button{opacity:.5}
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 const COLS=7,ROWS=13,NEED=6;
 const PAL=[['#ff5d73','#b0183a'],['#4f9dff','#1b4fb0'],['#3ddc97','#108a55'],['#ffd23f','#c48a00'],['#b18cff','#6a3fd0']];
@@ -302,6 +328,10 @@ function draw(){
 function loop(t){raf=requestAnimationFrame(loop);const raw=Math.min(500,t-(lastT||t));lastT=t;update(Math.min(50,raw),raw);draw();hud();}
 let hudCache='';
 function hud(){if(V){const st=V.s;if(!st)return;
+    /* 通算成績バー（shared生成）の「あなた」も設定名に置き換える */
+    const sb=document.querySelector('.scorebar div');
+    if(sb&&sb.firstChild&&sb.firstChild.nodeType===3&&sb.firstChild.textContent!==myName())
+      sb.firstChild.textContent=myName();
     const k=st.attacks.join('/')+'|'+st.cleared.join('/')+'|'+st.idx.join('/');if(k===hudCache)return;hudCache=k;
     const q=id=>document.getElementById(id);
     if(q('at'))q('at').textContent=st.attacks[V.me];
@@ -343,6 +373,11 @@ function build(el){
     if(dy>CS*2&&dt<280&&Math.abs(dy)>Math.abs(dx)*1.5)hardDrop();
     else if(!g.mx&&!g.my&&Math.hypot(dx,dy)<10)rotate(1);g=null;});
 }
+/* 設定名（メニュー右上で設定）。未設定なら「あなた」 */
+let myNameCache=null;
+function myName(){if(myNameCache!=null)return myNameCache;
+  try{myNameCache=(localStorage.getItem('game-player-name')||'').trim().slice(0,12)||'あなた';}
+  catch(e){myNameCache='あなた';}return myNameCache;}
 function buildVs(el,oppLabel){
   el.innerHTML='<div class="vs-wrap"><div class="vs-wells">'+
     '<canvas class="me"></canvas><canvas class="opp"></canvas>'+
@@ -350,11 +385,14 @@ function buildVs(el,oppLabel){
     '<div class="vs-count" hidden></div></div>'+
     '<div class="vs-side">'+
     '<div class="box">つぎ<canvas id="nx" width="100" height="52" style="width:72px;height:37px"></canvas></div>'+
-    '<div class="box">あなたの攻撃<b id="at">0</b></div>'+
+    '<div class="box"><span id="myAtk">あなたの攻撃</span><b id="at">0</b></div>'+
     '<div class="box opp">'+oppLabel+'の攻撃<b id="oa">0</b></div>'+
     '<div class="box">消した数<b id="cl">0</b></div></div>'+
     '<div class="ctrl"><button data-c="L" aria-label="左">◀</button><button data-c="RL" aria-label="左回転">⟲</button><button data-c="RR" aria-label="右回転">⟳</button><button data-c="R" aria-label="右">▶</button><button data-c="HD" class="hd" aria-label="一気に落とす">⤓</button></div>'+
     '<div class="tip">形を作って攻撃！ ストレート19個・ピラミッド24個・ヘキサゴン36個が相手に降るよ</div></div>';
+  myNameCache=null;
+  el.querySelector('.vs-label.me').textContent=myName();
+  el.querySelector('#myAtk').textContent=myName()+'の攻撃';
   const wells=el.querySelector('.vs-wells');
   const d=Math.min(2,devicePixelRatio||1);
   const setupCv=(sel)=>{const c=el.querySelector(sel),r=c.getBoundingClientRect();

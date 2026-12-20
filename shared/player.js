@@ -220,10 +220,12 @@ function wrapKit(){
     if(v||nm||peerSeats.length){
       list=list.map((p,i)=>{
         if(!p||typeof p.name!=='string')return p;
-        if(p.name.indexOf('あなた')===0){
+        /* 自分: 「あなた」が先頭でなくてもよい（麻雀の「東 あなた」等）。
+           seat 明示があり自分の席と違う行は、相手の名前が「あなた」を含んでも自分扱いしない */
+        if(p.name.indexOf('あなた')>=0&&!(p.seat!=null&&mySeat!=null&&p.seat!==mySeat)){
           const q=Object.assign({},p);
           if(v)q.av=imgHTML();
-          if(nm)q.name=esc(nm)+p.name.slice(3);
+          if(nm)q.name=p.name.replace('あなた',esc(nm));
           return q;
         }
         /* 相手: seat 明示があればそれ、なければ2人用として唯一の相手 */
@@ -232,8 +234,10 @@ function wrapKit(){
         if(!q0)return p;
         const q=Object.assign({},p);
         if(q0.icon)q.av=peerImgHTML(seat);
-        if(q0.name&&p.name.indexOf(q0.name)!==0&&/^(相手|プレイヤー\d+|P\d+|ホスト)/.test(p.name))
-          q.name=esc(q0.name)+p.name.replace(/^(相手|プレイヤー\d+|P\d+|ホスト)/,'');
+        if(q0.name&&p.name.indexOf(q0.name)<0){
+          const m=p.name.match(/^(.*?\s)?(相手|プレイヤー\d+|P\d+|ホスト)/);
+          if(m)q.name=(m[1]||'')+esc(q0.name)+p.name.slice(m[0].length);
+        }
         return q;
       });
     }
@@ -272,7 +276,7 @@ function mountMenuButton(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{mountMenuButton();paintStartPlayers(document);});
 else{mountMenuButton();paintStartPlayers(document);}
 
-window.PlayerIcon={get:get,name:getName,html:imgHTML,openSettings:openSettings,refresh:refresh,
+window.PlayerIcon={get:get,name:getName,html:imgHTML,imgHTML:imgHTML,openSettings:openSettings,refresh:refresh,
   hello:hello,sendPeers:sendPeers,accept:accept,relay:relay,forget:forget,reset:resetPeers,
   peer:peerOf,peerHTML:peerImgHTML,peers:()=>Object.assign({},peers),
   setSeat:s=>{mySeat=s;paintStartPlayers(document);}};

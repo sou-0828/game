@@ -213,7 +213,7 @@ body.over:not(.menu) .panel button[data-act="rematch"]{background:linear-gradien
 <script src="../shared/net.js"></script>
 <script src="../shared/kit.js"></script>
 <script src="../shared/start.js?v=4"></script>
-<script src="../shared/player.js?v=2"></script>
+<script src="../shared/player.js?v=3"></script>
 <script>
 'use strict';
 /* ===== キャロムのルールと物理（自作） =====
@@ -529,7 +529,9 @@ const View={
       this.lastSeq=s.seq;this.busy=false;
       if(s.phase==='roll'&&s.last&&isNew)this.startReplay(s);
     }
-    if(s.phase==='aim'&&this.replay&&this.replay.seq!==s.seq)this.replay=null;
+    /* 確定（aim）したら再生は終わり。低fpsやタブ非表示で再生が遅れても、
+       確定済みのコイン配置と次のストライカー・ガイドをすぐ出す */
+    if(s.phase==='aim'&&this.replay)this.replay=null;
     if(s.phase==='aim'&&!s.over&&s.turn===this.me&&
        (this.prevTurn!==s.turn||this.prevPhase==='roll'))this.defaultAim();
     if(s.msgSeq!==this.lastMsgSeq){
@@ -639,7 +641,7 @@ const View={
   },
   stepReplay(dt){
     const rp=this.replay;if(!rp)return;
-    rp.acc+=Math.min(dt,0.05)*1.35;
+    rp.acc+=Math.min(dt,0.34)*1.35; /* 低fpsでも実時間に追従（1/480刻みで最大約220回） */
     const h=1/480;
     while(rp.acc>=h&&!rp.sim.done){
       rp.sim.step(h);rp.acc-=h;
@@ -678,7 +680,7 @@ const View={
   loop(t){
     requestAnimationFrame(tt=>this.loop(tt));
     if(!this.host||!this.host.isConnected||document.body.classList.contains('menu')){this._pt=t;return;}
-    const dt=Math.min(0.1,(t-(this._pt||t))/1000);this._pt=t;
+    const dt=Math.min(0.34,(t-(this._pt||t))/1000);this._pt=t;
     if(this.replay)this.stepReplay(dt);
     if(this.st==='ready')this.draw3(t/1000);
     else if(this.st==='fail')this.draw2(t/1000);
