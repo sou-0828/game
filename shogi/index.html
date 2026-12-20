@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=4"></script>
+<meta name="theme-color" content="#0e1222">
+<title>将棋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=5">
+<style>
+:root{--accent:#f2b04e;--accent2:#c97a24;--accent-ink:#2b1700;--w:660px}
+body.menu .hero .art svg{animation:startfloat 3.2s ease-in-out infinite;filter:drop-shadow(0 26px 22px #00000038)}
+.wrap{position:relative;width:min(660px,100%);margin:0 auto}
+.boardSlot{display:contents}
+.c3{position:relative;width:100%;height:min(calc(min(660px,100vw - 28px)*0.76),62vh);touch-action:manipulation;cursor:pointer}
+.c3 canvas{display:block;width:100%!important;height:100%!important;outline:none}
+/* 持ち駒トレイ */
+.tray{display:flex;align-items:center;gap:8px;min-height:54px;margin:0 auto 8px;width:100%;
+ padding:6px 12px;border-radius:16px;background:linear-gradient(160deg,#5a3c1e,#3c2712);
+ box-shadow:var(--shadow),inset 0 1px 0 #ffffff2a,inset 0 -3px 0 #0006}
+.tray .tl{flex:none;font-size:12px;font-weight:800;color:#f0d9ae;line-height:1.35;text-align:center}
+.tray .tl small{display:block;font-size:10px;color:#c9a86e;letter-spacing:.15em}
+.tray .tp{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:42px}
+.tray .none{color:#c9a86e;font-size:13px;font-weight:700}
+.hp{position:relative;width:38px;height:43px;border:0;cursor:pointer;padding:0;
+ clip-path:polygon(50% 0,100% 20%,89% 100%,11% 100%,0 20%);
+ background:linear-gradient(165deg,#f3d9a4,#e3ba76 55%,#c99a52);
+ color:#2a1a08;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800;font-size:19px;
+ display:grid;place-items:center;padding-top:7px;transition:transform .12s var(--ease),filter .12s}
+.hp small{position:absolute;right:2px;bottom:2px;font-family:var(--font);font-size:10px;font-weight:800;
+ background:#b3402a;color:#fff;border-radius:999px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
+.hp.sel{filter:brightness(1.18);transform:translateY(-5px)}
+.hp:disabled{cursor:default;opacity:.92}
+.tray.mine{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent)}
+/* 操作バー */
+.ctl{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
+.ctl .btn{min-width:104px}
+.ctl .btn:disabled{opacity:.4}
+.hint{text-align:center;color:var(--sub);font-size:12px;margin-top:7px;min-height:16px}
+.promo{display:none;gap:10px;justify-content:center;align-items:center;margin-top:10px;
+ padding:12px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.promo.show{display:flex}
+.promo .pt{font-weight:800;font-size:14px}
+.promo .btn{min-height:52px;min-width:128px;font-size:16px}
+.promo .btn .pk{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:22px;margin-right:6px}
+.promo .btn .pk.red{color:#e0492f}
+.pl .av .mini{width:22px;height:25px;display:grid;place-items:center;padding-top:4px;
+ clip-path:polygon(50% 0,100% 20%,89% 100%,11% 100%,0 20%);
+ background:linear-gradient(165deg,#f3d9a4,#d9ae68);color:#2a1a08;
+ font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800;font-size:13px}
+/* 棋譜パネル */
+.kifu{width:min(660px,100%);margin:12px auto 0;background:var(--surface);border:1px solid var(--line);
+ border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;min-height:0}
+.kifu-head{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px}
+.kifu-head .cap{flex:1;font-size:12px;color:var(--sub);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.kifu-list{margin-top:8px;overflow-y:auto;max-height:118px;font-size:13px;font-variant-numeric:tabular-nums;
+ display:grid;grid-template-columns:2.6em 1fr 1fr;row-gap:2px;align-content:start}
+.kifu-list .no{color:var(--mute);font-weight:700}
+.kifu-list .mv{font-weight:700;padding:1px 6px;border-radius:6px;justify-self:start;min-width:4.6em;
+ font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+.kifu-list .mv.cur{background:#ffd23f33}
+.kifu-empty{color:var(--mute);font-size:12px;margin-top:6px;grid-column:1/-1}
+/* DOMフォールバック盤 */
+.bd{width:min(560px,100%);margin:0 auto;padding:12px;border-radius:18px;
+ background:linear-gradient(160deg,#e0aa5e,#c98f42 60%,#b57c33);
+ box-shadow:var(--shadow),inset 0 1px 0 #ffffff55,inset 0 -6px 0 #0003}
+.grid{display:grid;grid-template-columns:repeat(9,1fr) .38fr;grid-template-rows:.38fr repeat(9,1fr);aspect-ratio:1.04;
+ border:2.5px solid #4a2f10;background:#e9bc74}
+.coord{display:grid;place-items:center;font-size:11px;font-weight:800;color:#5a3c14;
+ font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+.sq{position:relative;border:1px solid #6b4718;padding:0;display:grid;place-items:center;
+ cursor:default;background:transparent}
+.sq.ok{cursor:pointer}
+.sq.ok::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;
+ background:#ffffff70;box-shadow:0 0 0 2px #ffffff40;animation:hintp 1.1s ease-in-out infinite;z-index:2}
+body.nohint .sq.ok::after{background:transparent;box-shadow:none;animation:none}
+@keyframes hintp{50%{transform:scale(1.25)}}
+.sq.lm{background:#ffd23f55}
+.sq.chk{background:#ff4d6d66}
+.pc5{width:84%;height:92%;display:grid;place-items:center;padding-top:12%;position:relative;z-index:1;
+ clip-path:polygon(50% 0,100% 20%,89% 100%,11% 100%,0 20%);
+ background:linear-gradient(165deg,#f6e0ae,#e7c07c 55%,#cfa055);color:#2a1a08;
+ font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800;
+ font-size:clamp(14px,4.8vw,30px);line-height:1.05;filter:drop-shadow(0 3px 2px #0007)}
+.pc5.two{font-size:clamp(9px,3vw,19px);writing-mode:vertical-rl;letter-spacing:.08em}
+.pc5.red{color:#c22e1c}
+.pc5.opp{transform:rotate(180deg)}
+.sq.sel .pc5{filter:drop-shadow(0 0 7px var(--accent)) brightness(1.15);transform:translateY(-6%)}
+.sq.sel .pc5.opp{transform:rotate(180deg) translateY(-6%)}
+.sq.pick{cursor:pointer}
+.pc5.new{animation:put .32s var(--spring)}
+@keyframes put{from{transform:scale(1.45) translateY(-12px);opacity:0}}
+.pc5.opp.new{animation:puto .32s var(--spring)}
+@keyframes puto{from{transform:rotate(180deg) scale(1.45) translateY(-12px);opacity:0}}
+@media (min-width:768px){
+ body{padding:14px 28px 20px}
+ .top{width:min(1500px,100%);height:56px}
+ .top h1{font-size:24px}
+ .ib{width:46px;height:46px;border-radius:15px}
+ body.menu main{width:min(880px,100%)}
+ .hero .art{width:min(310px,34dvh)}
+ .hero h2{font-size:48px}
+ .hero p.tag{font-size:16px}
+ .opts{width:min(460px,100%)}
+ body.menu .panel{width:min(460px,100%)}
+ body:not(.menu) main{width:min(1500px,100%);min-height:calc(100dvh - 90px);display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(310px,27vw,420px);
+  column-gap:32px;row-gap:12px;align-items:start;
+  grid-template-areas:"board status" "board pls" "board trayO" "board trayM" "board promo" "board ctl" "board hint" "board kifu" "board panel" "board score";
+  grid-template-rows:auto auto auto auto auto auto auto minmax(96px,1fr) auto auto}
+ #board,.wrap{display:contents}
+ body:not(.menu) #status{grid-area:status;margin:0;width:100%;min-height:56px;font-size:17px;padding:10px 18px}
+ body:not(.menu) #panel{grid-area:panel;margin:0;width:100%}
+ body:not(.menu) #panel button{flex:1 1 30%;min-height:54px;font-size:16px;border-radius:16px}
+ body:not(.menu) .scorebar{grid-area:score;margin:0;width:100%}
+ .scorebar div{padding:10px;font-size:12px}
+ .scorebar b{font-size:24px}
+ .c3{grid-area:board;justify-self:center;align-self:center;
+  width:min(100%,calc((100dvh - 104px)/.76));height:auto;aspect-ratio:100/76}
+ .bd{grid-area:board;justify-self:center;align-self:center;width:min(100%,calc(100dvh - 104px))}
+ .pls,.players{grid-area:pls;margin:0;width:100%}
+ .pls .players{margin:0}
+ .players{gap:12px}
+ .pl{padding:15px 17px;border-radius:18px}
+ .pl .av{width:42px;height:42px;font-size:21px}
+ .pl .nm{font-size:14px}.pl .nm small{font-size:11px}
+ .pl .sc{font-size:32px}
+ .trayO{grid-area:trayO}.trayM{grid-area:trayM}
+ .tray{margin:0;min-height:66px}
+ .hp{width:44px;height:50px;font-size:22px}
+ .promo{grid-area:promo;margin:0}
+ .ctl{grid-area:ctl;margin:0;width:100%}
+ .ctl .btn{flex:1;min-height:54px;font-size:16px;border-radius:16px}
+ .hint{grid-area:hint;margin:0;font-size:13px}
+ .kifu{grid-area:kifu;margin:0;width:100%;align-self:stretch;max-height:100%}
+ .kifu-list{max-height:none;flex:1;font-size:14px}
+}
+</style>
+</head>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>将棋</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
+<main>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ae"/><stop offset=".55" stop-color="#e7c07c"/><stop offset="1" stop-color="#c99a52"/></linearGradient></defs><rect x="16" y="24" width="168" height="152" rx="14" fill="#c98f42"/><rect x="30" y="34" width="140" height="132" fill="#e9bc74" stroke="#4a2f10" stroke-width="3"/><path d="M45.6 34v132M61.1 34v132M76.7 34v132M92.2 34v132M107.8 34v132M123.3 34v132M138.9 34v132M154.4 34v132M30 48.7h140M30 63.3h140M30 78h140M30 92.7h140M30 107.3h140M30 122h140M30 136.7h140M30 151.3h140" stroke="#6b4718" stroke-width="1.3"/><circle cx="76.7" cy="78" r="2.6" fill="#3d270e"/><circle cx="123.3" cy="78" r="2.6" fill="#3d270e"/><circle cx="76.7" cy="122" r="2.6" fill="#3d270e"/><circle cx="123.3" cy="122" r="2.6" fill="#3d270e"/><g font-family="serif" font-weight="800" fill="#2a1a08" text-anchor="middle"><g transform="rotate(180 100 56)"><path d="M100 40l15 9-3.5 19h-23L85 49z" fill="url(#wg)"/><text x="100" y="63" font-size="17">玉</text></g><path d="M100 118l20 12-4.5 26h-31L80 130z" fill="url(#wg)"/><text x="100" y="150" font-size="23">王</text><path d="M46 124l13 8-3 18H36l-3-18z" fill="url(#wg)"/><text x="46" y="146" font-size="15">飛</text><path d="M154 124l13 8-3 18h-20l-3-18z" fill="url(#wg)"/><text x="154" y="146" font-size="15" fill="#c22e1c">龍</text></g></svg></div>
+ <h2>将棋</h2><p class="tag">9×9の本将棋。取った駒は持ち駒にして打ち込み、<br>相手の王を詰ませよう。</p>
+ <div id="opts" class="opts"></div>
+</section>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+</main>
+<template id="rules">
+<p>9×9の盤で、40枚の駒を使って対戦します。先手（▲）が先に指します。スタート画面で先手・後手を選べます。自分の駒はいつも手前側に表示されます。</p>
+<h4>駒の動き</h4>
+<ul>
+<li><b>歩</b>：前に1マス。<b>香</b>：前に何マスでも。<b>桂</b>：前の斜め2マス先へ跳びます（駒を飛び越えられます）。</li>
+<li><b>銀</b>：前と斜めの5方向に1マス。<b>金</b>：斜め後ろ以外の6方向に1マス。</li>
+<li><b>角</b>：斜めに何マスでも。<b>飛</b>：縦横に何マスでも（駒は飛び越えられません）。</li>
+<li><b>王・玉</b>：全方向に1マス。</li>
+</ul>
+<h4>取る・持ち駒・打つ</h4>
+<ul>
+<li>相手の駒のいるマスへ動くと、その駒を取って<b>持ち駒</b>にできます。成っていた駒は元の駒に戻ります。</li>
+<li>自分の番には、盤の駒を動かす代わりに、持ち駒を空きマスへ<b>打つ</b>こともできます。</li>
+<li>同じ列（筋）に自分の歩がすでにあるとき、その列に歩は打てません（<b>二歩</b>）。歩を打ってそのまま詰ます手（<b>打ち歩詰め</b>）も禁止です。行き場のない歩・香・桂も打てません。</li>
+</ul>
+<h4>成り</h4>
+<ul>
+<li>相手陣（相手側の3段）に入る・出る・その中で動くとき、歩・香・桂・銀・角・飛は<b>成る</b>ことができます（成るかどうか選べます）。行き場がなくなる場合は必ず成ります。</li>
+<li>歩→<b>と</b>、香→<b>成香</b>、桂→<b>成桂</b>、銀→<b>成銀</b>（いずれも金と同じ動き）、角→<b>馬</b>（角＋縦横1マス）、飛→<b>龍</b>（飛＋斜め1マス）。</li>
+</ul>
+<h4>勝ち方・引き分け</h4>
+<ul>
+<li>相手の王を取れる形にして、相手が逃げられなくなったら勝ちです（<b>詰み</b>）。王手がかかったら、まず王手を外す手を指さなければいけません。指す手がなくなった側の負けです。</li>
+<li>同じ局面が4回出たら<b>千日手</b>で引き分けです。ただし、片方だけが王手をかけ続けていた場合は、その側の負けになります（連続王手の千日手）。</li>
+<li><b>入玉宣言</b>（持将棋の簡易ルール）：自分の王が相手陣に入り、相手陣の自分の駒（王を除く）が10枚以上あり、点数（飛・角とその成りは5点、その他と持ち駒は1点）が先手28点・後手27点以上で、王手を受けていなければ、「入玉宣言」ボタンで勝ちを宣言できます。</li>
+<li>400手を超えたら引き分けです。CPU対戦では「待った」で1手前に戻せます。棋譜は盤の横（スマホでは下）に表示されます。</li>
+</ul>
+</template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=4"></script>
+<script src="../shared/player.js?v=2"></script>
+<script>
+/* メニュー番号53（shared/start.js の表に未登録のため、このページ側で補う） */
+(function(){const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
+ if(top&&h1&&!top.querySelector('.start-num')){
+  const n=document.createElement('span');n.className='start-num';n.textContent='53';top.insertBefore(n,h1);
+  const p=document.createElement('div');p.className='start-players';
+  p.innerHTML='<span>👤</span><span class="cpu">🤖</span>';top.appendChild(p);}})();
+</script>
+<script>
+/* ===== ルール（本将棋9×9・自作） =====
+   盤は絶対座標 9x9（x:左0..8 / y:上0..8）。先手(s.first)の陣地は下(y=6..8)、後手は上(y=0..2)。
+   筋は先手から見て右が1筋（筋=9-x）、段は上から一〜九（段=y+1）。
+   駒の値: 所有者0は code、所有者1は 32+code。
+   code: 1歩 2香 3桂 4銀 5金 6角 7飛 8王 / 9と 10成香 11成桂 12成銀 14馬 15龍。
+   手: {f,t,prom} 移動 / {f:-1,dt,t} 打ち / {undo:1} 待った / {resign:1} 投了 / {declare:1} 入玉宣言。
+   表示は自分の駒が手前に来るよう、後手視点では盤を180度回す。 */
+const PT={P:1,L:2,N:3,S:4,G:5,B:6,R:7,K:8};
+const KANJI={1:'歩',2:'香',3:'桂',4:'銀',5:'金',6:'角',7:'飛',8:'王',9:'と',10:'成香',11:'成桂',12:'成銀',14:'馬',15:'龍'};
+const RANK_K='一二三四五六七八九';
+const baseOf=c=>c>8?c-8:c, isProm=c=>c>8;
+const ownerOf=v=>v>=32?1:0, codeOf=v=>v&31;
+const xy=i=>[i%9,i/9|0], inB=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
+const fwdOf=(s,p)=>p===s.first?-1:1; /* 先手は上向き(-y)、後手は下向き(+y) */
+const inZone=(s,p,y)=>p===s.first?y<=2:y>=6; /* 成れる段（相手陣3段） */
+const lastY=(s,p)=>p===s.first?0:8;
+const deadY=(s,p,c,y)=>c===3?(p===s.first?y<=1:y>=7):(c===1||c===2)&&y===lastY(s,p);
+const PROMOTABLE=c=>c===1||c===2||c===3||c===4||c===6||c===7;
+function makeState(first){
+ const b=Array(81).fill(null);
+ const put=(x,y,p,c)=>{b[y*9+x]=(p?32:0)+c;};
+ const g=1-first,back=[2,3,4,5,8,5,4,3,2];
+ back.forEach((c,x)=>{put(x,0,g,c);put(x,8,first,c);});
+ put(1,1,g,PT.R);put(7,1,g,PT.B); /* 後手: 8二飛・2二角 */
+ put(1,7,first,PT.B);put(7,7,first,PT.R); /* 先手: 8八角・2八飛 */
+ for(let x=0;x<9;x++){put(x,2,g,PT.P);put(x,6,first,PT.P);}
+ const s={b,hand:[Array(9).fill(0),Array(9).fill(0)],first,turn:first,over:false,win:null,
+  last:null,n:0,moves:[],kifu:[],checks:[],rep:{},repFirst:{},reason:null,check:false};
+ const k=posKey(s);s.rep[k]=1;s.repFirst[k]=0;
+ return s;
+}
+/* 局面キー（千日手判定用ハッシュ。盤・持ち駒・手番） */
+function hashPos(getB,hand,turn){
+ let h1=0x811c9dc5,h2=0x01000193^0x9e3779b9;
+ const mix=v=>{h1=Math.imul(h1^v,0x01000193);h2=Math.imul(h2+v,0x85ebca6b);h2^=h2>>>13;};
+ for(let i=0;i<81;i++)mix(getB(i)+1);
+ for(let p=0;p<2;p++)for(let dt=1;dt<=7;dt++)mix(hand[p][dt]*16+dt+p*128);
+ mix(turn+7);
+ return (h1>>>0).toString(36)+'_'+(h2>>>0).toString(36);
+}
+const posKey=s=>hashPos(i=>s.b[i]==null?0:s.b[i],s.hand,s.turn);
+const cloneS=s=>({b:s.b.slice(),hand:[s.hand[0].slice(),s.hand[1].slice()],first:s.first,turn:s.turn,
+ over:!!s.over,win:s.win,last:s.last?{...s.last}:null,n:s.n,moves:[],kifu:[],checks:[],
+ rep:{},repFirst:{},reason:s.reason,check:!!s.check});
+/* 駒の利き（移動先）: fwd は所有者の前方向 */
+const GOLD_DIRS=[[0,1],[-1,1],[1,1],[-1,0],[1,0],[0,-1]];
+const STEPSET={1:[[0,1]],2:[],3:[[-1,2],[1,2]],
+ 4:[[0,1],[-1,1],[1,1],[-1,-1],[1,-1]],
+ 5:GOLD_DIRS,9:GOLD_DIRS,10:GOLD_DIRS,11:GOLD_DIRS,12:GOLD_DIRS,
+ 6:[],7:[],8:[[0,1],[-1,1],[1,1],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1]],
+ 14:[[0,1],[0,-1],[-1,0],[1,0]],15:[[-1,1],[1,1],[-1,-1],[1,-1]]};
+const SLIDESET={2:[[0,1]],6:[[-1,1],[1,1],[-1,-1],[1,-1]],14:[[-1,1],[1,1],[-1,-1],[1,-1]],
+ 7:[[0,1],[0,-1],[-1,0],[1,0]],15:[[0,1],[0,-1],[-1,0],[1,0]]};
+function attacks(s,i){
+ const v=s.b[i];if(v==null)return[];
+ const p=ownerOf(v),c=codeOf(v),f=fwdOf(s,p),[x,y]=xy(i),out=[];
+ for(const[dx,dy]of STEPSET[c]||[]){const nx=x+dx,ny=y+f*dy;
+  if(inB(nx,ny))out.push(ny*9+nx);}
+ for(const[dx,dy]of SLIDESET[c]||[]){let nx=x+dx,ny=y+f*dy;
+  while(inB(nx,ny)){out.push(ny*9+nx);if(s.b[ny*9+nx]!=null)break;nx+=dx;ny+=f*dy;}}
+ return out;
+}
+function kingSq(s,p){for(let i=0;i<81;i++){const v=s.b[i];
+ if(v!=null&&ownerOf(v)===p&&codeOf(v)===PT.K)return i;}return -1;}
+function isAttacked(s,sq,by){
+ const[x,y]=xy(sq),f=fwdOf(s,by);
+ /* 1マス利き＋桂馬跳び */
+ for(let dy=-2;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){
+  if(!dx&&!dy)continue;
+  const nx=x-dx,ny=y-dy; /* 攻撃側の位置。sq へのベクトルは (dx,dy) */
+  if(!inB(nx,ny))continue;
+  const v=s.b[ny*9+nx];
+  if(v==null||ownerOf(v)!==by)continue;
+  const set=STEPSET[codeOf(v)];
+  if(set&&set.some(([sx,sy])=>sx===dx&&sy===dy*f))return true;
+ }
+ /* 飛び駒（角・馬は斜め、飛・龍は縦横、香は前方向のみ） */
+ for(const[dx,dy,diag]of[[-1,-1,1],[1,-1,1],[-1,1,1],[1,1,1],[0,-1,0],[0,1,0],[-1,0,0],[1,0,0]]){
+  let nx=x+dx,ny=y+dy;
+  while(inB(nx,ny)){
+   const v=s.b[ny*9+nx];
+   if(v!=null){
+    if(ownerOf(v)===by){
+     const c=codeOf(v);
+     if(diag?(c===6||c===14):(c===7||c===15||(c===2&&dx===0&&dy===-f)))return true;
+    }
+    break;
+   }
+   nx+=dx;ny+=dy;
+  }
+ }
+ return false;
+}
+const inCheck=(s,p)=>isAttacked(s,kingSq(s,p),1-p);
+/* 手を盤に反映するだけ（合法性チェックなし）。取った駒の code を返す */
+function doMove(s,p,m){
+ let cap=0;
+ if(m.f<0){s.hand[p][m.dt]--;s.b[m.t]=(p?32:0)+m.dt;}
+ else{
+  const v=s.b[m.f],tv=s.b[m.t];
+  if(tv!=null){cap=codeOf(tv);s.hand[p][baseOf(cap)]++;}
+  s.b[m.f]=null;
+  s.b[m.t]=(p?32:0)+(codeOf(v)+(m.prom?8:0));
+ }
+ s.last={f:m.f,t:m.t,dt:m.dt||0,prom:!!m.prom,cap};
+ s.n++;s.turn=1-p;
+ return cap;
+}
+function legalMoves(s,noUchi){
+ if(s.over)return[];
+ const p=s.turn,out=[];
+ for(let i=0;i<81;i++){
+  const v=s.b[i];if(v==null||ownerOf(v)!==p)continue;
+  const c=codeOf(v),fy=xy(i)[1];
+  for(const t of attacks(s,i)){
+   const tv=s.b[t];
+   if(tv!=null&&(ownerOf(tv)===p||codeOf(tv)===PT.K))continue; /* 自駒・王は取れない */
+   const ty=xy(t)[1];
+   const canProm=PROMOTABLE(c)&&(inZone(s,p,fy)||inZone(s,p,ty));
+   if(canProm){
+    out.push({f:i,t,prom:true});
+    if(!deadY(s,p,c,ty))out.push({f:i,t,prom:false}); /* 行き場のない成りは必須 */
+   }else out.push({f:i,t,prom:false});
+  }
+ }
+ /* 打ち */
+ const pawnFiles=new Set();
+ for(let i=0;i<81;i++){const v=s.b[i];
+  if(v!=null&&ownerOf(v)===p&&codeOf(v)===1)pawnFiles.add(i%9);}
+ for(let dt=1;dt<=7;dt++){
+  if(!s.hand[p][dt])continue;
+  for(let t=0;t<81;t++){
+   if(s.b[t]!=null)continue;
+   const[tx,ty]=xy(t);
+   if(deadY(s,p,dt,ty))continue; /* 行き場のない打ち */
+   if(dt===1&&pawnFiles.has(tx))continue; /* 二歩 */
+   out.push({f:-1,dt,t,prom:false});
+  }
+ }
+ /* 王手放置の手を除く */
+ const legal=out.filter(m=>{
+  const ns=cloneS(s);doMove(ns,p,m);
+  return !inCheck(ns,p);
+ });
+ if(noUchi)return legal;
+ /* 打ち歩詰め禁止 */
+ return legal.filter(m=>{
+  if(!(m.f<0&&m.dt===1))return true;
+  const ns=cloneS(s);doMove(ns,p,m);
+  if(!inCheck(ns,1-p))return true;
+  return legalMoves(ns,true).length>0;
+ });
+}
+/* 入玉宣言（持将棋の簡易判定） */
+function declareInfo(s,p){
+ const ks=kingSq(s,p),ky=xy(ks)[1];
+ const entered=inZone(s,p,ky);
+ let count=0,points=0;
+ for(let i=0;i<81;i++){
+  const v=s.b[i];if(v==null||ownerOf(v)!==p)continue;
+  const c=codeOf(v);if(c===8)continue;
+  if(inZone(s,p,xy(i)[1])){count++;points+=(baseOf(c)===6||baseOf(c)===7)?5:1;}
+ }
+ for(let dt=1;dt<=7;dt++)points+=s.hand[p][dt]*((dt===6||dt===7)?5:1);
+ const need=p===s.first?28:27;
+ const ok=entered&&count>=10&&points>=need&&!inCheck(s,p);
+ return{ok,entered,count,points,need};
+}
+/* 棋譜表記（例: ▲7六歩 / △同銀 / ▲5五金打 / ▲2二角成） */
+function kifuText(s,p,m){
+ const[tx,ty]=xy(m.t);
+ const dest=(s.last&&s.last.t===m.t)?'同':(9-tx)+RANK_K[ty];
+ const mark=p===s.first?'▲':'△';
+ if(m.f<0)return mark+dest+KANJI[m.dt]+'打';
+ const c=codeOf(s.b[m.f]);
+ const name=c===8?(p===s.first?'王':'玉'):KANJI[c];
+ let suffix='';
+ if(m.prom)suffix='成';
+ else if(PROMOTABLE(c)&&(inZone(s,p,xy(m.f)[1])||inZone(s,p,ty))&&!deadY(s,p,c,ty))suffix='不成';
+ return mark+dest+name+suffix;
+}
+function applyCore(s,p,m,final=true){
+ s.kifu.push(kifuText(s,p,m));
+ s.moves.push({f:m.f,t:m.t,dt:m.dt||0,prom:!!m.prom});
+ doMove(s,p,m);
+ const o=1-p;
+ s.check=inCheck(s,o);
+ s.checks.push(s.check);
+ const k=posKey(s);
+ s.rep[k]=(s.rep[k]||0)+1;
+ if(s.repFirst[k]==null)s.repFirst[k]=s.n;
+ if(!final)return;
+ if(!legalMoves(s).length){
+  s.over=true;s.win=p;s.reason=s.check?'詰み':'行き詰まり';s.turn=p;return;
+ }
+ if(s.rep[k]>=4){
+  /* 連続王手の千日手: 周期中ずっと王手していた側の負け */
+  const from=s.repFirst[k];
+  const allCheck=q=>{let any=false;
+   for(let i=from;i<s.n;i++){const mover=i%2===0?s.first:1-s.first;
+    if(mover===q){any=true;if(!s.checks[i])return false;}}
+   return any;};
+  const a=allCheck(s.first),b=allCheck(1-s.first);
+  s.over=true;s.turn=p;
+  if(a&&!b){s.win=1-s.first;s.reason='連続王手の千日手';}
+  else if(b&&!a){s.win=s.first;s.reason='連続王手の千日手';}
+  else{s.win=-1;s.reason='千日手';}
+  return;
+ }
+ if(s.n>=400){s.over=true;s.win=-1;s.reason='400手';s.turn=p;return;}
+}
+function applyMove(s,p,m){
+ if(s.over||s.turn!==p||!m||typeof m!=='object')return false;
+ if(m.resign){s.over=true;s.win=1-p;s.reason='投了';return true;}
+ if(m.declare){
+  if(!declareInfo(s,p).ok)return false;
+  s.over=true;s.win=p;s.reason='入玉宣言';return true;
+ }
+ if(m.undo){
+  if(!s.moves.length)return false;
+  const keep=s.moves.slice(0,Math.max(0,s.moves.length-2));
+  const ns=makeState(s.first);
+  keep.forEach((mv,i)=>applyCore(ns,i%2===0?ns.first:1-ns.first,mv,i===keep.length-1));
+  Object.assign(s,ns);
+  return true;
+ }
+ const legal=legalMoves(s).find(x=>x.f===m.f&&x.t===m.t&&!!x.prom===!!m.prom&&(x.dt||0)===(m.dt||0));
+ if(!legal)return false;
+ applyCore(s,p,legal,true);
+ return true;
+}
+</script>
+<script>
+/* ===== CPU（自作: negamax + alpha-beta + 静止探索 + 反復深化） =====
+   探索内は符号付き盤（所有者0=正 / 所有者1=負）で make/unmake する。
+   手の符号化: f(7bit, 81=打ち) | t<<7 | dt<<14 | prom<<18。並び順スコアを上位に詰める。 */
+const VAL={1:100,2:330,3:370,4:500,5:550,6:900,7:1050,8:0,9:550,10:550,11:550,12:550,14:1150,15:1300};
+const HVAL={1:115,2:350,3:390,4:540,5:590,6:970,7:1130};
+let FB=null,FH=null,FFIRST=0,FKPOS=[0,0],fDeadline=0,fNodes=0,fStop=false;
+const fSign=p=>p===0?1:-1, fFwd=p=>(p===FFIRST?-1:1);
+const fInZone=(p,y)=>p===FFIRST?y<=2:y>=6;
+const fDead=(p,c,y)=>c===3?(p===FFIRST?y<=1:y>=7):(c===1||c===2)&&y===(p===FFIRST?0:8);
+function fSetup(s){
+ FB=new Int8Array(81);FH=[Int8Array.from(s.hand[0]),Int8Array.from(s.hand[1])];
+ FFIRST=s.first;FKPOS=[-1,-1];
+ for(let i=0;i<81;i++){const v=s.b[i];if(v==null)continue;
+  const p=ownerOf(v),c=codeOf(v);FB[i]=fSign(p)*c;
+  if(c===8)FKPOS[p]=i;}
+}
+function fAttacked(sq,by){
+ const x=sq%9,y=sq/9|0,f=fFwd(by),sg=fSign(by);
+ for(let dy=-2;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){
+  if(!dx&&!dy)continue;
+  const nx=x-dx,ny=y-dy;
+  if(nx<0||nx>8||ny<0||ny>8)continue;
+  const v=FB[ny*9+nx];
+  if(!v||(v>0)!==(sg>0))continue;
+  const set=STEPSET[Math.abs(v)];
+  if(set&&set.some(([sx,sy])=>sx===dx&&sy===dy*f))return true;
+ }
+ for(const[dx,dy,diag]of[[-1,-1,1],[1,-1,1],[-1,1,1],[1,1,1],[0,-1,0],[0,1,0],[-1,0,0],[1,0,0]]){
+  let nx=x+dx,ny=y+dy;
+  while(nx>=0&&nx<9&&ny>=0&&ny<9){
+   const v=FB[ny*9+nx];
+   if(v){
+    if((v>0)===(sg>0)){
+     const c=Math.abs(v);
+     if(diag?(c===6||c===14):(c===7||c===15||(c===2&&dx===0&&dy===-f)))return true;
+    }
+    break;
+   }
+   nx+=dx;ny+=dy;
+  }
+ }
+ return false;
+}
+const fInCheck=p=>fAttacked(FKPOS[p],1-p);
+/* 手生成。capOnly=true は静止探索用（取る手＋成る手のみ） */
+function fGen(p,capOnly){
+ const out=[],sg=fSign(p),f=fFwd(p),ek=FKPOS[1-p],ekx=ek%9,eky=ek/9|0;
+ const push=(score,m)=>out.push(score*1048576+m);
+ for(let i=0;i<81;i++){
+  const v=FB[i];if(!v||(v>0)!==(sg>0))continue;
+  const c=Math.abs(v),x=i%9,y=i/9|0;
+  const tryTo=t=>{
+   const tv=FB[t];
+   if(tv&&((tv>0)===(sg>0)||Math.abs(tv)===8))return;
+   const ty=t/9|0,tx=t%9;
+   const canProm=PROMOTABLE(c)&&(fInZone(p,y)||fInZone(p,ty));
+   const nearK=Math.max(Math.abs(tx-ekx),Math.abs(ty-eky))<=2?260:0;
+   if(canProm){
+    const sc=(tv?10000+VAL[Math.abs(tv)]*8-VAL[c]:0)+4500+nearK;
+    push(sc,i|(t<<7)|(1<<18));
+    if(!fDead(p,c,ty)&&tv)push(10000+VAL[Math.abs(tv)]*8-VAL[c]+nearK,i|(t<<7));
+    else if(!fDead(p,c,ty)&&!capOnly)push(120+nearK,i|(t<<7));
+   }else if(tv){
+    push(10000+VAL[Math.abs(tv)]*8-VAL[c]+nearK,i|(t<<7));
+   }else if(!capOnly){
+    const advGain=((p===FFIRST?8-ty:ty)-(p===FFIRST?8-y:y));
+    push(120+nearK+Math.max(0,advGain)*22,i|(t<<7));
+   }
+  };
+  for(const[dx,dy]of STEPSET[c]||[]){
+   const nx=x+dx,ny=y+f*dy;
+   if(nx>=0&&nx<9&&ny>=0&&ny<9)tryTo(ny*9+nx);
+  }
+  for(const[dx,dy]of SLIDESET[c]||[]){
+   let nx=x+dx,ny=y+f*dy;
+   while(nx>=0&&nx<9&&ny>=0&&ny<9){
+    tryTo(ny*9+nx);
+    if(FB[ny*9+nx])break;
+    nx+=dx;ny+=f*dy;
+   }
+  }
+ }
+ if(!capOnly){
+  let pawnFiles=0;
+  for(let i=0;i<81;i++){const v=FB[i];
+   if(v&&((v>0)===(sg>0))&&Math.abs(v)===1)pawnFiles|=1<<(i%9);}
+  for(let dt=1;dt<=7;dt++){
+   if(!FH[p][dt])continue;
+   for(let t=0;t<81;t++){
+    if(FB[t])continue;
+    const tx=t%9,ty=t/9|0;
+    if(fDead(p,dt,ty))continue;
+    if(dt===1&&(pawnFiles&(1<<tx)))continue;
+    const nearK=Math.max(Math.abs(tx-ekx),Math.abs(ty-eky))<=2?1500:0;
+    push(2400+HVAL[dt]/2+nearK,81|(t<<7)|(dt<<14));
+   }
+  }
+ }
+ out.sort((a,b)=>b-a);
+ return out;
+}
+const fCapStack=new Int8Array(512);let fSP=0;
+function fMake(p,m){
+ const f=m&127,t=(m>>7)&127,dt=(m>>14)&15,prom=(m>>18)&1,sg=fSign(p);
+ let cap=0;
+ if(f===81){FH[p][dt]--;FB[t]=sg*dt;}
+ else{
+  cap=FB[t];
+  if(cap)FH[p][baseOf(Math.abs(cap))]++;
+  const c=Math.abs(FB[f]);
+  FB[f]=0;FB[t]=sg*(c+(prom?8:0));
+  if(c===8)FKPOS[p]=t;
+ }
+ fCapStack[fSP++]=cap;
+}
+function fUnmake(p,m){
+ const f=m&127,t=(m>>7)&127,dt=(m>>14)&15,prom=(m>>18)&1,sg=fSign(p);
+ const cap=fCapStack[--fSP];
+ if(f===81){FB[t]=0;FH[p][dt]++;}
+ else{
+  const c=Math.abs(FB[t])-(prom?8:0);
+  FB[f]=sg*c;FB[t]=cap;
+  if(cap)FH[p][baseOf(Math.abs(cap))]--;
+  if(c===8)FKPOS[p]=f;
+ }
+}
+function fHasLegal(p){
+ for(const key of fGen(p,false)){
+  const m=key&1048575;
+  fMake(p,m);
+  const ok=!fInCheck(p);
+  fUnmake(p,m);
+  if(ok)return true;
+ }
+ return false;
+}
+/* 評価: 駒得＋前進・玉の守り・相手玉への圧力・大駒の機動力（p視点） */
+function fEval(p,chk){
+ let total=0;
+ const kx=[FKPOS[0]%9,FKPOS[1]%9],ky=[FKPOS[0]/9|0,FKPOS[1]/9|0];
+ for(let i=0;i<81;i++){
+  const v=FB[i];if(!v)continue;
+  const owner=v>0?0:1,c=Math.abs(v),x=i%9,y=i/9|0;
+  const adv=owner===FFIRST?8-y:y;
+  let w=VAL[c];
+  if(c===1){w+=adv*10+(adv>=5?80:0);const atkFile=owner===FFIRST?(x===2||x===7):(x===1||x===6);if(atkFile&&adv>=1)w+=16;
+   const aheadY=y+fFwd(owner);
+   if(aheadY>=0&&aheadY<9){const nv=FB[aheadY*9+x];
+    if(nv&&(nv>0)!==(owner===0))w+=Math.abs(nv)===1?22:14;}}
+  else if(c===2||c===3)w+=adv*8;
+  else if(c===4||c===5||c===9||c===10||c===11||c===12){
+   w+=adv*6;
+   const d=Math.max(Math.abs(x-kx[owner]),Math.abs(y-ky[owner]));
+   if(d<=1)w+=30;else if(d===2)w+=11;
+  }
+  if(c===6||c===7||c===14||c===15){
+   /* 機動力（利きの数） */
+   const f=fFwd(owner);let mob=0;
+   for(const[dx,dy]of SLIDESET[c]){
+    let nx=x+dx,ny=y+f*dy;
+    while(nx>=0&&nx<9&&ny>=0&&ny<9){mob++;
+     const nv=FB[ny*9+nx];
+     if(nv){if((nv>0)!==(owner===0))w+=Math.abs(nv)===1?18:12;break;}
+     nx+=dx;ny+=f*dy;}
+   }
+   w+=Math.min(mob,12)*3+(c>=14?40:0);
+  }
+  if(c===7||c===15){ /* 飛車の前に味方の歩（攻めの形） */
+   const f=fFwd(owner);let ny=y+f;
+   while(ny>=0&&ny<9){const nv=FB[ny*9+x];
+    if(nv){if((nv>0)===(owner===0)&&Math.abs(nv)===1)w+=30;break;}
+    ny+=f;}
+  }
+  if(c!==8){
+   const d=Math.max(Math.abs(x-kx[1-owner]),Math.abs(y-ky[1-owner]));
+   if(d<=1)w+=42;else if(d===2)w+=18;
+  }else{
+   /* 玉: 味方の守り・敵の接近・端への寄り・入玉 */
+   let def=0,atk=0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    const nx=x+dx,ny=y+dy;
+    if(nx<0||nx>8||ny<0||ny>8)continue;
+    const nv=FB[ny*9+nx];if(!nv)continue;
+    if((nv>0)===(owner===0))def++;else atk++;
+   }
+   w+=Math.min(def,4)*17-atk*36;
+   if(!fInZone(owner,y))w+=Math.abs(x-4)*9; /* 自陣では端へ */
+   else w+=110; /* 入玉 */
+  }
+  total+=owner===0?w:-w;
+ }
+ for(let dt=1;dt<=7;dt++)total+=(FH[0][dt]-FH[1][dt])*HVAL[dt];
+ let v=p===0?total:-total;
+ if(chk)v-=35;
+ return v;
+}
+function fQsearch(p,alpha,beta,chk,qd,ply){
+ if((++fNodes&1023)===0&&Date.now()>fDeadline){fStop=true;return 0;}
+ if(chk){
+  /* 王手を受けている間は全回避手を読み、詰みを正確に見る */
+  const moves=fGen(p,false);
+  let best=-1e9,legal=0;
+  for(const key of moves){
+   const m=key&1048575;
+   fMake(p,m);
+   if(fInCheck(p)){fUnmake(p,m);continue;}
+   legal++;
+   const v=qd>0?-fQsearch(1-p,-beta,-alpha,fInCheck(1-p),qd-1,ply+1):-fEval(1-p,fInCheck(1-p));
+   fUnmake(p,m);
+   if(fStop)return 0;
+   if(v>best)best=v;
+   if(v>alpha)alpha=v;
+   if(alpha>=beta)break;
+  }
+  if(!legal)return -100000+ply*10;
+  return best;
+ }
+ const stand=fEval(p,false);
+ if(qd<=0)return stand;
+ if(stand>=beta)return beta;
+ if(stand>alpha)alpha=stand;
+ let best=stand;
+ for(const key of fGen(p,true)){
+  const m=key&1048575;
+  fMake(p,m);
+  if(fInCheck(p)){fUnmake(p,m);continue;}
+  const v=-fQsearch(1-p,-beta,-alpha,fInCheck(1-p),qd-1,ply+1);
+  fUnmake(p,m);
+  if(fStop)return 0;
+  if(v>best)best=v;
+  if(v>alpha)alpha=v;
+  if(alpha>=beta)break;
+ }
+ return best;
+}
+function fNega(p,depth,alpha,beta,ply){
+ if((++fNodes&1023)===0&&Date.now()>fDeadline){fStop=true;return 0;}
+ const chk=fInCheck(p);
+ if(depth<=0)return fQsearch(p,alpha,beta,chk,6,ply);
+ let best=-1e9,legal=0;
+ for(const key of fGen(p,false)){
+  const m=key&1048575;
+  fMake(p,m);
+  if(fInCheck(p)){fUnmake(p,m);continue;}
+  /* 打ち歩詰めは反則手として除く */
+  if((m&127)===81&&((m>>14)&15)===1&&fInCheck(1-p)&&!fHasLegal(1-p)){fUnmake(p,m);continue;}
+  legal++;
+  const v=-fNega(1-p,depth-1,-beta,-alpha,ply+1);
+  fUnmake(p,m);
+  if(fStop)return 0;
+  if(v>best)best=v;
+  if(v>alpha)alpha=v;
+  if(alpha>=beta)break;
+ }
+ if(!legal)return -100000+ply*10; /* 詰み・行き詰まり */
+ return best;
+}
+/* 序盤の形作り＋往復（同じ駒を行ったり来たり）の抑制 */
+function fRootBonus(s,p,m){
+ const f=m&127,t=(m>>7)&127;
+ if(f===81)return 0;
+ let bonus=0;
+ const cap=FB[t]!==0;
+ if(s.n<24&&!cap){
+  const c=Math.abs(FB[f]),early=s.n<8;
+  if(c===1){
+   bonus+=early?55:34;
+   const fx=f%9,atk=p===s.first?(fx===2||fx===7||fx===4):(fx===6||fx===1||fx===4);
+   if(atk)bonus+=25;else if(fx===0||fx===8)bonus-=15;
+  }
+  else if(c===4||c===5||c===8)bonus+=early?18:12;
+  else if(c===7)bonus-=early?55:34;
+  else if(c===6)bonus-=early?25:16;
+  else if(c===2||c===3)bonus-=early?35:20;
+ }
+ /* 同じ駒を続けて動かす手は少し控える（往復・様子見の抑制） */
+ if(!cap&&s.n>=2&&!fInCheck(p)){
+  const prev=s.moves[s.n-2];
+  if(prev&&prev.t===f)bonus-=30;
+ }
+ if(!cap&&s.n>=2){
+  const prev=s.moves[s.n-2];
+  if(prev&&prev.f===t&&prev.t===f)bonus-=70;
+ }
+ return bonus;
+}
+function fRoot(s,p,depth,noise){
+ const cur=fEval(p,fInCheck(p));
+ let best=null,bv=-1e9,alpha=-1e9;
+ for(const key of fGen(p,false)){
+  const m=key&1048575;
+  if(best!==null&&Date.now()>fDeadline){fStop=true;return null;}
+  const bonus=fRootBonus(s,p,m);
+  fMake(p,m);
+  if(fInCheck(p)){fUnmake(p,m);continue;}
+  if((m&127)===81&&((m>>14)&15)===1&&fInCheck(1-p)&&!fHasLegal(1-p)){fUnmake(p,m);continue;}
+  const noiseVal=Math.random()*noise;
+  let v=-fNega(1-p,depth-1,-1e9,-(alpha-bonus-noiseVal),1)+noiseVal+bonus;
+  /* 千日手回避: 優勢なら繰り返しを強く避け、劣勢なら引き分け狙いを許す */
+  if(Math.abs(v)<90000){
+   const rep=s.rep[hashPos(i=>FB[i]===0?0:(FB[i]>0?FB[i]:32-FB[i]),FH,1-p)]||0;
+   if(rep>=2)v-=cur>80?320:cur<-220?-90:180;
+   else if(rep===1)v-=cur>80?90:cur<-220?0:45;
+  }
+  fUnmake(p,m);
+  if(fStop)return null;
+  if(v>bv){bv=v;best=m;}
+  if(v>alpha)alpha=v;
+ }
+ return best===null?null:{best,bv};
+}
+const fDecode=m=>({f:(m&127)===81?-1:(m&127),t:(m>>7)&127,dt:(m>>14)&15,prom:!!((m>>18)&1)});
+function cpuPick(s,level){
+ if(declareInfo(s,s.turn).ok)return{declare:1};
+ fSetup(s);
+ const p=s.turn;
+ /* 合法手の列挙（打ち歩詰め除く） */
+ const legal=[];
+ for(const key of fGen(p,false)){
+  const m=key&1048575;
+  fMake(p,m);
+  const bad=fInCheck(p)||((m&127)===81&&((m>>14)&15)===1&&fInCheck(1-p)&&!fHasLegal(1-p));
+  fUnmake(p,m);
+  if(!bad)legal.push(m);
+ }
+ if(!legal.length)return null;
+ if(legal.length===1)return fDecode(legal[0]);
+ fStop=false;fNodes=0;fSP=0;
+ if(level===0){
+  if(Math.random()<0.12)return fDecode(legal[Math.random()*legal.length|0]);
+  let best=legal[0],bv=-1e9;
+  for(const m of legal){
+   const bonus=fRootBonus(s,p,m);
+   fMake(p,m);
+   const v=(fHasLegal(1-p)?-fEval(1-p,fInCheck(1-p)):100000)+Math.random()*300+bonus*2;
+   fUnmake(p,m);
+   if(v>bv){bv=v;best=m;}
+  }
+  return fDecode(best);
+ }
+ const conf=level===1?{ms:700,maxD:4,noise:6}:{ms:1300,maxD:6,noise:2};
+ fDeadline=Date.now()+conf.ms;
+ let best=legal[0];
+ for(let d=2;d<=conf.maxD;d++){
+  fStop=false;
+  const r=fRoot(s,p,d,conf.noise);
+  if(!r)break;
+  best=r.best;
+  if(r.bv>90000||Date.now()>fDeadline)break;
+ }
+ return fDecode(best);
+}
+</script>
+<script>
+/* ===== 入力（選択はローカル。確定した手だけ onCell で送る） ===== */
+let sel=null,promoChoice=null,pending=false,seenN=-1,lastArgs=null,resignArm=0;
+function redraw(){if(lastArgs)renderGame(...lastArgs.slice(0,5),null);}
+function sendMove(m){
+ const[,,me,mode,onCell]=lastArgs;
+ sel=null;promoChoice=null;
+ if(mode==='guest')pending=true;
+ Kit.buzz(8);onCell(m);
+}
+function clickCell(i){
+ if(!lastArgs)return;
+ const[,s,me]=lastArgs;
+ if(s.over||s.turn!==me||pending)return;
+ const ms=legalMoves(s);
+ if(sel!=null){
+  const dests=ms.filter(m=>m.t===i&&((sel.f!=null&&m.f===sel.f)||(sel.dt!=null&&m.f<0&&m.dt===sel.dt)));
+  if(dests.length){
+   if(dests.length>1){promoChoice={f:dests[0].f,t:i};Kit.sfx.tap();redraw();return;}
+   sendMove({f:dests[0].f,t:i,dt:dests[0].dt||0,prom:!!dests[0].prom});return;
+  }
+ }
+ if(ms.some(m=>m.f===i)){sel={f:i};promoChoice=null;Kit.sfx.tap();redraw();return;}
+ sel=null;promoChoice=null;Kit.sfx.bad();redraw();
+}
+function clickHand(dt){
+ if(!lastArgs)return;
+ const[,s,me]=lastArgs;
+ if(s.over||s.turn!==me||pending)return;
+ if(!legalMoves(s).some(m=>m.f<0&&m.dt===dt)){Kit.sfx.bad();return;}
+ sel=(sel&&sel.dt===dt)?null:{dt};promoChoice=null;Kit.sfx.tap();redraw();
+}
+const dispOf=(i,me,s)=>me===s.first?i:80-i;
+const Xd=(i,me,s)=>(dispOf(i,me,s)%9)-4, Zd=(i,me,s)=>(dispOf(i,me,s)/9|0)-4;
+const kingKanji=(s,p)=>p===s.first?'王':'玉';
+const handCount=(s,p)=>s.hand[p].reduce((a,b)=>a+b,0);
+function phaseText(s,me,mode){
+ if(s.over)return s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち';
+ if(mode==='host'&&s.n===0&&s.turn!==me)return '相手の参加を待っています…';
+ const mine=s.turn===me;
+ if(s.check)return mine?'王手！ 王を守ってね':Kit.who(s.turn,me,mode)+'に王手！';
+ if(mine)return sel?'置くマスを選んでね':(s.n+1)+'手目・駒か持ち駒を選んでね';
+ return Kit.who(s.turn,me,mode)+'が考え中…';
+}
+function playersHTML(s,me,mode){
+ const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),
+  sub:(p===s.first?'先手':'後手')+(s.check&&s.turn===p&&!s.over?'　王手！':''),
+  av:'<span class="mini">'+kingKanji(s,p)+'</span>',score:handCount(s,p),
+  on:!s.over&&s.turn===p,color:'var(--accent)'}));
+ return Kit.players(pl);
+}
+function trayHTML(s,owner,me,mode){
+ const mine=owner===me,can=mine&&!s.over&&s.turn===me&&!pending;
+ let h='<span class="tl">'+(mine?'あなた':'相手')+'<small>持ち駒</small></span><div class="tp">';
+ const types=[7,6,5,4,3,2,1].filter(dt=>s.hand[owner][dt]>0);
+ if(!types.length)h+='<span class="none">なし</span>';
+ for(const dt of types){
+  const cnt=s.hand[owner][dt];
+  h+='<button class="hp'+(sel&&sel.dt===dt&&mine?' sel':'')+'" data-dt="'+dt+'" '+(can?'':'disabled')+
+   ' aria-label="'+KANJI[dt]+'を打つ">'+KANJI[dt]+(cnt>1?'<small>'+cnt+'</small>':'')+'</button>';
+ }
+ return h+'</div>';
+}
+function materialOf(s,p){
+ let v=0;
+ for(let i=0;i<81;i++){const pc=s.b[i];
+  if(pc!=null&&ownerOf(pc)===p&&codeOf(pc)!==8)v+=VAL[codeOf(pc)];}
+ for(let dt=1;dt<=7;dt++)v+=s.hand[p][dt]*VAL[dt];
+ return v;
+}
+function kifuHTML(s,me){
+ let h='';
+ for(let k=0;k<s.kifu.length;k+=2){
+  h+='<span class="no">'+(k/2+1)+'.</span>'+
+     '<span class="mv'+(k===s.kifu.length-1?' cur':'')+'">'+s.kifu[k]+'</span>'+
+     '<span class="mv'+(k+1===s.kifu.length-1?' cur':'')+'">'+(s.kifu[k+1]||'')+'</span>';
+ }
+ if(!h)h='<span class="kifu-empty">まだ指し手はないよ</span>';
+ const diff=Math.round((materialOf(s,me)-materialOf(s,1-me))/10)/100;
+ const cap=diff>0?'駒得 +'+diff:diff<0?'駒損 '+diff:'駒は互角';
+ return '<div class="kifu-head"><span>棋譜</span><span class="cap">'+cap+'</span></div>'+
+  '<div class="kifu-list">'+h+'</div>';
+}
+function ensureWrap(el){
+ if(!el.querySelector('.wrap')){
+  el.innerHTML='<div class="wrap"><div class="pls"></div>'+
+   '<div class="tray trayO"></div><div class="boardSlot"></div><div class="tray trayM"></div>'+
+   '<div class="promo"></div><div class="ctl"></div><div class="hint"></div><div class="kifu"></div></div>';
+ }
+ return el.querySelector('.wrap');
+}
+function updateChrome(el,s,me,mode){
+ const wrap=ensureWrap(el);
+ wrap.querySelector('.pls').innerHTML=playersHTML(s,me,mode);
+ const tO=wrap.querySelector('.trayO'),tM=wrap.querySelector('.trayM');
+ tO.innerHTML=trayHTML(s,1-me,me,mode);tM.innerHTML=trayHTML(s,me,me,mode);
+ tM.classList.toggle('mine',!s.over&&s.turn===me);
+ wrap.querySelectorAll('.hp').forEach(b=>b.onclick=()=>clickHand(+b.dataset.dt));
+ const promo=wrap.querySelector('.promo');
+ if(promoChoice&&!s.over&&s.turn===me){
+  const c=codeOf(s.b[promoChoice.f]);
+  promo.className='promo show';
+  promo.innerHTML='<span class="pt">成りますか？</span>'+
+   '<button class="btn primary" data-pr="1"><span class="pk red">'+KANJI[c+8]+'</span>成る</button>'+
+   '<button class="btn" data-pr="0"><span class="pk">'+KANJI[c]+'</span>成らない</button>';
+  promo.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{
+   const pc=promoChoice;sendMove({f:pc.f,t:pc.t,prom:b.dataset.pr==='1'});});
+ }else{promo.className='promo';promo.innerHTML='';}
+ const ctl=wrap.querySelector('.ctl');
+ const canAct=!s.over&&s.turn===me&&!pending;
+ const decl=declareInfo(s,me);
+ let ch='';
+ if(mode==='cpu')ch+='<button class="btn" data-ctl="undo" '+(canAct&&s.moves.length?'':'disabled')+'>↩ 待った</button>';
+ ch+='<button class="btn" data-ctl="declare" '+(canAct&&decl.ok?'':'disabled')+
+  ' title="王が相手陣に入り、相手陣の駒10枚以上・'+decl.need+'点以上で宣言できるよ">入玉宣言</button>';
+ const armed=Date.now()-resignArm<3000;
+ ch+='<button class="btn" data-ctl="resign" '+(canAct?'':'disabled')+'>'+(armed?'本当に投了？':'投了')+'</button>';
+ ctl.innerHTML=ch;
+ ctl.querySelectorAll('[data-ctl]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.ctl==='undo'){resignArm=0;sendMove({undo:1});}
+  else if(b.dataset.ctl==='declare'){resignArm=0;sendMove({declare:1});}
+  else if(Date.now()-resignArm<3000){resignArm=0;sendMove({resign:1});}
+  else{resignArm=Date.now();Kit.sfx.tap();redraw();setTimeout(redraw,3100);}
+ });
+ const kifu=wrap.querySelector('.kifu');
+ kifu.innerHTML=kifuHTML(s,me);
+ const list=kifu.querySelector('.kifu-list');
+ list.scrollTop=list.scrollHeight;
+ let hint='';
+ if(!s.over){
+  if(s.turn===me){
+   if(decl.ok)hint='入玉宣言ができるよ！ ボタンを押せば勝ち';
+   else if(decl.entered)hint='入玉中：'+decl.points+'点 / '+decl.need+'点（相手陣の駒 '+decl.count+'枚 / 10枚）';
+   else if(s.check)hint='王手がかかってるよ。逃げる・取る・合駒のどれかで外そう';
+   else hint='駒をタップ → 光るマスへ。持ち駒はトレイから打てるよ';
+  }else hint=(mode==='cpu'?'CPUが考え中…':'相手の番だよ');
+ }
+ wrap.querySelector('.hint').textContent=hint;
+}
+function moveSfx(s,prev,me){
+ if(!prev)return;
+ if(s.n===prev.n+1&&s.last){
+  if(s.last.cap){Kit.sfx.stone();setTimeout(()=>Kit.sfx.flip(),170);}
+  else if(s.last.f<0)Kit.sfx.place();
+  else Kit.sfx.stone();
+  if(s.last.prom)setTimeout(()=>Kit.sfx.good(),300);
+  if(s.check&&!s.over)setTimeout(()=>Kit.sfx[s.turn===me?'bad':'good'](),380);
+ }else if(s.n<prev.n)Kit.sfx.tap();
+}
+</script>
+<script>
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   読み込めない・WebGLが使えない環境では、CSS版(renderDOM)で表示する。
+   駒台は自分の右・相手の左。持ち駒は種類ごとに重ね、枚数をバッジで示す。 */
+const C3={st:'idle',args:null,
+ use(el,s,me,mode,onCell,prev){
+  this.args=[el,s,me,mode,onCell,prev];
+  if(this.st==='idle'){this.st='loading';this.load();}
+  if(this.st!=='ready')return false;
+  this.draw(el,s,me,mode,onCell,prev);return true;},
+ async load(){
+  try{
+   const T=await import('three');const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+   this.init(T,RoomEnvironment);this.st='ready';
+   if(this.args&&this.args[1])this.draw(...this.args);
+  }catch(e){console.warn('3D off',e);this.st='fail';if(this.args)redraw();}
+ },
+ init(T,RoomEnvironment){
+  const R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+  if(!R.getContext())throw new Error('no webgl');
+  R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+  R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.03;R.outputColorSpace=T.SRGBColorSpace;
+  const sc=new T.Scene();const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+  const cam=new T.PerspectiveCamera(27,1,0.1,100);
+  const sun=new T.DirectionalLight(0xfff1dd,2.3);sun.position.set(-6,14,7);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:44});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.radius=5;sun.shadow.bias=-0.0006;
+  sc.add(sun,new T.HemisphereLight(0xffffff,0xd8c8b0,0.27));
+  const rim=new T.DirectionalLight(0xbcd6ff,0.5);rim.position.set(7,5,-8);sc.add(rim);
+  const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:0.34}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-0.02;floor.receiveShadow=true;sc.add(floor);
+  function ctex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;}
+  function wood(g,w,h,base,streak){let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+   g.fillStyle=base;g.fillRect(0,0,w,h);
+   const bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'rgba(255,255,255,0.10)');
+   bg.addColorStop(0.5,'rgba(0,0,0,0)');bg.addColorStop(1,'rgba(0,0,0,0.13)');
+   g.fillStyle=bg;g.fillRect(0,0,w,h);
+   for(let i=0;i<300;i++){const y=rnd()*h,ph=rnd()*9,amp=1.5+rnd()*4;
+    g.strokeStyle=rnd()<0.74?streak:'#ffffff';g.globalAlpha=0.035+rnd()*0.115;
+    g.lineWidth=0.6+rnd()*2.4;g.beginPath();
+    for(let x=0;x<=w;x+=14)g.lineTo(x,y+Math.sin(x*0.011+ph)*amp+Math.sin(x*0.045+ph*2)*0.7);g.stroke();}
+   g.globalAlpha=1;}
+  function slab(w,d,thick,topY,mat,side,r){const sh=new T.Shape();
+   const x=w/2,y=d/2;
+   sh.moveTo(-x+r,-y);sh.lineTo(x-r,-y);sh.quadraticCurveTo(x,-y,x,-y+r);sh.lineTo(x,y-r);
+   sh.quadraticCurveTo(x,y,x-r,y);sh.lineTo(-x+r,y);sh.quadraticCurveTo(-x,y,-x,y-r);
+   sh.lineTo(-x,-y+r);sh.quadraticCurveTo(-x,-y,-x+r,-y);
+   const g=new T.ExtrudeGeometry(sh,{depth:thick,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:2,curveSegments:6});
+   g.rotateX(Math.PI/2);const m=new T.Mesh(g,[mat,side]);m.position.y=topY-0.02;
+   m.castShadow=true;m.receiveShadow=true;return m;}
+  function glowTex(inner){return ctex(256,256,(g,w,h)=>{const rg=g.createRadialGradient(w/2,h/2,8,w/2,h/2,w/2);
+   rg.addColorStop(0,inner);rg.addColorStop(0.62,inner.replace(/,[\d.]+\)$/,',0.13)'));rg.addColorStop(1,'rgba(0,0,0,0)');
+   g.fillStyle=rg;g.fillRect(0,0,w,h);});}
+  const blobTex=glowTex('rgba(40,24,6,0.48)');
+  function blob(size){const m=new T.Mesh(new T.PlaneGeometry(size,size),
+   new T.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false}));
+   m.rotation.x=-Math.PI/2;m.renderOrder=1;m.material=m.material.clone();return m;}
+  const stage=new T.Mesh(new T.PlaneGeometry(26,26),
+   new T.MeshBasicMaterial({map:glowTex('rgba(255,190,110,0.20)'),transparent:true,depthWrite:false}));
+  stage.rotation.x=-Math.PI/2;stage.position.y=-0.012;sc.add(stage);
+  /* 盤：厚い木の盤、天面に木目・罫線・筋段の座標 */
+  const TOP=0.38,BS=10.6;
+  const capTex=ctex(512,512,(g,w,h)=>wood(g,w,h,'#b57c33','#7a521e'));
+  capTex.repeat.set(1/BS,1/BS);capTex.offset.set(0.5,0.5);
+  const capM=new T.MeshPhysicalMaterial({map:capTex,color:0xe8d2ac,roughness:0.44,clearcoat:0.5,clearcoatRoughness:0.3,envMapIntensity:0.5});
+  const sideM=new T.MeshPhysicalMaterial({map:capTex,color:0x9a6c38,roughness:0.52,clearcoat:0.4,clearcoatRoughness:0.34});
+  sc.add(slab(BS,BS,0.38,TOP,capM,sideM,0.24));
+  function boardTexture(flipped){
+   return ctex(1280,1280,(g,w,h)=>{
+    wood(g,w,h,'#d69f57','#96682c');
+    const mg=0.8/BS*w,cell=w/BS;
+    for(let k=0;k<=9;k++){const lw=(k===0||k===9)?6:3.2;
+     g.strokeStyle='rgba(255,244,214,0.45)';g.lineWidth=lw;
+     g.beginPath();g.moveTo(mg,mg+k*cell+2);g.lineTo(w-mg,mg+k*cell+2);g.stroke();
+     g.beginPath();g.moveTo(mg+k*cell+2,mg);g.lineTo(mg+k*cell+2,h-mg);g.stroke();
+     g.strokeStyle='rgba(58,36,12,0.95)';
+     g.beginPath();g.moveTo(mg,mg+k*cell);g.lineTo(w-mg,mg+k*cell);g.stroke();
+     g.beginPath();g.moveTo(mg+k*cell,mg);g.lineTo(mg+k*cell,h-mg);g.stroke();}
+    for(const[x,y]of[[3,3],[6,3],[3,6],[6,6]]){
+     g.fillStyle='#3d270e';g.beginPath();g.arc(mg+x*cell,mg+y*cell,7,0,7);g.fill();}
+    /* 座標: 先手視点は上が9..1筋・右が一..九段。後手視点は反転 */
+    g.fillStyle='rgba(74,47,16,0.92)';g.textAlign='center';g.textBaseline='middle';
+    g.font='800 46px "Hiragino Mincho ProN","Yu Mincho",serif';
+    for(let cx=0;cx<9;cx++){
+     const file=flipped?cx+1:9-cx;
+     g.fillText(String(file),mg+(cx+0.5)*cell,mg/2+2);}
+    for(let ry=0;ry<9;ry++){
+     const rank=flipped?RANK_K[8-ry]:RANK_K[ry];
+     g.fillText(rank,w-mg/2,mg+(ry+0.5)*cell);}
+    const vg=g.createRadialGradient(w/2,h/2,w*0.36,w/2,h/2,w*0.72);
+    vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(70,42,10,0.20)');
+    g.fillStyle=vg;g.fillRect(0,0,w,h);
+   });
+  }
+  const boardMats={
+   normal:new T.MeshPhysicalMaterial({map:boardTexture(false),color:0xe8d2ac,roughness:0.42,clearcoat:0.38,clearcoatRoughness:0.3,envMapIntensity:0.45}),
+   flipped:new T.MeshPhysicalMaterial({map:boardTexture(true),color:0xe8d2ac,roughness:0.42,clearcoat:0.38,clearcoatRoughness:0.3,envMapIntensity:0.45})};
+  const top=new T.Mesh(new T.PlaneGeometry(BS,BS),boardMats.normal);
+  top.rotation.x=-Math.PI/2;top.position.y=TOP+0.003;top.receiveShadow=true;sc.add(top);
+  /* 駒台（持ち駒置き）: 自分は右、相手は左 */
+  const STAND_X=6.18,STAND_TOP=0.26;
+  const standM=new T.MeshPhysicalMaterial({map:capTex,color:0xa87c50,roughness:0.5,clearcoat:0.45,clearcoatRoughness:0.32});
+  for(const sx of[-1,1]){
+   const st=slab(1.38,8.9,0.26,STAND_TOP,standM,sideM,0.15);
+   st.position.x=sx*STAND_X;sc.add(st);}
+  /* 駒：五角形の木片＋自作描画の文字（CanvasTexture） */
+  const pieceShape=new T.Shape();
+  pieceShape.moveTo(0,0.56);pieceShape.lineTo(0.5,0.33);pieceShape.lineTo(0.42,-0.56);
+  pieceShape.lineTo(-0.42,-0.56);pieceShape.lineTo(-0.5,0.33);pieceShape.closePath();
+  const pieceGeo=new T.ExtrudeGeometry(pieceShape,
+   {depth:0.17,bevelEnabled:true,bevelThickness:0.018,bevelSize:0.018,bevelSegments:2});
+  pieceGeo.rotateX(-Math.PI/2); /* 先端が-Z（画面奥）を向く */
+  const SIZE={1:0.78,2:0.82,3:0.84,4:0.86,5:0.88,6:0.90,7:0.92,8:0.96};
+  const pieceSideM=new T.MeshPhysicalMaterial({color:0xc99a52,roughness:0.5,clearcoat:0.35,clearcoatRoughness:0.4});
+  const capMats={};
+  function capMat(key,kanji,red){
+   if(capMats[key])return capMats[key];
+   const tex=ctex(256,288,(g,w,h)=>{
+    wood(g,w,h,'#eec987','#c99a52');
+    g.fillStyle=red?'#b02a18':'#241505';
+    g.textAlign='center';g.textBaseline='middle';
+    const chars=[...kanji];
+    if(chars.length===1){g.font='800 158px "Hiragino Mincho ProN","Yu Mincho",serif';
+     g.fillText(chars[0],w/2,h*0.56);}
+    else{g.font='800 96px "Hiragino Mincho ProN","Yu Mincho",serif';
+     g.fillText(chars[0],w/2,h*0.36);g.fillText(chars[1],w/2,h*0.70);}
+   });
+   tex.repeat.set(1,1/1.12);tex.offset.set(0.5,0.5);
+   const m=new T.MeshPhysicalMaterial({map:tex,roughness:0.42,clearcoat:0.45,clearcoatRoughness:0.3,envMapIntensity:0.45});
+   capMats[key]=m;return m;
+  }
+  function matFor(s,owner,code){
+   if(code===8)return capMat(owner===s.first?'K':'G',kingKanji(s,owner),false);
+   return capMat('c'+code,KANJI[code],isProm(code));
+  }
+  function mkPiece(s,owner,code){
+   const g=new T.Group();
+   const mesh=new T.Mesh(pieceGeo,[matFor(s,owner,code),pieceSideM]);
+   mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);
+   const bl=blob(1.08);bl.position.y=-0.014;g.add(bl);g.userData.blob=bl;
+   g.userData.mesh=mesh;g.userData.owner=owner;g.userData.code=code;
+   g.scale.setScalar(SIZE[baseOf(code)]);
+   return g;
+  }
+  /* 持ち駒の枚数バッジ */
+  const badgeTex={};
+  function badge(count){
+   if(!badgeTex[count])badgeTex[count]=ctex(128,128,(g,w,h)=>{
+    g.fillStyle='#b3402a';g.beginPath();g.arc(64,64,54,0,7);g.fill();
+    g.strokeStyle='#fff3e0';g.lineWidth=7;g.stroke();
+    g.fillStyle='#fff';g.font='800 62px sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(String(count),64,68);});
+   const sp=new T.Sprite(new T.SpriteMaterial({map:badgeTex[count],transparent:true,depthTest:false}));
+   sp.scale.setScalar(0.46);sp.renderOrder=5;
+   return sp;
+  }
+  /* ハイライト類 */
+  const ringGeo=new T.TorusGeometry(0.17,0.032,10,30);ringGeo.rotateX(Math.PI/2);
+  const hintM=new T.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.65,emissive:0xffffff,emissiveIntensity:0.35,depthWrite:false});
+  const pickM=new T.MeshStandardMaterial({color:0xffc83d,transparent:true,opacity:0.72,emissive:0xffc83d,emissiveIntensity:0.5,depthWrite:false});
+  const rings=[];
+  for(let i=0;i<81;i++){const m=new T.Mesh(ringGeo,hintM);m.visible=false;sc.add(m);rings.push(m);}
+  const selRing=new T.Mesh(new T.TorusGeometry(0.46,0.04,10,40).rotateX(Math.PI/2),pickM);
+  selRing.visible=false;sc.add(selRing);
+  const chkRing=new T.Mesh(new T.TorusGeometry(0.5,0.045,10,40).rotateX(Math.PI/2),
+   new T.MeshStandardMaterial({color:0xff4d6d,emissive:0xff4d6d,emissiveIntensity:0.7,roughness:0.3,transparent:true,opacity:0.95}));
+  chkRing.visible=false;sc.add(chkRing);
+  const lmShape=new T.Shape();
+  lmShape.moveTo(-0.48,-0.48);lmShape.lineTo(0.48,-0.48);lmShape.lineTo(0.48,0.48);lmShape.lineTo(-0.48,0.48);lmShape.closePath();
+  const lmHole=new T.Path();
+  lmHole.moveTo(-0.42,-0.42);lmHole.lineTo(0.42,-0.42);lmHole.lineTo(0.42,0.42);lmHole.lineTo(-0.42,0.42);lmHole.closePath();
+  lmShape.holes.push(lmHole);
+  const lm=new T.Mesh(new T.ShapeGeometry(lmShape),
+   new T.MeshBasicMaterial({color:0xff4d6d,transparent:true,opacity:0.75,depthWrite:false}));
+  lm.rotation.x=-Math.PI/2;lm.position.y=TOP+0.012;lm.renderOrder=2;lm.visible=false;sc.add(lm);
+  const pieces=new Map(),anims=[];let dirty=true,canPlay=false,hintOn=true,curMe=0,curS=null;
+  let destSet=new Set(),pickSet=new Set();
+  const handGroup=new T.Group();sc.add(handGroup);
+  const host=document.createElement('div');host.className='c3';host.appendChild(R.domElement);
+  const CEN=new T.Vector3(0,0.1,0),ANG=1.40; /* 仰角約80° */
+  const CORN=[];for(const sx of[-1,1])for(const sz of[-1,1]){
+   CORN.push(new T.Vector3(sx*7.0,0,sz*5.45),new T.Vector3(sx*7.0,0.9,sz*5.45));}
+  function fit(){const w=host.clientWidth||300,h=host.clientHeight||300;
+   R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+   const dir=new T.Vector3(0,Math.sin(ANG),Math.cos(ANG));let d=30;
+   for(let k=0;k<4;k++){cam.position.copy(CEN).addScaledVector(dir,d);cam.lookAt(CEN);cam.updateMatrixWorld();
+    let m=0;for(const p of CORN){const v=p.clone().project(cam);m=Math.max(m,Math.abs(v.x),Math.abs(v.y));}
+    d*=m/0.972;}
+   cam.position.copy(CEN).addScaledVector(dir,d);cam.lookAt(CEN);dirty=true;}
+  new ResizeObserver(fit).observe(host);
+  window.__cellXY=i=>{const b=R.domElement.getBoundingClientRect();
+   const v=new T.Vector3(Xd(i,curMe,curS),TOP+0.1,Zd(i,curMe,curS)).project(cam);
+   return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height];};
+  window.__handXY=dt=>{const b=R.domElement.getBoundingClientRect();
+   let found=null;
+   handGroup.traverse(o=>{if(!found&&o.userData.dt===dt&&o.userData.owner===curMe&&o.userData.top)found=o;});
+   if(!found)return null;
+   const p=new T.Vector3();found.getWorldPosition(p);p.y+=0.15;p.project(cam);
+   return[b.left+(p.x+1)/2*b.width,b.top+(1-p.y)/2*b.height];};
+  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-TOP),hit=new T.Vector3(),ndc=new T.Vector2();
+  host.addEventListener('click',e=>{
+   const b=R.domElement.getBoundingClientRect();
+   ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+   ray.setFromCamera(ndc,cam);
+   const hits=ray.intersectObjects(handGroup.children,true);
+   if(hits.length){
+    let o=hits[0].object;
+    while(o&&o.userData.dt==null)o=o.parent;
+    if(o&&o.userData.owner===curMe){clickHand(o.userData.dt);return;}
+   }
+   if(!ray.ray.intersectPlane(plane,hit)||!curS)return;
+   const cx=Math.round(hit.x+4),cz=Math.round(hit.z+4);
+   if(cx<0||cx>8||cz<0||cz>8)return;
+   if(Math.abs(hit.x-(cx-4))>=0.5||Math.abs(hit.z-(cz-4))>=0.5)return;
+   const disp=cz*9+cx;
+   clickCell(curMe===curS.first?disp:80-disp);
+  });
+  const addAnim=(delay,dur,up,done)=>anims.push({t0:performance.now()+delay,dur,up,done});
+  const ease=p=>p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+  function refreshRings(){
+   rings.forEach((m,i)=>{
+    if(!curS){m.visible=false;return;}
+    m.position.set(Xd(i,curMe,curS),TOP+0.035,Zd(i,curMe,curS));
+    if(canPlay&&hintOn&&destSet.has(i)){m.visible=true;m.material=hintM;m.scale.setScalar(1.5);}
+    else if(canPlay&&hintOn&&!sel&&pickSet.has(i)){m.visible=true;m.material=pickM;m.scale.setScalar(2.6);}
+    else m.visible=false;});
+   if(canPlay&&sel&&sel.f!=null&&curS){
+    selRing.visible=true;
+    selRing.position.set(Xd(sel.f,curMe,curS),TOP+0.04,Zd(sel.f,curMe,curS));
+   }else selRing.visible=false;
+   dirty=true;
+  }
+  function syncHand(s,me){
+   while(handGroup.children.length){
+    const g=handGroup.children[handGroup.children.length-1];
+    handGroup.remove(g);
+    if(g.userData.blob)sc.remove(g.userData.blob);
+   }
+   for(const owner of[me,1-me]){
+    const mine=owner===me,sx=mine?1:-1;
+    [7,6,5,4,3,2,1].forEach((dt,slot)=>{
+     const cnt=s.hand[owner][dt];
+     if(!cnt)return;
+     const stack=Math.min(cnt,3);
+     for(let k=0;k<stack;k++){
+      const g=mkPiece(s,owner,dt);
+      g.scale.setScalar(0.72);
+      g.position.set(sx*STAND_X+(k-1)*0.055,STAND_TOP+0.02+k*0.05,-3.6+slot*1.2+(k-1)*0.05);
+      g.rotation.y=mine?0:Math.PI;
+      if(mine&&sel&&sel.dt===dt&&k===stack-1)g.position.y+=0.17;
+      g.userData.dt=dt;g.userData.owner=owner;g.userData.top=k===stack-1;
+      g.userData.mesh.userData.dt=dt;g.userData.mesh.userData.owner=owner;
+      handGroup.add(g);
+      if(k===stack-1&&cnt>1){
+       const bd=badge(cnt);
+       bd.position.set(sx*STAND_X+0.42,STAND_TOP+0.34,-3.6+slot*1.2+0.42);
+       handGroup.add(bd);
+      }
+     }
+    });
+   }
+  }
+  function sync(s,me,prev){
+   curMe=me;curS=s;
+   top.material=me===s.first?boardMats.normal:boardMats.flipped;
+   const isMove=prev&&s.n===prev.n+1&&s.last;
+   if(prev&&s.n<prev.n){pieces.forEach(g=>{sc.remove(g);sc.remove(g.userData.blob);});
+    pieces.clear();anims.length=0;}
+   if(isMove){
+    const L=s.last,mover=1-s.turn;
+    if(L.cap&&pieces.has(L.t)){
+     const cg=pieces.get(L.t);pieces.delete(L.t);
+     const x0=cg.position.x,z0=cg.position.z;
+     const tx=(mover===me?1:-1)*STAND_X;
+     addAnim(120,480,p=>{const k=ease(p);
+      cg.position.set(x0+(tx-x0)*k,TOP+Math.sin(Math.PI*p)*1.1,z0*(1-k));
+      cg.rotation.y+=0.12;cg.scale.setScalar(Math.max(0.05,cg.scale.x*(1-p*0.012)));},
+      ()=>{sc.remove(cg);sc.remove(cg.userData.blob);});
+    }
+    if(L.f>=0&&pieces.has(L.f)){
+     const g=pieces.get(L.f);pieces.delete(L.f);pieces.set(L.t,g);
+     const x0=Xd(L.f,me,s),z0=Zd(L.f,me,s),x1=Xd(L.t,me,s),z1=Zd(L.t,me,s);
+     addAnim(0,380,p=>{const k=ease(p);
+      g.position.set(x0+(x1-x0)*k,TOP+0.02+Math.sin(Math.PI*p)*0.42,z0+(z1-z0)*k);},
+      ()=>g.position.set(x1,TOP+0.02,z1));
+     if(L.prom)addAnim(360,460,p=>{
+      g.rotation.y=(mover===me?0:Math.PI)+Math.sin(Math.PI*p)*Math.PI*2;
+      g.position.y=TOP+0.02+Math.sin(Math.PI*p)*0.5;},
+      ()=>{g.rotation.y=mover===me?0:Math.PI;g.position.y=TOP+0.02;});
+    }
+   }
+   for(let i=0;i<81;i++){
+    const v=s.b[i];let g=pieces.get(i);
+    if(v==null){
+     if(g&&!(isMove&&s.last.t===i)){pieces.delete(i);sc.remove(g);sc.remove(g.userData.blob);}
+     continue;
+    }
+    const owner=ownerOf(v),code=codeOf(v);
+    if(!g){
+     g=mkPiece(s,owner,code);
+     g.position.set(Xd(i,me,s),TOP+0.02,Zd(i,me,s));
+     g.rotation.y=owner===me?0:Math.PI;
+     sc.add(g);pieces.set(i,g);
+     if(isMove&&s.last.t===i&&s.last.f<0){
+      const x1=g.position.x,z1=g.position.z,x0=(owner===me?1:-1)*STAND_X;
+      addAnim(0,440,p=>{const k=ease(p);
+       g.position.set(x0+(x1-x0)*k,TOP+0.02+Math.sin(Math.PI*p)*0.9,z1*k);},
+       ()=>g.position.set(x1,TOP+0.02,z1));
+     }
+     continue;
+    }
+    if(g.userData.owner!==owner||g.userData.code!==code){
+     g.userData.owner=owner;g.userData.code=code;
+     g.userData.mesh.material=[matFor(s,owner,code),pieceSideM];
+     g.scale.setScalar(SIZE[baseOf(code)]);
+    }
+    if(!anims.length){
+     g.position.set(Xd(i,me,s),TOP+0.02+(sel&&sel.f===i&&s.turn===me?0.15:0),Zd(i,me,s));
+     g.rotation.y=owner===me?0:Math.PI;
+    }
+   }
+   if(s.last&&s.b[s.last.t]!=null){
+    lm.visible=true;
+    lm.position.x=Xd(s.last.t,me,s);lm.position.z=Zd(s.last.t,me,s);
+   }else lm.visible=false;
+   if(s.check&&!s.over){
+    const ks=kingSq(s,s.turn);
+    chkRing.visible=true;
+    chkRing.position.set(Xd(ks,me,s),TOP+0.045,Zd(ks,me,s));
+   }else chkRing.visible=false;
+   canPlay=!s.over&&s.turn===me&&!pending;
+   destSet=new Set();pickSet=new Set();
+   if(canPlay){
+    const ms=legalMoves(s);
+    pickSet=new Set(ms.filter(m=>m.f>=0).map(m=>m.f));
+    if(sel)destSet=new Set(ms.filter(m=>
+     (sel.f!=null&&m.f===sel.f)||(sel.dt!=null&&m.f<0&&m.dt===sel.dt)).map(m=>m.t));
+   }
+   hintOn=Kit.opt('hint')!=='0';
+   syncHand(s,me);
+   refreshRings();dirty=true;
+  }
+  function loop(t){requestAnimationFrame(loop);if(!host.isConnected)return;
+   for(let k=anims.length-1;k>=0;k--){const a=anims[k],p=(t-a.t0)/a.dur;if(p<0)continue;
+    if(p>=1){a.up(1);anims.splice(k,1);a.done&&a.done();}else a.up(p);dirty=true;}
+   if(canPlay&&destSet.size){const pu=1.5+Math.sin(t/240)*0.22;
+    rings.forEach((m,i)=>{if(m.visible&&destSet.has(i))m.scale.setScalar(pu);});dirty=true;}
+   if(chkRing.visible){const k=1+Math.sin(t/160)*0.09;chkRing.scale.set(k,1,k);dirty=true;}
+   const ho=Kit.opt('hint')!=='0';
+   if(ho!==hintOn){hintOn=ho;refreshRings();}
+   if(dirty){R.render(sc,cam);dirty=false;}}
+  requestAnimationFrame(loop);
+  this.draw=(el,s,me,mode,onCell,prev)=>{
+   const wrap=ensureWrap(el);
+   const slot=wrap.querySelector('.boardSlot');
+   if(!slot.contains(host)){slot.innerHTML='';slot.appendChild(host);requestAnimationFrame(fit);}
+   updateChrome(el,s,me,mode);
+   sync(s,me,prev);
+  };
+ }
+};
+</script>
+<script>
+/* ===== DOMフォールバック盤 ===== */
+function renderDOM(el,s,me,mode,onCell,prev){
+ const wrap=ensureWrap(el);
+ updateChrome(el,s,me,mode);
+ const can=!s.over&&s.turn===me&&!pending;
+ const ms=can?legalMoves(s):[];
+ const dests=new Set(sel?ms.filter(m=>
+  (sel.f!=null&&m.f===sel.f)||(sel.dt!=null&&m.f<0&&m.dt===sel.dt)).map(m=>m.t):[]);
+ const picks=new Set(ms.filter(m=>m.f>=0).map(m=>m.f));
+ const isMove=prev&&s.n===prev.n+1;
+ const chkSq=s.check&&!s.over?kingSq(s,s.turn):-1;
+ const flipped=me!==s.first;
+ let h='<div class="bd"><div class="grid">';
+ for(let cx=0;cx<9;cx++)h+='<span class="coord">'+(flipped?cx+1:9-cx)+'</span>';
+ h+='<span class="coord"></span>';
+ for(let d=0;d<81;d++){
+  const i=flipped?80-d:d,v=s.b[i];
+  const cls='sq'+(dests.has(i)?' ok':'')+(picks.has(i)?' pick':'')+(sel&&sel.f===i?' sel':'')+
+   (s.last&&s.last.t===i?' lm':'')+(i===chkSq?' chk':'');
+  let inner='';
+  if(v!=null){
+   const owner=ownerOf(v),code=codeOf(v);
+   const kj=code===8?kingKanji(s,owner):KANJI[code];
+   inner='<span class="pc5'+(owner!==me?' opp':'')+(isProm(code)?' red':'')+
+    (kj.length>1?' two':'')+(isMove&&s.last.t===i?' new':'')+'">'+kj+'</span>';
+  }
+  h+='<button class="'+cls+'" data-i="'+i+'" aria-label="'+(9-(i%9))+'-'+((i/9|0)+1)+'">'+inner+'</button>';
+  if(d%9===8)h+='<span class="coord">'+RANK_K[flipped?8-(d/9|0):(d/9|0)]+'</span>';
+ }
+ const slot=wrap.querySelector('.boardSlot');
+ slot.innerHTML=h+'</div></div>';
+ slot.querySelectorAll('.sq').forEach(c=>c.onclick=()=>clickCell(+c.dataset.i));
+}
+function renderGame(el,s,me,mode,onCell,prev){
+ lastArgs=[el,s,me,mode,onCell,prev];
+ if(s.n!==seenN){seenN=s.n;sel=null;promoChoice=null;pending=false;}
+ moveSfx(s,prev,me);
+ if(C3.use(el,s,me,mode,onCell,prev))return;
+ renderDOM(el,s,me,mode,onCell,prev);
+}
+GameApp({
+ id:'shogi',
+ newState(){
+  sel=null;promoChoice=null;pending=false;seenN=-1;resignArm=0;
+  const side=Kit.opt('side')||'sente';
+  const first=side==='gote'?1:side==='alt'?(Kit.round+1)%2:0;
+  return makeState(first);
+ },
+ apply(s,p,m){return applyMove(s,p,m);},
+ cpuMove(s,level){return cpuPick(s,level);},
+ status(s,me,mode){return phaseText(s,me,mode);},
+ result(s,me,mode){
+  const dt='<b>'+s.n+'</b>手'+(s.reason?'・'+s.reason:'');
+  if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt+'<br>互いに譲らなかったね'};
+  return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}
+   :{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt+'<br>持ち駒を打って王手をかけよう'};
+ },
+ render:renderGame
+});
+Kit.option('side','先手・後手',[['sente','先手'],['gote','後手'],['alt','交互']],'sente');
+Kit.option('hint','置ける場所',[['1','表示'],['0','かくす']],'1');
+const applyHint=()=>document.body.classList.toggle('nohint',Kit.opt('hint')==='0');applyHint();
+document.getElementById('opts').addEventListener('click',applyHint);
+/* 検証用フック（自動シミュレーション等） */
+window.__shogi={makeState,legalMoves,applyMove,cpuPick,cloneS,inCheck,declareInfo,kifuText,posKey};
+</script>
+</body>
+</html>
