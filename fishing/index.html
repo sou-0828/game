@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=4"></script>
+<meta name="theme-color" content="#0e2a3a">
+<title>フィッシング</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=5">
+<style>
+:root{--accent:#ffb020;--accent2:#f07d18;--accent-ink:#3a2403;--w:640px}
+body:not(.menu){background:radial-gradient(120% 70% at 50% -10%,#2a9d8f55,transparent 60%),linear-gradient(180deg,#123a4a,#0a1f2b);background-attachment:fixed;color:#eef7f2}
+body:not(.menu) .top h1{color:#eef7f2;text-shadow:0 2px 8px #0006}
+body:not(.menu) .ib{background:#ffffff26;border:1px solid #ffffff40;color:#fff;border-radius:999px}
+#status{background:#0d2b3ab8;border:1.5px solid #7fd4c166;color:#fff;box-shadow:0 4px 14px #0005}
+#status.myturn{background:#f43f7f;border-color:#fff;color:#fff}
+#status.myturn .dot{background:#fff}
+.stagewrap{position:relative;width:100%;margin:0 auto}
+.stage{position:relative;width:100%;aspect-ratio:16/10.4;border-radius:24px;overflow:hidden;cursor:crosshair;
+  box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;
+  background:linear-gradient(180deg,#bfe8f2 0%,#8fd0dd 34%,#2e8aa8 62%,#16607f 100%)}
+.stage canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.pop{position:absolute;left:50%;top:16%;transform:translate(-50%,-50%);font-size:clamp(28px,6vw,46px);font-weight:800;
+  white-space:nowrap;color:#fff;text-shadow:0 3px 0 #0007,0 0 24px #ffb020;pointer-events:none;z-index:5;opacity:0;text-align:center}
+.pop.show{animation:pop3 1.3s var(--spring) forwards}
+.pop small{display:block;font-size:.45em;color:#ffd23f}
+@keyframes pop3{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}
+  30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-72%) scale(1)}}
+.chip3{position:absolute;background:#06222ecc;color:#fff;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:800;pointer-events:none;z-index:4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip3.tl{top:2.5%;left:2%}.chip3.tr{top:2.5%;right:2%}
+.chip3.hot{background:#f43f7f}
+.winbanner{position:absolute;inset:0;display:grid;place-items:center;z-index:6;pointer-events:none}
+.winbanner div{font-size:clamp(34px,8vw,58px);font-weight:800;color:#fff;text-shadow:0 4px 0 #0007,0 0 34px #ffb020;animation:pop3 .55s var(--spring);text-align:center}
+.pls .players{grid-template-columns:1fr 1fr;display:grid}
+.pl{background:linear-gradient(180deg,#17506b,#0d3549);border:1.5px solid #ffffff2e;border-radius:16px;
+  box-shadow:0 4px 12px #0006,inset 0 1px 0 #ffffff2e;color:#fff}
+.pl .av{background:#fff;box-shadow:0 2px 6px #0005;overflow:hidden}
+.pl .nm{color:#fff;font-size:14px}
+.pl{gap:7px}.pl .nm small{color:#bfe8dd;font-size:10.5px;font-weight:700;white-space:nowrap}
+.pl .sc{color:#ffd23f;text-shadow:0 2px 0 #0006}
+.pl.on{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f88,0 6px 16px #0007}
+.pl.r{flex-direction:row;text-align:left}
+.ctl3{display:flex;flex-direction:column;gap:8px}
+.meter{background:#0d2b3ab8;border:1.5px solid #ffffff2e;border-radius:16px;padding:10px 14px;box-shadow:0 4px 12px #0005}
+.meter .mlab{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:#bfe8dd;margin-bottom:6px}
+.meter .mlab b{color:#fff;font-variant-numeric:tabular-nums}
+.mbar{position:relative;height:16px;border-radius:999px;background:#ffffff22;overflow:hidden}
+.mbar i{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:999px;transition:width .08s linear}
+#tensionFill{background:linear-gradient(90deg,#3ddc97 0 55%,#ffd23f 72%,#ff4d4d 92%)}
+#progFill{background:linear-gradient(90deg,#5ecbff,#3ddc97)}
+.mbar .danger{position:absolute;right:0;top:0;bottom:0;width:12%;background:repeating-linear-gradient(45deg,#ff4d4d55 0 6px,transparent 6px 12px)}
+#actBtn{border:0;border-radius:999px;min-height:60px;padding:0 26px;font-size:19px;font-weight:800;cursor:pointer;width:100%;
+  background:linear-gradient(180deg,#ffc44d,#f07d18);color:#3a2403;box-shadow:0 4px 0 #b85a0c,0 10px 22px #f07d1855;touch-action:none;user-select:none;-webkit-user-select:none}
+#actBtn:active,#actBtn.held{transform:translateY(3px);box-shadow:0 1px 0 #b85a0c}
+#actBtn.bite{background:linear-gradient(180deg,#ff6b9d,#f43f7f);color:#fff;box-shadow:0 4px 0 #b81d55,0 10px 26px #f43f7f88;animation:bitepulse .28s infinite alternate}
+@keyframes bitepulse{from{transform:scale(1)}to{transform:scale(1.045)}}
+#actBtn:disabled{background:#ffffff33;color:#ffffff88;box-shadow:none;cursor:default;transform:none;animation:none}
+.hint{text-align:center;color:#cfe8dd;font-size:13px;font-weight:700;min-height:20px}
+.card{background:linear-gradient(180deg,#fffdf4,#f4ecd8);color:#23201a;border:2px solid #2a2a30;border-radius:18px;
+  padding:13px 16px;box-shadow:0 8px 20px #0006}
+.card .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .mode{font-size:13px;font-weight:800;color:#0d6e8c;letter-spacing:.06em}
+.card .timer{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.card .timer.hot{color:#c81e33}
+.lastcatch{margin-top:8px;border-top:1.5px dashed #c9c0a8;padding-top:8px;font-size:13px;font-weight:700;color:#5a5142;min-height:38px}
+.lastcatch b{color:#0d6e8c}
+.feed{margin-top:6px;font-size:12.5px;color:#5a5142;font-weight:700}
+.feed div{display:flex;justify-content:space-between;padding:2px 0}
+.statsline{text-align:center;font-size:12.5px;font-weight:700;color:#cfe8dd;margin-top:8px}
+.statsline b{color:#ffd23f}
+body:not(.menu) .panel{gap:10px}
+body:not(.menu) .panel button{border:0;border-radius:999px;background:#ffffffee;color:#17302c;font-weight:800;
+  box-shadow:0 4px 0 #00000033,0 8px 18px #0005}
+body:not(.menu) .panel button:active{transform:translateY(3px)}
+body:not(.menu) .panel button[data-act="leave"]{background:#ffffff33;color:#fff;border:1.5px solid #ffffff55;box-shadow:none}
+body:not(.menu) .panel button[data-act="sound"]{background:none;color:#cdeee0;box-shadow:none}
+body.over:not(.menu) .panel button[data-act="rematch"]{background:linear-gradient(180deg,#ff6b9d,#f43f7f);color:#fff;
+  box-shadow:0 4px 0 #b81d55,0 10px 22px #f43f7f55;border:0}
+.scorebar div{background:#0d2b3ab8;border:1.5px solid #ffffff2e;border-radius:18px;color:#bfe8dd;box-shadow:0 4px 12px #0005}
+.scorebar b{color:#ffd23f}
+.lobby{border-radius:28px;padding:28px 22px;text-align:center;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.lobby h3{margin:0 0 6px;font-size:22px}
+.lobby .seats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.lobby .seat{padding:14px;border-radius:16px;background:#0004;border:1px solid var(--line);font-weight:800}
+.lobby .seat small{display:block;color:var(--sub);font-weight:700;margin-top:2px}
+.lobby .seat.me{border-color:var(--accent)}
+.hw-extra{margin-top:14px;border-top:1px solid #17302c22;padding-top:12px}
+.hw-seats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.hw-seats span{background:#eef6f4;border-radius:10px;padding:7px 4px;font-size:12px;font-weight:800;color:#33514d}
+.hw-seats span.in{background:#d9f2e4;color:#14532d}
+.hw-start{width:100%;border:0;border-radius:999px;min-height:50px;font-weight:800;font-size:16px;cursor:pointer;background:#17302c;color:#fff;box-shadow:0 6px 16px #0003}
+body.menu .start-players span{width:38px;height:38px;font-size:19px}
+body.menu .hero .art svg{width:100%;height:100%;filter:drop-shadow(0 26px 22px #00000038);animation:startfloat 3.2s ease-in-out infinite}
+@media (max-width:767px){body.menu .start-players span{width:28px;height:28px;font-size:14px;border-width:2px}}
+/* ===== PC横長レイアウト（PC前提・768px以上。スマホは縦積み） ===== */
+@media (min-width:768px){
+  body{padding:8px 18px 12px}
+  .top{width:min(1560px,100%)}
+  body.menu .top{width:min(1180px,100%)}
+  body.menu main{width:min(1180px,100%);min-height:calc(100dvh - 86px)}
+  body:not(.menu){padding:6px 14px 8px}
+  body:not(.menu) .top{height:42px}
+  body:not(.menu) .ib{width:36px;height:36px}
+  body:not(.menu) main{width:min(1560px,100%);margin:0 auto;min-height:calc(100dvh - 58px);
+    display:grid;grid-template-columns:minmax(0,1fr) 348px;column-gap:20px;row-gap:10px;align-content:start;
+    grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"board status" "board pls" "board ctl" "board card" "board panel" "board score"}
+  body:not(.menu) #board{display:contents}
+  #status{grid-area:status;margin:0;width:100%;min-height:48px;font-size:15.5px;padding:9px 16px;border-radius:18px}
+  .stagewrap{grid-area:board;justify-self:center;align-self:start;width:min(100%,calc((100dvh - 58px)*1.538))}
+  .stage{height:calc(100dvh - 58px);aspect-ratio:auto}
+  .pls{grid-area:pls}.pls .players{margin:0;width:100%;gap:8px}
+  .pl{padding:10px 11px}.pl .av{width:32px;height:32px;font-size:17px}
+  .pl .nm{font-size:14.5px}.pl .sc{font-size:27px}
+  .ctl3{grid-area:ctl}
+  .cardwrap{grid-area:card;align-self:start}
+  body:not(.menu) .panel{grid-area:panel;margin:0;width:100%}
+  body:not(.menu) .panel button{flex:1 1 40%;min-height:48px;font-size:15px}
+  .scorebar{grid-area:score;margin:0;width:100%}
+  .scorebar div{padding:9px 4px;font-size:12px}.scorebar b{font-size:22px}
+  .lobby{grid-area:board;justify-self:center;width:min(560px,100%)}
+}
+@media (min-width:768px) and (max-height:760px){
+  .feed{display:none}.pl{padding:8px 11px}.pl .sc{font-size:22px}
+  #actBtn{min-height:52px}.card{padding:10px 14px}.card .timer{font-size:24px}
+}
+@media (max-width:767px){
+  body.menu .top h1{font-size:19px}
+  body:not(.menu){padding:6px 6px 12px}
+  body:not(.menu) main,body:not(.menu) .top{width:100%}
+  body:not(.menu) .top{height:44px}
+  body:not(.menu) .ib{width:38px;height:38px}
+  #status{margin:2px auto 8px;padding:7px 12px;min-height:36px;font-size:13.5px}
+  .stage{border-radius:18px;aspect-ratio:1.18/1}
+  .pls{margin-top:8px}.pls .players{margin:0;gap:7px}
+  .pl{padding:8px 10px}.pl .av{width:30px;height:30px;font-size:16px}
+  .pl .nm{font-size:12.5px}.pl .sc{font-size:21px}
+  .ctl3{margin-top:8px}
+  #actBtn{min-height:56px;font-size:18px}
+  .cardwrap{margin-top:8px}
+  .card{padding:11px 14px}.feed{display:none}
+  body:not(.menu) .panel{margin-top:10px;gap:8px}
+  body:not(.menu) .panel button{min-height:42px;padding:0 18px}
+  .scorebar{margin-top:8px;width:100%}
+  .scorebar div{padding:7px}.scorebar b{font-size:20px}
+  .chip3{font-size:11.5px;padding:3px 9px}
+}
+</style>
+</head>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>フィッシング</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
+<main>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 220 220" role="img" aria-label="釣り竿と跳ねる魚">
+  <circle cx="176" cy="42" r="24" fill="#ffd23f"/>
+  <circle cx="176" cy="42" r="31" fill="none" stroke="#ffd23f" stroke-width="4" stroke-dasharray="4 9" opacity=".7"/>
+  <path d="M8,168 Q38,152 68,168 T128,168 T188,168 T248,168 L248,220 L-28,220 Z" fill="#1b7f9e"/>
+  <path d="M-10,188 Q25,174 60,188 T130,188 T200,188 T270,188 L270,220 L-10,220 Z" fill="#16607f" opacity=".85"/>
+  <path d="M14,166 Q44,152 74,166" fill="none" stroke="#bfeef7" stroke-width="5" stroke-linecap="round"/>
+  <path d="M120,166 Q150,152 180,166" fill="none" stroke="#bfeef7" stroke-width="5" stroke-linecap="round"/>
+  <g transform="rotate(-24 108 118)">
+   <path d="M52,118 Q92,86 140,118 Q92,146 52,118 Z" fill="#ff8a3d"/>
+   <path d="M52,118 L24,94 L30,118 L24,142 Z" fill="#f07d18"/>
+   <path d="M88,100 Q104,82 122,96 Q104,106 88,100Z" fill="#ffb020"/>
+   <path d="M84,134 Q98,150 114,138 Q98,128 84,134Z" fill="#ffb020"/>
+   <path d="M96,102 Q88,118 96,134" fill="none" stroke="#d95f0e" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="124" cy="110" r="6" fill="#17302c"/><circle cx="126" cy="108" r="2" fill="#fff"/>
+   <path d="M136,122 Q128,128 120,124" fill="none" stroke="#b84a08" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <path d="M30,196 L118,58" stroke="#7a4a21" stroke-width="7" stroke-linecap="round"/>
+  <path d="M118,58 L196,26" stroke="#7a4a21" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="58" cy="152" r="11" fill="#3b3b3b"/><circle cx="58" cy="152" r="5" fill="#c9cedd"/>
+  <path d="M196,26 Q186,86 150,116" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="148" cy="120" r="7" fill="#f43f7f"/><path d="M141,120 a7,7 0 0 1 14,0 Z" fill="#fff"/>
+  <g fill="#dff6fb"><circle cx="66" cy="158" r="4"/><circle cx="82" cy="148" r="3"/><circle cx="54" cy="146" r="3"/><circle cx="140" cy="150" r="3.5"/></g>
+ </svg></div>
+ <h2>フィッシング</h2><p class="tag">魚影を狙ってキャスト、ヒットしたらテンション管理で巻き上げよう。<br>制限時間内に一番多く稼いだ人の勝ち。最大4人。</p>
+ <div id="opts" class="opts"></div>
+</section>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+</main>
+<template id="rules">
+<p>4人同時プレイの釣り対戦。1人でもCPU3人が入ります。オンラインは最大4人（空きはCPU）。制限時間が終わった時点で<b>合計得点が高い順</b>に順位が決まります。</p>
+<h4>釣り方</h4>
+<ol>
+<li>マウス／指で<b>狙う場所（魚影の近く）</b>を決めて、クリック／タップ／ボタンで<b>キャスト</b>。</li>
+<li>ウキが沈んで「<b>ヒット！</b>」と出たら、すばやく押して<b>フック</b>。遅れると逃げられます。</li>
+<li>フックしたら<b>押しっぱなしで巻く</b>。離すとテンションが下がります。</li>
+</ol>
+<h4>テンション管理</h4>
+<ul>
+<li>巻き続けると<b>テンション</b>が上がり、振り切れると<b>糸が切れて</b>おしまい。</li>
+<li>魚が暴れる「<b>！</b>」の間はテンションが急上昇。その間は離してしのごう。</li>
+<li>緩めすぎ（テンションが低いまま）が続くと<b>針が外れて逃げられます</b>。</li>
+<li>「魚との距離」が100%になると釣り上げ成功。</li>
+</ul>
+<h4>魚と得点</h4>
+<ul>
+<li>フナ・コイ・ブラックバス・ナマズ・ニシキゴイ・金のサカナの6種。</li>
+<li>得点は<b>種類の基本点＋大きさ</b>。大きい魚ほど引きが強く、巻くのに時間がかかります。</li>
+<li>金のサカナはめったに出ない高得点。魚影が金色に光っていたら大チャンス！</li>
+</ul>
+<p>キー操作：矢印キー／WASDで狙い、スペースでキャスト・フック・巻き（長押し）。</p>
+</template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=4"></script>
+<script src="../shared/player.js?v=2"></script>
+<script>
+'use strict';
+/* ===== フィッシング（自作ルール） =====
+   4人同時プレイ。ホスト（CPU対戦時は自分）がシミュレーションを持ち、
+   ゲストは狙い・押す/離すだけ送る。オンラインは PeerJS + 既存Worker /turn。
+   3D表示は Three.js r170（MIT License, (c) 2010-2024 three.js authors）。
+   読み込めない・WebGL不可ならCanvas 2Dで表示する。 */
+const WORKER='https://nokkete-tower-players.katou-souma-0828.workers.dev';
+let TURN=[];
+async function loadTurn(){
+  try{
+    const ac=new AbortController();setTimeout(()=>ac.abort(),3000);
+    const r=await fetch(WORKER+'/turn',{signal:ac.signal});
+    if(r.ok){const j=await r.json(),l=j&&j.iceServers,a=Array.isArray(l)?l:l?[l]:[];
+      TURN=a.filter(x=>x&&x.urls);}
+  }catch(e){}
+}
+const ICE=()=>({config:{iceServers:[...TURN,
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
+  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
+const newCode=()=>String(Math.random()*10000|0).padStart(4,'0');
+const SEAT_COL=['#3d8bff','#ff4d6d','#ffb020','#3ddc97'];
+const POND={rx:9,rz:5.1};
+const FISH_TYPES=[
+  {key:'funa', name:'フナ',       base:10,  min:15,max:28,w:34,col:0x8fa3ad,css:'#8fa3ad',str:.55},
+  {key:'koi',  name:'コイ',       base:22,  min:30,max:56,w:26,col:0x6b7f5e,css:'#7d9268',str:.95},
+  {key:'bass', name:'ブラックバス',base:34, min:25,max:46,w:20,col:0x4e7d4a,css:'#5c9455',str:1.1},
+  {key:'nama', name:'ナマズ',     base:48,  min:40,max:72,w:11,col:0x4a4a5e,css:'#5d5d78',str:1.45},
+  {key:'nishi',name:'ニシキゴイ', base:80,  min:35,max:62,w:7, col:0xe8e2d4,css:'#f0e6d2',str:1.25},
+  {key:'gold', name:'金のサカナ', base:140, min:20,max:32,w:2, col:0xffc61a,css:'#ffc61a',str:1.35},
+];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function pickType(){
+  let tot=0;for(const t of FISH_TYPES)tot+=t.w;
+  let r=Math.random()*tot;
+  for(const t of FISH_TYPES){r-=t.w;if(r<=0)return t;}
+  return FISH_TYPES[0];
+}
+function inPond(x,z,m){
+  const k=m||0.94;
+  return (x*x)/((POND.rx*k)*(POND.rx*k))+(z*z)/((POND.rz*k)*(POND.rz*k))<=1;
+}
+function clampPond(p,m){
+  const k=m||0.94,rx=POND.rx*k,rz=POND.rz*k;
+  const d=Math.sqrt((p.x*p.x)/(rx*rx)+(p.z*p.z)/(rz*rz));
+  if(d>1){p.x/=d;p.z/=d;}
+  return p;
+}
+function spawnFish(id,anywhere){
+  const t=pickType();
+  let x=0,z=0,tries=0;
+  do{x=rnd(-POND.rx,POND.rx);z=rnd(-POND.rz,POND.rz);tries++;}
+  while(!inPond(x,z,0.9)&&tries<40);
+  clampPond({x,z},0.9);
+  const size=Math.round(rnd(t.min,t.max));
+  const ang=rnd(0,Math.PI*2),sp=rnd(.35,.7)*(t.key==='gold'?1.5:1);
+  return {id,type:t.key,x,z,vx:Math.cos(ang)*sp,vz:Math.sin(ang)*sp,size,
+    pts:Math.round(t.base+size*0.9),hidden:anywhere?0:rnd(1,3),turn:rnd(1.5,4)};
+}
+const typeOf=f=>FISH_TYPES.find(t=>t.key===f.type)||FISH_TYPES[0];
+function newPlayer(seat){
+  return {seat,score:0,caught:0,phase:'idle',t:0,
+    aimX:-4.5+seat*3,aimZ:-0.6,bobX:0,bobZ:0,fishId:-1,
+    tension:0,prog:0,slack:0,surge:0,surgeT:rnd(1.2,2),biteT:0,waitT:0,
+    hold:false,last:null,msg:'',cpuT:rnd(.4,1.2),cpuHold:false};
+}
+let gameSeq=0;
+function newState(duration){
+  const fishes=[];
+  for(let i=0;i<14;i++)fishes.push(spawnFish(i,true));
+  return {gid:++gameSeq,duration,timeLeft:duration,over:false,win:-1,ranking:null,
+    fishes,players:[0,1,2,3].map(newPlayer),events:[],evSeq:0,feed:[]};
+}
+function pushEvent(s,seat,kind,text,sub){
+  s.events.push({seq:++s.evSeq,seat,kind,text,sub:sub||''});
+  if(s.events.length>10)s.events.splice(0,s.events.length-10);
+}
+/* ===== シミュレーション（ホストが実行） ===== */
+function fishById(s,id){return s.fishes.find(f=>f.id===id)||null;}
+function flee(s,f){
+  if(!f)return;
+  const a=rnd(0,Math.PI*2);
+  f.vx=Math.cos(a)*2.2;f.vz=Math.sin(a)*2.2;f.turn=rnd(.8,1.6);
+}
+function endPhase(s,p,phase,msg){
+  p.phase=phase;p.t=0;p.msg=msg||'';p.hold=false;p.cpuHold=false;
+}
+function press(s,seat){
+  if(!s||s.over)return false;
+  const p=s.players[seat];if(!p)return false;
+  if(p.phase==='idle'){
+    p.bobX=p.aimX;p.bobZ=p.aimZ;
+    endPhase(s,p,'casting');p.t=0;
+    pushEvent(s,seat,'cast','','');
+    return true;
+  }
+  if(p.phase==='waiting'){
+    endPhase(s,p,'idle');p.fishId=-1;
+    pushEvent(s,seat,'retrieve','','');
+    return true;
+  }
+  if(p.phase==='bite'){
+    const f=fishById(s,p.fishId);
+    if(!f){endPhase(s,p,'idle');return true;}
+    p.phase='reeling';p.t=0;p.tension=24;p.prog=0;p.slack=0;
+    p.surge=0;p.surgeT=rnd(1.1,2);p.hold=true;
+    pushEvent(s,seat,'hook','フック！',typeOf(f).name+'がかかった');
+    return true;
+  }
+  if(p.phase==='reeling'){p.hold=true;return true;}
+  return false;
+}
+function setHold(s,seat,on){
+  if(!s)return;const p=s.players[seat];if(!p)return;
+  if(p.phase==='reeling')p.hold=!!on;
+  else if(!on)p.hold=false;
+}
+function landCast(s,p){
+  /* 着水: 近くの魚が食いつく候補になる */
+  let best=null,bd=1e9;
+  for(const f of s.fishes){
+    if(f.hidden>0)continue;
+    if(s.players.some(q=>q!==p&&q.fishId===f.id&&(q.phase==='bite'||q.phase==='reeling')))continue;
+    const d=Math.hypot(f.x-p.bobX,f.z-p.bobZ);
+    if(d<bd){bd=d;best=f;}
+  }
+  p.phase='waiting';p.t=0;p.waitT=0;
+  if(best&&bd<1.9){
+    p.fishId=best.id;
+    p.biteT=clamp(0.5+bd*0.9+rnd(0,0.9),0.5,2.6);
+  }else p.fishId=-1;
+  pushEvent(s,p.seat,'splash','','');
+}
+function catchFish(s,p){
+  const f=fishById(s,p.fishId);
+  if(!f){endPhase(s,p,'idle');return;}
+  const t=typeOf(f);
+  p.score+=f.pts;p.caught++;
+  p.last={name:t.name,size:f.size,pts:f.pts,key:t.key};
+  s.feed.unshift({seat:p.seat,name:t.name,size:f.size,pts:f.pts});
+  if(s.feed.length>6)s.feed.length=6;
+  pushEvent(s,p.seat,'catch',t.name+' '+f.size+'cm','+'+f.pts+'点');
+  const nf=spawnFish(f.id,false);
+  Object.assign(f,nf);
+  p.fishId=-1;
+  endPhase(s,p,'caught',t.name+'を釣り上げた！');
+}
+function loseFish(s,p,kind){
+  const f=fishById(s,p.fishId);
+  if(f)flee(s,f);
+  p.fishId=-1;
+  if(kind==='break'){pushEvent(s,p.seat,'break','糸が切れた…','巻きすぎ注意');endPhase(s,p,'broken','糸が切れた…');}
+  else if(kind==='slack'){pushEvent(s,p.seat,'escape','逃げられた…','緩めすぎた');endPhase(s,p,'escaped','逃げられた…');}
+  else{pushEvent(s,p.seat,'miss','逃げられた…','フックが遅れた');endPhase(s,p,'escaped','逃げられた…');}
+}
+function stepFish(s,dt){
+  for(const f of s.fishes){
+    if(f.hidden>0){f.hidden-=dt;continue;}
+    const hooked=s.players.find(p=>p.fishId===f.id&&(p.phase==='reeling'||p.phase==='bite'));
+    if(hooked){
+      /* かかった魚はウキの周りを暴れる */
+      const a=s.timeLeft*2.2+f.id;
+      f.x=hooked.bobX+Math.cos(a)*0.35;f.z=hooked.bobZ+Math.sin(a)*0.3;
+      continue;
+    }
+    f.turn-=dt;
+    if(f.turn<=0){
+      f.turn=rnd(1.5,4);
+      const a=Math.atan2(f.vz,f.vx)+rnd(-1.1,1.1);
+      const sp=clamp(Math.hypot(f.vx,f.vz)+rnd(-.15,.15),.3,1.1)*(f.type==='gold'?1.4:1);
+      f.vx=Math.cos(a)*sp;f.vz=Math.sin(a)*sp;
+    }
+    f.x+=f.vx*dt;f.z+=f.vz*dt;
+    if(!inPond(f.x,f.z,0.92)){
+      const p=clampPond({x:f.x,z:f.z},0.92);f.x=p.x;f.z=p.z;
+      const n=Math.atan2(f.z/(POND.rz*POND.rz),f.x/(POND.rx*POND.rx));
+      const dot=f.vx*Math.cos(n)+f.vz*Math.sin(n);
+      f.vx-=2*dot*Math.cos(n);f.vz-=2*dot*Math.sin(n);
+      f.vx*=.9;f.vz*=.9;
+    }
+  }
+}
+function cpuThink(s,p,level,dt){
+  p.cpuT-=dt;
+  if(p.phase==='idle'){
+    if(p.cpuT>0)return;
+    const cand=s.fishes.filter(f=>f.hidden<=0&&
+      !s.players.some(q=>q!==p&&q.fishId===f.id&&(q.phase==='bite'||q.phase==='reeling')));
+    if(!cand.length){p.cpuT=.5;return;}
+    let f;
+    if(level===0)f=cand[Math.random()*cand.length|0];
+    else if(level===1){
+      cand.sort((a,b)=>Math.hypot(a.x-p.aimX,a.z-p.aimZ)-Math.hypot(b.x-p.aimX,b.z-p.aimZ));
+      f=cand[Math.min(cand.length-1,Math.random()*4|0)];
+    }else{
+      cand.sort((a,b)=>(b.pts-Math.hypot(b.x-p.aimX,b.z-p.aimZ)*7)-(a.pts-Math.hypot(a.x-p.aimX,a.z-p.aimZ)*7));
+      f=cand[0];
+    }
+    const err=[1.5,0.75,0.3][level];
+    const aim=clampPond({x:f.x+f.vx*rnd(.2,.7)+rnd(-err,err),z:f.z+f.vz*rnd(.2,.7)+rnd(-err,err)*0.7},0.94);
+    p.aimX=aim.x;p.aimZ=aim.z;
+    p.cpuT=[rnd(.5,1.4),rnd(.35,.9),rnd(.2,.55)][level];
+    press(s,p.seat);
+  }else if(p.phase==='waiting'){
+    const limit=[rnd(4,7),rnd(3.5,5.5),rnd(3,4.5)][level];
+    if(p.waitT>limit&&p.fishId<0){press(s,p.seat);p.cpuT=rnd(.3,.8);}
+    else if(p.waitT>7){press(s,p.seat);p.cpuT=rnd(.3,.8);}
+  }else if(p.phase==='bite'){
+    if(p.cpuT>0)return;
+    const react=[rnd(.5,1.05),rnd(.28,.6),rnd(.1,.3)][level];
+    if(p.t>=react)press(s,p.seat);
+  }else if(p.phase==='reeling'){
+    const hi=[56,72,84][level]+(p.surge?[0,-8,-16][level]:0);
+    const lo=hi-[26,24,20][level];
+    if(p.cpuHold&&p.tension>hi)p.cpuHold=false;
+    else if(!p.cpuHold&&p.tension<lo)p.cpuHold=true;
+    if(level===0&&Math.random()<dt*0.25)p.cpuHold=!p.cpuHold; /* たまに判断ミス */
+    p.hold=p.cpuHold;
+  }
+}
+function stepPlayer(s,p,dt,level,isCpu){
+  p.t+=dt;
+  if(isCpu)cpuThink(s,p,level,dt);
+  if(p.phase==='casting'){
+    if(p.t>=0.45)landCast(s,p);
+  }else if(p.phase==='waiting'){
+    p.waitT+=dt;
+    if(p.fishId>=0){
+      p.biteT-=dt;
+      if(p.biteT<=0){
+        const f=fishById(s,p.fishId);
+        if(f&&f.hidden<=0){
+          p.phase='bite';p.t=0;p.cpuT=0;
+          pushEvent(s,p.seat,'bite','ヒット！','今だ、押してフック！');
+        }else p.fishId=-1;
+      }
+    }else if(Math.random()<dt*0.5){
+      /* 魚が近づいてきたら食いつくことがある */
+      const f=s.fishes.find(f=>f.hidden<=0&&Math.hypot(f.x-p.bobX,f.z-p.bobZ)<0.85&&
+        !s.players.some(q=>q!==p&&q.fishId===f.id&&(q.phase==='bite'||q.phase==='reeling')));
+      if(f){p.fishId=f.id;p.biteT=rnd(.3,.9);}
+    }
+  }else if(p.phase==='bite'){
+    const f=fishById(s,p.fishId);
+    const win=f&&f.size>50?0.95:1.15;
+    if(p.t>win)loseFish(s,p,'miss');
+  }else if(p.phase==='reeling'){
+    const f=fishById(s,p.fishId);
+    if(!f){endPhase(s,p,'idle');return;}
+    const str=typeOf(f).str*(0.75+f.size/90);
+    p.surgeT-=dt;
+    if(p.surgeT<=0){
+      p.surge=p.surge?0:1;
+      p.surgeT=p.surge?rnd(.65,1.05):rnd(1.1,2.1);
+      if(p.surge)pushEvent(s,p.seat,'surge','！','魚が暴れてる');
+    }
+    if(p.hold){
+      p.prog+=(17/Math.max(.7,str))*(p.surge?0.5:1)*dt;
+      p.tension+=(11+str*13+(p.surge?26:0))*dt;
+      p.slack=Math.max(0,p.slack-dt*1.6);
+    }else{
+      p.tension-=40*dt;
+      p.prog=Math.max(0,p.prog-2.2*dt);
+      if(p.tension<14)p.slack+=dt;else p.slack=Math.max(0,p.slack-dt);
+    }
+    p.tension=clamp(p.tension,0,112);
+    /* ウキは手前に寄ってくる */
+    const homeX=-6.75+p.seat*4.5;
+    p.bobX+=(homeX-p.bobX)*dt*0.12*(p.hold?1.6:0.4);
+    p.bobZ+=(POND.rz*0.86-p.bobZ)*dt*0.1*(p.hold?1.6:0.4);
+    if(p.tension>=100)loseFish(s,p,'break');
+    else if(p.slack>2.3)loseFish(s,p,'slack');
+    else if(p.prog>=100)catchFish(s,p);
+  }else if(p.phase==='caught'||p.phase==='escaped'||p.phase==='broken'){
+    if(p.t>=1.35){endPhase(s,p,'idle');p.msg='';p.cpuT=rnd(.25,.8);}
+  }
+}
+function finishGame(s){
+  s.over=true;s.timeLeft=0;
+  const order=[0,1,2,3].slice().sort((a,b)=>
+    s.players[b].score-s.players[a].score||s.players[b].caught-s.players[a].caught);
+  s.ranking=order;
+  const top=s.players[order[0]],second=s.players[order[1]];
+  s.win=(top.score===second.score&&top.caught===second.caught)?-1:order[0];
+  pushEvent(s,-1,'finish','終了！','');
+}
+function step(s,dt,level,seats){
+  if(!s||s.over)return;
+  s.timeLeft-=dt;
+  stepFish(s,dt);
+  for(const p of s.players)stepPlayer(s,p,dt,level,seats[p.seat]==='cpu');
+  if(s.timeLeft<=0)finishGame(s);
+}
+/* ===== 描画（Three.js 3D / Canvasフォールバック） ===== */
+const Scene=(()=>{
+  let mode='loading',stageEl=null,T=null,R=null,sc=null,cam=null,ray=null;
+  let fishM=[],anglers=[],ripples=[],particles=null,pGeo=null,pVel=null,pLife=null,pHead=0;
+  let reticle=null,water=null,catchM=[];
+  let fb=null,fbCtx=null,fbRipples=[];
+  let lastW=0,lastH=0;
+  const seatX=s=>-6.75+s*4.5;
+  function mount(el){
+    stageEl=el;lastW=0;lastH=0;
+    if(mode==='3d'&&R){el.insertBefore(R.domElement,el.firstChild);fit();return;}
+    if(!fb){fb=document.createElement('canvas');fbCtx=fb.getContext('2d');}
+    if(mode!=='3d')el.insertBefore(fb,el.firstChild);
+    if(mode==='loading')load3D();
+    fit();
+  }
+  async function load3D(){
+    try{
+      T=await import('three');
+      init3D();
+      mode='3d';
+      if(stageEl){if(fb&&fb.parentNode)fb.remove();stageEl.insertBefore(R.domElement,stageEl.firstChild);}
+      lastW=0;fit();
+      if(window.__rerender)window.__rerender();
+    }catch(e){console.warn('3D off, canvas fallback',e);mode='2d';}
+  }
+  function fit(){
+    if(!stageEl)return;
+    const w=stageEl.clientWidth,h=stageEl.clientHeight;
+    if(!w||!h||(w===lastW&&h===lastH))return;
+    lastW=w;lastH=h;
+    if(mode==='3d'&&R){
+      R.setSize(w,h,false);
+      cam.aspect=w/h;
+      const k=cam.aspect<1.15?1.42:cam.aspect<1.45?1.16:1;
+      cam.position.set(0,12.4*k,14.6*k);
+      cam.lookAt(0,0,-0.7);
+      cam.updateProjectionMatrix();
+    }else if(fb){
+      const d=Math.min(devicePixelRatio||1,2);
+      fb.width=w*d;fb.height=h*d;
+    }
+  }
+  function mat(c,o){return new T.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:.02},o||{}));}
+  function init3D(){
+    R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+    R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.05;
+    R.outputColorSpace=T.SRGBColorSpace;
+    sc=new T.Scene();
+    sc.fog=new T.Fog(0xbfe3ee,34,72);
+    cam=new T.PerspectiveCamera(42,1.6,0.1,120);
+    ray=new T.Raycaster();
+    sc.add(new T.HemisphereLight(0xdff4ff,0x3d6b4a,1.05));
+    const sun=new T.DirectionalLight(0xfff2d8,2.1);
+    sun.position.set(-9,16,7);sun.castShadow=true;
+    sun.shadow.mapSize.set(1024,1024);
+    sun.shadow.camera.left=-16;sun.shadow.camera.right=16;
+    sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
+    sun.shadow.camera.far=45;sun.shadow.bias=-0.0004;
+    sc.add(sun);
+    /* 地面・砂浜・水 */
+    const grass=new T.Mesh(new T.CircleGeometry(34,48),mat(0x5cab5e,{roughness:1}));
+    grass.rotation.x=-Math.PI/2;grass.position.y=-0.08;grass.receiveShadow=true;sc.add(grass);
+    const sand=new T.Mesh(new T.CircleGeometry(1,64),mat(0xe8d9ae,{roughness:1}));
+    sand.rotation.x=-Math.PI/2;sand.scale.set(10.6,6.45,1);sand.position.y=-0.03;sand.receiveShadow=true;sc.add(sand);
+    const deep=new T.Mesh(new T.CircleGeometry(1,64),mat(0x0d4a66,{roughness:.9}));
+    deep.rotation.x=-Math.PI/2;deep.scale.set(POND.rx+0.55,POND.rz+0.55,1);deep.position.y=-0.3;sc.add(deep);
+    water=new T.Mesh(new T.CircleGeometry(1,72),
+      new T.MeshStandardMaterial({color:0x1d86a8,transparent:true,opacity:0.56,roughness:0.12,metalness:0.08}));
+    water.rotation.x=-Math.PI/2;water.scale.set(POND.rx+0.55,POND.rz+0.55,1);
+    water.position.y=0;water.renderOrder=3;water.receiveShadow=true;sc.add(water);
+    /* 丘と木 */
+    [[-15,-13,7,0x4c9a58],[13,-15,9,0x57a866],[0,-19,11,0x6cb877]].forEach(([x,z,r,c])=>{
+      const hill=new T.Mesh(new T.SphereGeometry(r,24,16),mat(c,{roughness:1}));
+      hill.scale.y=0.42;hill.position.set(x,-0.4,z);sc.add(hill);
+    });
+    const trunkM=mat(0x7a4a21),leafM=[mat(0x2e7d46),mat(0x3f9955),mat(0x2a6e52)];
+    [[-12.5,-4.5,1.2],[-11,-7.5,1.5],[12,-5,1.3],[11.2,-8,1.6],[-8.5,-8.6,1.1],[8,-9,1.2],[14,-1,1],[-14.5,0.5,1.05]].forEach(([x,z,s],i)=>{
+      const g=new T.Group();
+      const tr=new T.Mesh(new T.CylinderGeometry(.16*s,.24*s,1.6*s,8),trunkM);
+      tr.position.y=.8*s;tr.castShadow=true;g.add(tr);
+      [[0,2.3,0,1.25],[.75,1.85,.2,.9],[-.75,1.9,-.15,.95]].forEach(([ox,oy,oz,r])=>{
+        const lf=new T.Mesh(new T.SphereGeometry(r*s,18,14),leafM[i%3]);
+        lf.position.set(ox*s,oy*s,oz*s);lf.castShadow=true;g.add(lf);
+      });
+      g.position.set(x,0,z);sc.add(g);
+    });
+    /* 岩・葦・睡蓮 */
+    const rockM=mat(0x8b939c,{roughness:.95,flatShading:true});
+    [[-9.8,2.8,.7],[10,2.2,.85],[-7.5,-5.6,.6],[7.8,-5.8,.7],[10.4,-1.5,.5]].forEach(([x,z,r])=>{
+      const rock=new T.Mesh(new T.DodecahedronGeometry(r,0),rockM);
+      rock.position.set(x,r*.35,z);rock.rotation.set(x,z,x+z);rock.castShadow=true;sc.add(rock);
+    });
+    const reedM=mat(0x3e8f4f),tipM=mat(0x8a5a2b);
+    [[-9.2,-1.5],[-8.8,3.4],[9.3,-2.2],[9,3.8],[-5.5,-5.2],[5.8,-5.3]].forEach(([x,z])=>{
+      for(let i=0;i<6;i++){
+        const hgt=rnd(1.1,1.9);
+        const reed=new T.Mesh(new T.CylinderGeometry(.035,.05,hgt,6),reedM);
+        reed.position.set(x+rnd(-.35,.35),hgt/2,z+rnd(-.3,.3));
+        reed.rotation.z=rnd(-.09,.09);sc.add(reed);
+        if(i%2===0){
+          const tip=new T.Mesh(new T.CapsuleGeometry(.07,.22,3,8),tipM);
+          tip.position.set(reed.position.x,hgt+.12,reed.position.z);sc.add(tip);
+        }
+      }
+    });
+    const lilyM=mat(0x2f9e5f,{roughness:.6});
+    [[-6.4,-2.8,.62],[-5.6,-2.1,.45],[6.8,-3,.58],[7.6,-2.2,.4],[-2.5,3.6,.5],[3.4,3.9,.55]].forEach(([x,z,r],i)=>{
+      const pad=new T.Mesh(new T.CircleGeometry(r,20,0.5,Math.PI*1.72),lilyM);
+      pad.rotation.x=-Math.PI/2;pad.rotation.z=i*1.3;pad.position.set(x,0.03,z);pad.renderOrder=4;sc.add(pad);
+      if(i%2===0){
+        const fl=new T.Mesh(new T.SphereGeometry(.16,12,10),mat(0xff9ec4,{roughness:.5}));
+        fl.scale.y=.65;fl.position.set(x+.15,.12,z);sc.add(fl);
+      }
+    });
+    /* 桟橋 */
+    const plankM=[mat(0xa9743f),mat(0x9a6836),mat(0xb3804a)];
+    for(let i=0;i<16;i++){
+      const pl=new T.Mesh(new T.BoxGeometry(.92,.16,1.9),plankM[i%3]);
+      pl.position.set(-7.05+i*.94,0.22,6.75);pl.castShadow=true;pl.receiveShadow=true;sc.add(pl);
+    }
+    [-7.4,-2.5,2.5,7.4].forEach(x=>{
+      const post=new T.Mesh(new T.CylinderGeometry(.13,.13,1.1,10),mat(0x7a4a21));
+      post.position.set(x,-0.1,7.55);sc.add(post);
+    });
+    /* 魚影 */
+    for(let i=0;i<14;i++){
+      const g=new T.Group();
+      const bodyM=new T.MeshBasicMaterial({color:0x0b3049,transparent:true,opacity:.62,depthWrite:false});
+      const body=new T.Mesh(new T.SphereGeometry(.5,20,14),bodyM);
+      body.scale.set(1,.16,.42);body.renderOrder=4;g.add(body);
+      const tail=new T.Mesh(new T.ConeGeometry(.3,.55,4),bodyM);
+      tail.scale.set(1,.14,1);tail.rotation.z=Math.PI/2;tail.position.x=-.68;tail.renderOrder=4;g.add(tail);
+      const fin=new T.Mesh(new T.ConeGeometry(.2,.4,4),bodyM);
+      fin.scale.set(1,.12,1);fin.position.set(-.05,.02,0);fin.renderOrder=4; /* 背びれは影では省略 */
+      g.position.y=0.02;
+      sc.add(g);fishM.push({g,bodyM,tail,type:''});
+    }
+    /* 釣り上げ表示用の魚 */
+    for(let s=0;s<4;s++){
+      const g=new T.Group();
+      const m=new T.MeshStandardMaterial({color:0xff8a3d,roughness:.35,metalness:.15});
+      const body=new T.Mesh(new T.SphereGeometry(.5,20,14),m);
+      body.scale.set(1,.55,.34);body.castShadow=true;g.add(body);
+      const tail=new T.Mesh(new T.ConeGeometry(.32,.55,4),m);
+      tail.scale.z=.35;tail.rotation.z=Math.PI/2;tail.position.x=-.7;g.add(tail);
+      const eye=new T.Mesh(new T.SphereGeometry(.07,10,8),mat(0x17302c));
+      eye.position.set(.34,.12,.16);g.add(eye);
+      const eye2=eye.clone();eye2.position.z=-.16;g.add(eye2);
+      g.visible=false;sc.add(g);catchM.push({g,m});
+    }
+    /* 釣り人・竿・糸・ウキ */
+    for(let s=0;s<4;s++){
+      const g=new T.Group();const x=seatX(s);
+      const col=new T.Color(SEAT_COL[s]);
+      const body=new T.Mesh(new T.CapsuleGeometry(.34,.62,6,14),mat(col.getHex(),{roughness:.6}));
+      body.position.set(x,1.02,6.85);body.castShadow=true;g.add(body);
+      const head=new T.Mesh(new T.SphereGeometry(.31,20,16),mat(0xf2c49b,{roughness:.55}));
+      head.position.set(x,1.78,6.85);head.castShadow=true;g.add(head);
+      const cap=new T.Mesh(new T.SphereGeometry(.34,20,12,0,Math.PI*2,0,Math.PI*.52),mat(col.getHex(),{roughness:.55}));
+      cap.position.set(x,1.86,6.85);g.add(cap);
+      const brim=new T.Mesh(new T.CylinderGeometry(.3,.34,.06,16),mat(col.getHex()));
+      brim.scale.z=.75;brim.position.set(x,1.9,6.5);g.add(brim);
+      [-.3,.3].forEach(ox=>{
+        const leg=new T.Mesh(new T.CapsuleGeometry(.13,.4,4,10),mat(0x33506b));
+        leg.position.set(x+ox,.42,6.8);g.add(leg);
+      });
+      const rodPivot=new T.Group();rodPivot.position.set(x+.28,1.25,6.55);
+      const rod=new T.Mesh(new T.CylinderGeometry(.022,.045,3.3,8),mat(0x5b3a1e,{roughness:.5}));
+      rod.position.y=1.65;rod.castShadow=true;rodPivot.add(rod);
+      const grip=new T.Mesh(new T.CylinderGeometry(.06,.06,.5,10),mat(0x2b2b30));
+      grip.position.y=.22;rodPivot.add(grip);
+      const reel=new T.Mesh(new T.CylinderGeometry(.14,.14,.09,16),mat(0xc9cedd,{metalness:.6,roughness:.3}));
+      reel.rotation.z=Math.PI/2;reel.position.set(.1,.55,0);rodPivot.add(reel);
+      rodPivot.rotation.x=-0.78;g.add(rodPivot);
+      const lineGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);
+      const line=new T.Line(lineGeo,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
+      line.frustumCulled=false;g.add(line);
+      const bob=new T.Group();
+      const bobTop=new T.Mesh(new T.SphereGeometry(.15,16,12),mat(0xf43f7f,{roughness:.35}));
+      bobTop.scale.y=.8;bob.add(bobTop);
+      const bobBot=new T.Mesh(new T.SphereGeometry(.14,16,12),mat(0xffffff,{roughness:.35}));
+      bobBot.scale.y=.7;bobBot.position.y=-.07;bob.add(bobBot);
+      bob.visible=false;g.add(bob);
+      sc.add(g);
+      anglers.push({g,rodPivot,line,bob,x});
+    }
+    /* 狙いレティクル */
+    reticle=new T.Group();
+    const ring=new T.Mesh(new T.RingGeometry(.42,.52,40),
+      new T.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.95,side:T.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;reticle.add(ring);
+    const dot=new T.Mesh(new T.CircleGeometry(.09,20),
+      new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,side:T.DoubleSide}));
+    dot.rotation.x=-Math.PI/2;reticle.add(dot);
+    reticle.position.y=0.06;reticle.renderOrder=5;sc.add(reticle);
+    /* 波紋プール */
+    for(let i=0;i<28;i++){
+      const r=new T.Mesh(new T.RingGeometry(.85,1,40),
+        new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:T.DoubleSide}));
+      r.rotation.x=-Math.PI/2;r.position.y=0.045;r.renderOrder=4;r.visible=false;
+      sc.add(r);ripples.push({m:r,t:9,max:1});
+    }
+    /* 水しぶきパーティクル */
+    const N=320;
+    pGeo=new T.BufferGeometry();
+    pGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(N*3),3));
+    pVel=new Float32Array(N*3);pLife=new Float32Array(N);
+    const pos=pGeo.attributes.position.array;
+    for(let i=0;i<N;i++)pos[i*3+1]=-50;
+    particles=new T.Points(pGeo,new T.PointsMaterial({color:0xeaf9ff,size:.13,transparent:true,opacity:.9}));
+    particles.frustumCulled=false;sc.add(particles);
+  }
+  function ripple(x,z,scale){
+    if(mode!=='3d'){fbRipples.push({x,z,t:0,scale:scale||1});return;}
+    const r=ripples.find(r=>r.t>=1)||ripples[0];
+    r.t=0;r.max=scale||1;r.m.position.x=x;r.m.position.z=z;r.m.visible=true;
+  }
+  function splash(x,z,color){
+    ripple(x,z,1.5);
+    if(mode!=='3d')return;
+    if(particles)particles.material.color.set(color||0xeaf9ff);
+    for(let n=0;n<26;n++){
+      const i=pHead;pHead=(pHead+1)%pLife.length;
+      const pos=pGeo.attributes.position.array;
+      pos[i*3]=x+rnd(-.15,.15);pos[i*3+1]=0.08;pos[i*3+2]=z+rnd(-.15,.15);
+      pVel[i*3]=rnd(-1.1,1.1);pVel[i*3+1]=rnd(1.6,3.4);pVel[i*3+2]=rnd(-1.1,1.1);
+      pLife[i]=rnd(.45,.8);
+    }
+  }
+  function bobPos(p,t){
+    if(p.phase==='casting'){
+      const k=clamp(p.t/0.45,0,1);
+      const sx=seatX(p.seat)+.28,sz=4.35;
+      return {x:sx+(p.bobX-sx)*k,z:sz+(p.bobZ-sz)*k,y:2.6*(1-k)+Math.sin(k*Math.PI)*1.5+0.05};
+    }
+    let y=0.07+Math.sin(t*3.2+p.seat*1.7)*0.035;
+    if(p.phase==='bite')y=-0.13;
+    if(p.phase==='reeling')y=0.02+Math.sin(t*9+p.seat)*0.05;
+    return {x:p.bobX,z:p.bobZ,y};
+  }
+  function draw3D(s,me,localAim,t){
+    /* 魚影 */
+    s.fishes.forEach((f,i)=>{
+      const fm=fishM[i];if(!fm)return;
+      const ty=typeOf(f);
+      if(fm.type!==f.type){fm.type=f.type;
+        fm.bodyM.color.set(f.type==='gold'?0xf5b301:0x0b3049);
+        fm.bodyM.opacity=f.type==='gold'?0.95:0.62;}
+      fm.g.visible=f.hidden<=0;
+      if(!fm.g.visible)return;
+      const len=(0.55+f.size/52)*1.2;
+      fm.g.scale.set(len,1,len);
+      fm.g.position.x=f.x;fm.g.position.z=f.z;
+      fm.g.position.y=0.02+Math.sin(t*2+f.id*1.3)*0.008;
+      const heading=Math.atan2(-f.vz,f.vx);
+      fm.g.rotation.y=heading+Math.sin(t*5.5+f.id*2)*0.14;
+      fm.tail.rotation.y=Math.sin(t*7+f.id*2)*0.28;
+    });
+    if(water)water.material.opacity=0.54+Math.sin(t*1.4)*0.03;
+    /* 釣り人 */
+    s.players.forEach((p,seat)=>{
+      const a=anglers[seat];
+      const target=p.phase==='reeling'?(p.hold?-0.98:-0.72):
+        p.phase==='bite'?-1.02:p.phase==='casting'?-0.45-0.5*clamp(p.t/0.45,0,1):-0.78;
+      a.rodPivot.rotation.x+=(target-a.rodPivot.rotation.x)*0.22;
+      a.rodPivot.rotation.z=p.phase==='reeling'&&p.surge?Math.sin(t*26)*0.035:0;
+      const tip=new T.Vector3(0,3.3,0).applyEuler(a.rodPivot.rotation).add(a.rodPivot.position);
+      const showBob=['casting','waiting','bite','reeling'].includes(p.phase);
+      a.bob.visible=showBob;
+      const bp=bobPos(p,t);
+      if(showBob)a.bob.position.set(bp.x,bp.y,bp.z);
+      const lineTo=showBob?new T.Vector3(bp.x,bp.y+0.12,bp.z):
+        seat===me?new T.Vector3((localAim?localAim.x:p.aimX),0.08,(localAim?localAim.z:p.aimZ)):null;
+      a.line.visible=!!lineTo&&p.phase!=='caught';
+      if(lineTo){
+        const pos=a.line.geometry.attributes.position;
+        pos.setXYZ(0,tip.x,tip.y,tip.z);pos.setXYZ(1,lineTo.x,lineTo.y,lineTo.z);
+        pos.needsUpdate=true;
+        a.line.material.opacity=showBob?0.9:0.4;
+      }
+      if(showBob&&(p.phase==='waiting'||p.phase==='reeling')&&Math.random()<0.035)
+        ripple(bp.x,bp.z,p.phase==='reeling'?1.1:0.7);
+      /* 釣り上げ魚 */
+      const cm=catchM[seat];
+      if(p.phase==='caught'&&p.last){
+        cm.g.visible=true;
+        const ty=FISH_TYPES.find(x=>x.key===p.last.key)||FISH_TYPES[0];
+        cm.m.color.set(ty.col);
+        const len=0.6+p.last.size/46;
+        cm.g.scale.set(len,len,len);
+        const k=clamp(p.t/1.35,0,1);
+        cm.g.position.set(p.bobX,0.35+Math.sin(k*Math.PI)*1.25,p.bobZ);
+        cm.g.rotation.z=Math.sin(t*14)*0.35;
+        cm.g.rotation.y=t*2.2;
+      }else cm.g.visible=false;
+    });
+    /* レティクル */
+    const mp=s.players[me];
+    if(mp&&mp.phase==='idle'&&!s.over){
+      reticle.visible=true;
+      const ax=localAim?localAim.x:mp.aimX,az=localAim?localAim.z:mp.aimZ;
+      reticle.position.x=ax;reticle.position.z=az;
+      const sc2=1+Math.sin(t*5)*0.13;
+      reticle.scale.set(sc2,1,sc2);
+    }else reticle.visible=false;
+    /* 波紋・粒子 */
+    for(const r of ripples){
+      if(r.t>=1){r.m.visible=false;continue;}
+      r.t+=0.022;
+      const k=r.t,s2=(0.25+k*1.15)*r.max;
+      r.m.scale.set(s2,s2,1);
+      r.m.material.opacity=0.55*(1-k);
+    }
+    if(particles){
+      const pos=pGeo.attributes.position.array;let any=false;
+      for(let i=0;i<pLife.length;i++){
+        if(pLife[i]<=0)continue;
+        any=true;pLife[i]-=0.016;
+        pVel[i*3+1]-=7.5*0.016;
+        pos[i*3]+=pVel[i*3]*0.016;pos[i*3+1]+=pVel[i*3+1]*0.016;pos[i*3+2]+=pVel[i*3+2]*0.016;
+        if(pLife[i]<=0)pos[i*3+1]=-50;
+      }
+      if(any)pGeo.attributes.position.needsUpdate=true;
+    }
+    R.render(sc,cam);
+  }
+  /* ===== Canvasフォールバック ===== */
+  function fbXY(x,z,w,h){return [(x+11.2)/22.4*w,(z+7)/14.6*h];}
+  function draw2D(s,me,localAim,t){
+    if(!fb||!stageEl)return;
+    const w=fb.width,h=fb.height,ctx=fbCtx;
+    const grd=ctx.createLinearGradient(0,0,0,h);
+    grd.addColorStop(0,'#bfe8f2');grd.addColorStop(.3,'#7fc7a8');grd.addColorStop(1,'#3e8f57');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+    const ell=(x,z,rx,rz,fill)=>{
+      const [cx,cy]=fbXY(x,z,w,h);
+      ctx.beginPath();ctx.ellipse(cx,cy,rx/22.4*w,rz/14.6*h,0,0,Math.PI*2);
+      ctx.fillStyle=fill;ctx.fill();};
+    ell(0,0,10.6,6.45,'#e8d9ae');
+    const wg=ctx.createRadialGradient(w/2,h*.42,10,w/2,h*.48,w*.55);
+    wg.addColorStop(0,'#35a5c4');wg.addColorStop(1,'#16607f');
+    ell(0,0,POND.rx+0.55,POND.rz+0.55,wg);
+    /* 睡蓮 */
+    [[-6.4,-2.8],[6.8,-3],[-2.5,3.6],[3.4,3.9]].forEach(([x,z])=>{
+      const [cx,cy]=fbXY(x,z,w,h);
+      ctx.beginPath();ctx.ellipse(cx,cy,w*.02,h*.024,0,.5,Math.PI*2.2);
+      ctx.fillStyle='#2f9e5f';ctx.fill();});
+    /* 魚影 */
+    for(const f of s.fishes){
+      if(f.hidden>0)continue;
+      const [cx,cy]=fbXY(f.x,f.z,w,h);
+      const len=(0.55+f.size/52)*0.62/22.4*w;
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.atan2(f.vz,f.vx));
+      ctx.fillStyle=f.type==='gold'?'rgba(255,198,26,.95)':'rgba(11,48,73,.55)';
+      ctx.beginPath();ctx.ellipse(0,0,len,len*.3,0,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.moveTo(-len,0);ctx.lineTo(-len*1.55,-len*.42);ctx.lineTo(-len*1.55,len*.42);
+      ctx.closePath();ctx.fill();ctx.restore();
+    }
+    /* 波紋 */
+    fbRipples=fbRipples.filter(r=>r.t<1);
+    for(const r of fbRipples){
+      r.t+=0.025;
+      const [cx,cy]=fbXY(r.x,r.z,w,h);
+      ctx.beginPath();ctx.ellipse(cx,cy,(0.3+r.t*1.2)*r.scale/22.4*w,(0.3+r.t*1.2)*r.scale/14.6*h,0,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,255,255,'+(0.6*(1-r.t))+')';ctx.lineWidth=2;ctx.stroke();
+    }
+    /* 桟橋 */
+    const [dx1,dy1]=fbXY(-7.6,6.0,w,h),[dx2,dy2]=fbXY(7.6,7.6,w,h);
+    ctx.fillStyle='#a9743f';ctx.fillRect(dx1,dy1,dx2-dx1,dy2-dy1);
+    ctx.strokeStyle='#7a4a21';ctx.lineWidth=2;
+    for(let i=1;i<16;i++){const x=dx1+(dx2-dx1)*i/16;ctx.beginPath();ctx.moveTo(x,dy1);ctx.lineTo(x,dy2);ctx.stroke();}
+    /* 釣り人・糸・ウキ */
+    s.players.forEach((p,seat)=>{
+      const [ax,ay]=fbXY(seatX(seat),6.85,w,h);
+      const showBob=['casting','waiting','bite','reeling'].includes(p.phase);
+      const bp=bobPos(p,t);
+      const [bx,by]=fbXY(bp.x,bp.z,w,h);
+      const tipX=ax+w*.012,tipY=ay-h*.16;
+      ctx.strokeStyle='#5b3a1e';ctx.lineWidth=Math.max(2,w*.004);
+      ctx.beginPath();ctx.moveTo(ax,ay-h*.05);ctx.lineTo(tipX,tipY);ctx.stroke();
+      if(showBob||seat===me){
+        const [lx,ly]=showBob?[bx,by]:fbXY(localAim?localAim.x:p.aimX,localAim?localAim.z:p.aimZ,w,h);
+        ctx.strokeStyle=showBob?'rgba(255,255,255,.9)':'rgba(255,255,255,.45)';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(tipX,tipY);ctx.lineTo(lx,ly);ctx.stroke();
+      }
+      if(showBob){
+        ctx.beginPath();ctx.arc(bx,by,Math.max(5,w*.011),0,Math.PI*2);
+        ctx.fillStyle=p.phase==='bite'?'#ff2e63':'#f43f7f';ctx.fill();
+        ctx.beginPath();ctx.arc(bx,by-Math.max(2,w*.004),Math.max(3,w*.007),Math.PI,0);
+        ctx.fillStyle='#fff';ctx.fill();
+        if((p.phase==='waiting'||p.phase==='reeling')&&Math.random()<0.04)ripple(bp.x,bp.z,0.8);
+      }
+      if(p.phase==='caught'&&p.last){
+        const ty=FISH_TYPES.find(x=>x.key===p.last.key)||FISH_TYPES[0];
+        ctx.save();ctx.translate(bx,by-h*.06);ctx.rotate(Math.sin(t*10)*.3);
+        ctx.fillStyle=ty.css;
+        const len=(0.6+p.last.size/46)/22.4*w;
+        ctx.beginPath();ctx.ellipse(0,0,len,len*.36,0,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.moveTo(-len,0);ctx.lineTo(-len*1.5,-len*.45);ctx.lineTo(-len*1.5,len*.45);
+        ctx.closePath();ctx.fill();ctx.restore();
+      }
+      ctx.beginPath();ctx.arc(ax,ay,Math.max(11,w*.024),0,Math.PI*2);
+      ctx.fillStyle=SEAT_COL[seat];ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+      ctx.beginPath();ctx.arc(ax,ay-h*.055,Math.max(7,w*.015),0,Math.PI*2);
+      ctx.fillStyle='#f2c49b';ctx.fill();
+    });
+    /* レティクル */
+    const mp=s.players[me];
+    if(mp&&mp.phase==='idle'&&!s.over){
+      const [cx,cy]=fbXY(localAim?localAim.x:mp.aimX,localAim?localAim.z:mp.aimZ,w,h);
+      const r=(0.5+Math.sin(t*5)*0.06)/22.4*w;
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.strokeStyle='#ffd23f';ctx.lineWidth=3.5;ctx.stroke();
+      ctx.beginPath();ctx.arc(cx,cy,3.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+    }
+  }
+  function draw(s,me,localAim,t){
+    if(!stageEl||!s)return;
+    fit();
+    if(mode==='3d')draw3D(s,me,localAim,t);
+    else draw2D(s,me,localAim,t);
+  }
+  function toWorld(u,v){
+    if(mode==='3d'&&cam){
+      const ndc=new T.Vector2(u*2-1,-(v*2-1));
+      ray.setFromCamera(ndc,cam);
+      const plane=new T.Plane(new T.Vector3(0,1,0),0);
+      const out=new T.Vector3();
+      if(ray.ray.intersectPlane(plane,out))return {x:out.x,z:out.z};
+      return null;
+    }
+    return {x:u*22.4-11.2,z:v*14.6-7};
+  }
+  return {mount,draw,splash,toWorld,get mode(){return mode;}};
+})();
+
+/* ===== 通算成績（localStorage） ===== */
+const STATS_KEY='fishing-stats-v1';
+function loadStats(){
+  try{const j=JSON.parse(localStorage.getItem(STATS_KEY)||'{}');
+    return {games:j.games|0,wins:j.wins|0,best:j.best|0,caught:j.caught|0};}
+  catch(e){return {games:0,wins:0,best:0,caught:0};}
+}
+function saveStats(st){try{localStorage.setItem(STATS_KEY,JSON.stringify(st));}catch(e){}}
+
+/* ===== 4人対戦エンジン（このゲーム専用・リアルタイム） ===== */
+Kit.option('time','制限時間',[[60,'60秒'],[90,'90秒'],[120,'120秒']],'90');
+const $=id=>document.getElementById(id);
+let mode='menu',me=0,state=null,peer=null,conn=null,conns={},code='';
+let seats=['human','cpu','cpu','cpu'];
+let level=+(localStorage.getItem('game-level')||1);if(!(level>=0&&level<=2))level=1;
+let waiting=false,started=false,hostSeq=0,lastExtra='';
+let countedGid=0,prevOver=false,resTimer=null,resDismissed=false,resEl=null;
+let lastEvSeq=0,localAim=null,localHold=false,aimSentAt=0;
+let stats=loadStats();
+const statusEl=$('status'),boardEl=$('board'),panelEl=$('panel');
+const scoreEl=document.createElement('div');scoreEl.className='scorebar';panelEl.after(scoreEl);
+const emit=(n,d)=>document.dispatchEvent(new CustomEvent(n,{detail:d}));
+const name=p=>p===me?'あなた':((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||
+  (seats[p]==='cpu'?'CPU'+(p+1):(p===0?'ホスト':'プレイヤー'+(p+1))));
+(function(){const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
+  if(top&&h1&&!top.querySelector('.start-num')){
+    const n=document.createElement('span');n.className='start-num';n.textContent='52';
+    top.insertBefore(n,h1);
+    const p=document.createElement('div');p.className='start-players';
+    p.innerHTML='<span>👤</span><span>👤</span><span>👤</span><span>👤</span>';
+    top.appendChild(p);}})();
+function setStatus(t,cls){statusEl.innerHTML='<span class="dot"></span><span>'+t+'</span>';statusEl.className=cls||'';}
+function renderScore(){
+  if(mode==='menu'||!state){scoreEl.innerHTML='';return;}
+  scoreEl.innerHTML='<div>通算対戦<b>'+stats.games+'</b></div><div>優勝<b>'+stats.wins+'</b></div>'+
+    '<div>最高得点<b>'+stats.best+'</b></div><div>釣った魚<b>'+stats.caught+'</b></div>';
+}
+function hideResult(){clearTimeout(resTimer);resTimer=null;if(resEl){resEl.remove();resEl=null;}}
+function phaseLabel(p){
+  return {idle:'狙い中',casting:'キャスト',waiting:'ウキ待ち',bite:'ヒット！',
+    reeling:'巻き上げ',caught:'釣れた！',escaped:'逃げた',broken:'糸切れ'}[p.phase]||'';
+}
+function statusText(){
+  if(!state)return 'モードを選んでね';
+  if(state.over)return state.win===-1?'引き分け！':name(state.win)+'の優勝！';
+  const p=state.players[me];if(!p)return '対戦中…';
+  if(p.phase==='idle')return '魚影を狙ってキャスト！';
+  if(p.phase==='casting')return 'キャスト中…';
+  if(p.phase==='waiting')return p.fishId>=0?'何か近づいてる…ウキを見て':'食いつき待ち…（押すと回収）';
+  if(p.phase==='bite')return 'ヒット！今すぐ押してフック！';
+  if(p.phase==='reeling')return p.surge?'！魚が暴れてる、離してしのいで':'押しっぱなしで巻く。テンションに注意';
+  return p.msg||'';
+}
+function buildBoard(){
+  boardEl.innerHTML=
+   '<div class="stagewrap"><div class="stage" id="stage">'+
+     '<div class="chip3 tl" id="timeChip"></div><div class="chip3 tr" id="myChip"></div>'+
+     '<div class="pop" id="pop"></div></div></div>'+
+   '<div class="pls" id="pls"></div>'+
+   '<div class="ctl3"><div class="meter"><div class="mlab"><span>テンション</span><b id="tenVal">0%</b></div>'+
+     '<div class="mbar"><i id="tensionFill"></i><span class="danger"></span></div>'+
+     '<div class="mlab" style="margin-top:8px"><span>魚との距離</span><b id="progVal">—</b></div>'+
+     '<div class="mbar"><i id="progFill"></i></div></div>'+
+     '<button id="actBtn">キャスト！</button><div class="hint" id="hint"></div></div>'+
+   '<div class="cardwrap"><div class="card"><div class="row1"><span class="mode">フィッシング</span>'+
+     '<span class="timer" id="timer"></span></div>'+
+     '<div class="lastcatch" id="lastCatch">まだ釣れてないよ。金のサカナは140点＋大きさ！</div>'+
+     '<div class="feed" id="feed"></div></div>'+
+     '<div class="statsline" id="statsLine"></div></div>';
+  bindStage();
+  Scene.mount($('stage'));
+}
+let domCache={};
+function setText(id,v){if(domCache[id]!==v){domCache[id]=v;const e=$(id);if(e)e.textContent=v;}}
+function updateDOM(){
+  if(!state||mode==='menu')return;
+  const p=state.players[me];
+  const remain=Math.max(0,Math.ceil(state.timeLeft));
+  const mm=Math.floor(remain/60),ss=String(remain%60).padStart(2,'0');
+  setText('timer',mm+':'+ss);
+  const timerEl=$('timer');if(timerEl)timerEl.classList.toggle('hot',remain<=10&&!state.over);
+  setText('timeChip','⏱ '+mm+':'+ss);
+  const tc=$('timeChip');if(tc)tc.classList.toggle('hot',remain<=10&&!state.over);
+  if(p)setText('myChip',(p.score)+'点 ・ '+p.caught+'匹');
+  /* プレイヤー一覧 */
+  const pls=$('pls');
+  if(pls){
+    const html=Kit.players([0,1,2,3].map(q=>{
+      const pl=state.players[q];
+      return {name:Kit.esc(name(q)),seat:q,sub:phaseLabel(pl)+' ・ '+pl.caught+'匹',
+        score:pl.score,av:q===me?'🙂':(seats[q]==='cpu'?'🤖':'🙂'),
+        color:SEAT_COL[q],on:q===me};
+    }));
+    if(domCache.pls!==html){domCache.pls=html;pls.innerHTML=html;}
+  }
+  /* メーターとボタン */
+  const ten=p&&p.phase==='reeling'?Math.round(clamp(p.tension,0,100)):0;
+  const tf=$('tensionFill');if(tf)tf.style.width=ten+'%';
+  setText('tenVal',p&&p.phase==='reeling'?ten+'%':'0%');
+  const prog=p&&p.phase==='reeling'?Math.round(clamp(p.prog,0,100)):0;
+  const pf=$('progFill');if(pf)pf.style.width=prog+'%';
+  setText('progVal',p&&p.phase==='reeling'?prog+'%':'—');
+  const btn=$('actBtn');
+  if(btn&&p){
+    const label=state.over?'終了':{idle:'キャスト！',casting:'キャスト中…',waiting:'回収する',
+      bite:'フック！',reeling:'巻く（長押し）',caught:'釣れた！',escaped:'逃げられた…',broken:'糸が切れた…'}[p.phase];
+    setText('actBtn',label);
+    btn.disabled=state.over||p.phase==='casting'||p.phase==='caught'||p.phase==='escaped'||p.phase==='broken';
+    btn.classList.toggle('bite',p.phase==='bite');
+    btn.classList.toggle('held',!!localHold&&p.phase==='reeling');
+  }
+  setText('hint',state.over?'おつかれさま！':p?{
+    idle:'魚影の近くを狙おう。大きい影ほど高得点・強敵',
+    casting:'',waiting:'ウキが沈んだらすぐ押す',
+    bite:'今だ！',reeling:'テンションが赤い所に入る前に離す。緩めすぎもダメ',
+    caught:'',escaped:'',broken:''}[p.phase]:'');
+  if(p&&p.last){
+    const lc=$('lastCatch');
+    const html='直近の釣果：<b>'+Kit.esc(p.last.name)+' '+p.last.size+'cm</b>（+'+p.last.pts+'点）';
+    if(lc&&domCache.lc!==html){domCache.lc=html;lc.innerHTML=html;}
+  }
+  const feed=$('feed');
+  if(feed){
+    const html=state.feed.map(f=>'<div><span>'+Kit.esc(name(f.seat))+'</span><span>'+
+      Kit.esc(f.name)+' '+f.size+'cm <b>+'+f.pts+'</b></span></div>').join('');
+    if(domCache.feed!==html){domCache.feed=html;feed.innerHTML=html;}
+  }
+  setText('statsLine','通算 '+stats.games+'戦 ・ 優勝 '+stats.wins+'回 ・ 最高 '+stats.best+'点');
+  setStatus(statusText(),state.over?'over':(p&&p.phase==='bite')?'myturn':'');
+  renderScore();
+}
+function showPop(text,sub){
+  const e=$('pop');if(!e)return;
+  e.innerHTML=Kit.esc(text)+(sub?'<small>'+Kit.esc(sub)+'</small>':'');
+  e.classList.remove('show');void e.offsetWidth;e.classList.add('show');
+}
+function handleEvents(){
+  if(!state)return;
+  for(const ev of state.events){
+    if(ev.seq<=lastEvSeq)continue;
+    lastEvSeq=ev.seq;
+    const mine=ev.seat===me;
+    if(ev.kind==='cast'&&mine)Kit.sfx.whoosh();
+    else if(ev.kind==='splash'&&mine){Kit.sfx.pop();Scene.splash(state.players[me].bobX,state.players[me].bobZ,0xffffff);}
+    else if(ev.kind==='bite'&&mine){Kit.sfx.good();Kit.buzz(30);showPop('ヒット！','今すぐ押してフック！');}
+    else if(ev.kind==='hook'&&mine){Kit.sfx.thud();Kit.buzz(18);}
+    else if(ev.kind==='surge'&&mine){Kit.sfx.bad();showPop('！','魚が暴れてる、離して');}
+    else if(ev.kind==='catch'){
+      const pl=state.players[ev.seat];
+      Scene.splash(pl.bobX,pl.bobZ,0xffd23f);
+      if(mine){Kit.sfx.coin();setTimeout(()=>Kit.sfx.good(),90);Kit.buzz(24);showPop(ev.text,ev.sub);}
+      else Kit.toast(name(ev.seat)+'が'+ev.text+'（'+ev.sub+'）',1400);
+    }
+    else if((ev.kind==='break'||ev.kind==='escape'||ev.kind==='miss')&&mine){
+      Kit.sfx.sad();showPop(ev.text,ev.sub);
+    }
+  }
+}
+function onGameOver(){
+  const s=state;
+  const stage=$('stage');
+  if(stage&&!stage.querySelector('.winbanner')){
+    const b=document.createElement('div');b.className='winbanner';
+    b.innerHTML='<div>'+(s.win===-1?'引き分け！':Kit.esc(name(s.win))+'の優勝！')+'</div>';
+    stage.appendChild(b);
+  }
+  if(countedGid!==s.gid){
+    countedGid=s.gid;
+    const mine=s.players[me];
+    stats.games++;stats.caught+=mine.caught;
+    if(s.win===me)stats.wins++;
+    if(mine.score>stats.best)stats.best=mine.score;
+    saveStats(stats);
+  }
+  if(s.win===me){Kit.sfx.fanfare();Kit.confetti(80);}
+  else if(s.win===-1)Kit.sfx.good();else Kit.sfx.sad();
+  if(!resDismissed&&!resTimer)resTimer=setTimeout(()=>{resTimer=null;showResult();},1500);
+}
+function showResult(){
+  const s=state;if(!s||!s.over)return;
+  const rank=s.ranking||[0,1,2,3];
+  const medals=['🥇','🥈','🥉','4位'];
+  const title=s.win===-1?'引き分け！':s.win===me?'優勝！🏆':name(s.win)+'の優勝';
+  const detail=rank.map((q,i)=>medals[i]+' '+Kit.esc(name(q))+'　'+s.players[q].score+'点（'+s.players[q].caught+'匹）').join('<br>');
+  hideResult();
+  resEl=Kit.modal('<div class="r-em">'+(s.win===me?'🏆':s.win===-1?'🤝':'🎣')+'</div>'+
+    '<div class="r-tt">'+Kit.esc(title)+'</div><div class="r-dt">'+detail+'</div>'+
+    '<div class="acts"><button class="btn primary" data-r="again">もう一回</button>'+
+    '<button class="btn" data-r="see">池を見る</button><button class="btn" data-r="menu">メニュー</button></div>',
+    'result '+(s.win===me?'win':s.win===-1?'draw':'lose'));
+  resEl.addEventListener('click',e=>{
+    const b=e.target.closest('[data-r]');
+    if(e.target===resEl||b)resDismissed=true;
+    if(!b)return;const a=b.dataset.r;resEl&&resEl.remove();resEl=null;
+    if(a==='again')act('rematch');else if(a==='menu')act('leave');
+  });
+}
+function panel(html){panelEl.innerHTML=html;
+  panelEl.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));}
+const soundBtn=()=>'<button data-act="sound">'+(Kit.soundOn()?'🔊 音あり':'🔇 音なし')+'</button>';
+function menuPanel(){
+  panel('<button class="primary" data-act="cpu">CPUと対戦</button>'+
+    '<span class="seg">'+['やさしい','ふつう','つよい'].map((t,i)=>
+      '<button data-act="level'+i+'" class="'+(level===i?'on':'')+'">'+t+'</button>').join('')+'</span>'+
+    '<button data-act="host">オンラインで部屋を作る</button>'+
+    '<input id="joinCode" inputmode="numeric" maxlength="4" placeholder="コード">'+
+    '<button data-act="join">参加する</button>'+soundBtn());
+}
+function gamePanel(extra){
+  panel((extra||'')+'<button class="primary" data-act="rematch">もう一回</button>'+
+    '<button data-act="leave">やめる</button>'+soundBtn());
+}
+function broadcast(){
+  for(const p in conns){const c=conns[p];if(c&&c.open)c.send({t:'state',s:state,seats});}
+}
+function broadcastLobby(){
+  for(const p in conns){const c=conns[p];if(c&&c.open)c.send({t:'lobby',seats});}
+}
+function fresh(){
+  state=newState(+(Kit.opt('time')||90));
+  lastEvSeq=0;prevOver=false;resDismissed=false;hideResult();
+  domCache={};localAim=null;localHold=false;
+  buildBoard();updateDOM();
+}
+function startCpu(){
+  mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();
+  seats=['human','cpu','cpu','cpu'];started=true;lastExtra='';
+  document.body.classList.remove('menu','over','online');
+  fresh();gamePanel();
+}
+function leave(){
+  hostSeq++;waiting=false;started=false;emit('hostwait-end');
+  hideResult();
+  try{conn&&conn.close()}catch(e){}
+  for(const p in conns)try{conns[p].close()}catch(e){}
+  try{peer&&peer.destroy()}catch(e){}
+  peer=null;conn=null;conns={};mode='menu';state=null;lastExtra='';
+  if(window.PlayerIcon)PlayerIcon.reset();
+  boardEl.innerHTML='';document.body.classList.add('menu');
+  document.body.classList.remove('over','online');
+  setStatus('モードを選んでね');menuPanel();renderScore();
+}
+/* 待機カード（start.js）に席一覧と開始ボタンを足す */
+function hwExtra(){
+  const card=document.querySelector('.hostwait-card');if(!card)return;
+  let ex=card.querySelector('.hw-extra');
+  if(!ex){ex=document.createElement('div');ex.className='hw-extra';
+    ex.innerHTML='<div class="hw-seats"></div><button class="hw-start">このメンバーで開始（空きはCPU）</button>';
+    card.appendChild(ex);
+    ex.querySelector('.hw-start').onclick=()=>startOnline();}
+  ex.querySelector('.hw-seats').innerHTML=[0,1,2,3].map(p=>{
+    const pp=window.PlayerIcon&&PlayerIcon.peer(p);
+    const t=p===0?'あなた（ホスト）':seats[p]==='human'?((pp&&pp.icon?PlayerIcon.peerHTML(p):'')+
+      Kit.esc((pp&&pp.name)||('プレイヤー'+(p+1)))+' 参加中'):'空き（CPU）';
+    return '<span class="'+(seats[p]==='human'?'in':'')+'">'+t+'</span>';}).join('');
+}
+document.addEventListener('hostwait',()=>setTimeout(hwExtra,0));
+function startOnline(){
+  if(mode!=='host'||started)return;
+  seats=seats.map(s=>s==='open'?'cpu':s);
+  started=true;waiting=false;emit('hostwait-end');
+  document.body.classList.remove('menu','over');
+  document.body.classList.add('online');
+  fresh();gamePanel(lastExtra);broadcast();
+}
+async function startHost(retry){
+  const seq=++hostSeq;
+  code=newCode();mode='host';me=0;started=false;waiting=true;
+  seats=['human','open','open','open'];conns={};
+  lastExtra='<span class="note">コード</span><span class="code">'+code+'</span><button data-act="copy">コピー</button>';
+  emit('hostwait',{code});
+  setStatus('相手の参加を待ってる… コードは '+code);
+  await loadTurn();
+  if(seq!==hostSeq||!waiting)return;
+  peer=new Peer('fishing-sou0828-'+code,ICE());
+  peer.on('connection',c=>{
+    const seat=seats.findIndex((s,i)=>i>0&&s==='open');
+    if(started||seat<0){c.on('open',()=>c.send({t:'full'}));return;}
+    seats[seat]='human';conns[seat]=c;
+    c.on('open',()=>{
+      if(seq!==hostSeq)return;
+      c.send({t:'seat',seat,code});broadcastLobby();
+      if(window.PlayerIcon){PlayerIcon.setSeat(0);PlayerIcon.hello(c,0);PlayerIcon.sendPeers(c);}
+      hwExtra();Kit.sfx.good();
+    });
+    c.on('data',m=>{
+      if(!m)return;
+      if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,seat)){PlayerIcon.relay(conns,seat);hwExtra();}}
+      else if(m.t==='input'&&started&&state&&!state.over){
+        const p=state.players[seat];
+        if(m.aim&&p.phase==='idle'){const a=clampPond({x:+m.aim.x||0,z:+m.aim.z||0},0.94);p.aimX=a.x;p.aimZ=a.z;}
+        if(m.press)press(state,seat);
+        if(m.hold!=null)setHold(state,seat,m.hold);
+      }
+      else if(m.t==='rematch'&&started){fresh();broadcast();}
+    });
+    c.on('close',()=>{
+      delete conns[seat];if(window.PlayerIcon)PlayerIcon.forget(seat);
+      if(!started){seats[seat]='open';broadcastLobby();hwExtra();}
+      else if(seats[seat]==='human'){seats[seat]='cpu';
+        Kit.toast('プレイヤー'+(seat+1)+'が退出。CPUが引き継ぎます');broadcast();}
+    });
+  });
+  peer.on('error',e=>{
+    if(seq!==hostSeq)return;
+    if(e.type==='unavailable-id'&&!retry){try{peer.destroy()}catch(_){}startHost(true);}
+    else if(mode==='host'&&!started){setStatus('接続できなかった。もう一度ためしてね');
+      emit('hostwait-error',{message:'接続できなかった。もう一度ためしてね'});}
+  });
+}
+function lobbyRender(){
+  document.body.classList.remove('menu');
+  boardEl.innerHTML='<div class="lobby stage"><h3>部屋コード '+code+'</h3>'+
+    '<div>ホストが開始するのを待っています（最大4人・空きはCPU）</div><div class="seats">'+
+    [0,1,2,3].map(p=>'<div class="seat'+(p===me?' me':'')+'">'+
+      (p===me?'あなた':seats[p]==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc(name(p))):'空き')+
+      '<small>'+(seats[p]==='human'?'参加中':'CPUが入ります')+'</small></div>').join('')+
+    '</div></div>';
+}
+async function startGuest(c){
+  await loadTurn();
+  mode='guest';me=-1;code=c;state=null;started=false;boardEl.innerHTML='';
+  seats=['human','open','open','open'];
+  lastExtra='<span class="note">コード '+c+'</span>';
+  gamePanel(lastExtra);setStatus('接続中…');
+  peer=new Peer(ICE());
+  peer.on('open',()=>{
+    conn=peer.connect('fishing-sou0828-'+c,{reliable:true});
+    let opened=false;
+    conn.on('open',()=>{opened=true;Kit.sfx.good();setStatus('接続できた。ホストの開始を待ってる…');});
+    conn.on('data',m=>{
+      if(!m)return;
+      if(m.t==='seat'){me=m.seat;if(window.PlayerIcon){PlayerIcon.setSeat(me);PlayerIcon.hello(conn,me);}lobbyRender();}
+      else if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m)&&!started)lobbyRender();}
+      else if(m.t==='lobby'){seats=m.seats;if(!started)lobbyRender();}
+      else if(m.t==='state'){
+        const isNew=!state||state.gid!==m.s.gid;
+        state=m.s;seats=m.seats;
+        if(isNew){started=true;lastEvSeq=0;prevOver=false;resDismissed=false;hideResult();domCache={};
+          document.body.classList.remove('menu','over');document.body.classList.add('online');buildBoard();}
+        handleEvents();updateDOM();
+        if(state.over&&!prevOver)onGameOver();
+        prevOver=!!state.over;
+        document.body.classList.toggle('over',!!state.over);
+      }
+      else if(m.t==='full')setStatus('その部屋はもう対戦中か、満員だよ');
+    });
+    conn.on('close',()=>setStatus('接続が切れたよ'));
+    setTimeout(()=>{if(!opened&&mode==='guest')setStatus('部屋が見つからない。コードを確かめてね');},9000);
+  });
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable')setStatus('部屋が見つからない。コードを確かめてね');
+    else if(mode==='guest'&&!state)setStatus('接続できなかった。もう一度ためしてね');
+  });
+}
+async function act(a){
+  if(waiting&&a!=='leave'&&a!=='copy')return;
+  if(a==='cpu')startCpu();
+  else if(a.startsWith('level')){level=+a.slice(5);localStorage.setItem('game-level',level);menuPanel();}
+  else if(a==='sound'){localStorage.setItem('game-sound',Kit.soundOn()?'off':'on');
+    mode==='menu'?menuPanel():gamePanel(lastExtra);}
+  else if(a==='host')startHost();
+  else if(a==='join'){
+    const c=($('joinCode').value||'').trim();
+    if(!/^\d{4}$/.test(c)){setStatus('4桁のコードを入れてね');Kit.sfx.bad();return;}
+    startGuest(c);
+  }
+  else if(a==='copy'){
+    try{await navigator.clipboard.writeText(code);setStatus('コード '+code+' をコピーしたよ');}
+    catch(e){setStatus('コードは '+code);}
+  }
+  else if(a==='rematch'){
+    if(mode==='guest'){if(conn&&conn.open)conn.send({t:'rematch'});setStatus('ホストに再戦をお願いしたよ');return;}
+    if(mode==='cpu'||(mode==='host'&&started)){fresh();broadcast();}
+  }
+  else if(a==='leave')leave();
+}
+window.GameHostWaitCancel=()=>{if(waiting)leave();};
+window.__rerender=()=>{if(state&&mode!=='menu')updateDOM();};
+
+/* ===== 自分の入力 ===== */
+function sendInput(msg){
+  if(mode==='guest'){if(conn&&conn.open)conn.send(Object.assign({t:'input'},msg));}
+}
+function myPress(){
+  if(!state||state.over||mode==='menu'||me<0)return;
+  localHold=true;
+  if(mode==='guest')sendInput({aim:localAim,press:true,hold:true});
+  else{
+    const p=state.players[me];
+    if(localAim&&p.phase==='idle'){p.aimX=localAim.x;p.aimZ=localAim.z;}
+    press(state,me);
+  }
+}
+function myRelease(){
+  localHold=false;
+  if(!state||me<0)return;
+  if(mode==='guest')sendInput({hold:false});
+  else setHold(state,me,false);
+}
+function setAim(x,z){
+  const a=clampPond({x,z},0.94);
+  localAim=a;
+  if(!state||me<0)return;
+  const p=state.players[me];
+  if(p&&p.phase==='idle'){p.aimX=a.x;p.aimZ=a.z;}
+  const now=performance.now();
+  if(mode==='guest'&&now-aimSentAt>110){aimSentAt=now;sendInput({aim:a});}
+}
+function bindStage(){
+  const stage=$('stage');if(!stage)return;
+  const toWorld=e=>{
+    const r=stage.getBoundingClientRect();
+    return Scene.toWorld((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+  };
+  stage.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse'||e.buttons>0){const w=toWorld(e);if(w)setAim(w.x,w.z);}
+  });
+  stage.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    const w=toWorld(e);if(w)setAim(w.x,w.z);
+    stage.setPointerCapture&&stage.setPointerCapture(e.pointerId);
+    myPress();
+  });
+  const up=e=>{myRelease();};
+  stage.addEventListener('pointerup',up);
+  stage.addEventListener('pointercancel',up);
+  const btn=$('actBtn');
+  if(btn){
+    btn.addEventListener('pointerdown',e=>{e.preventDefault();myPress();});
+    btn.addEventListener('pointerup',e=>{e.preventDefault();myRelease();});
+    btn.addEventListener('pointerleave',()=>{if(localHold)myRelease();});
+    btn.addEventListener('pointercancel',()=>myRelease());
+  }
+}
+const keys={};
+document.addEventListener('keydown',e=>{
+  if(mode==='menu'||!state)return;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)myPress();return;}
+  keys[e.code]=true;
+  if(e.code.startsWith('Arrow'))e.preventDefault();
+});
+document.addEventListener('keyup',e=>{
+  keys[e.code]=false;
+  if(e.code==='Space'){e.preventDefault();myRelease();}
+});
+function keyAim(dt){
+  if(!state||me<0)return;
+  const p=state.players[me];if(!p||p.phase!=='idle')return;
+  let dx=0,dz=0;
+  if(keys.ArrowLeft||keys.KeyA)dx-=1;
+  if(keys.ArrowRight||keys.KeyD)dx+=1;
+  if(keys.ArrowUp||keys.KeyW)dz-=1;
+  if(keys.ArrowDown||keys.KeyS)dz+=1;
+  if(dx||dz)setAim((localAim?localAim.x:p.aimX)+dx*7*dt,(localAim?localAim.z:p.aimZ)+dz*5*dt);
+}
+
+/* ===== メインループ ===== */
+let lastT=performance.now(),bcastAt=0,domAt=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=clamp((now-lastT)/1000,0,0.5);lastT=now;
+  if(state&&started&&(mode==='cpu'||mode==='host')){
+    keyAim(dt);
+    if(!state.over){
+      const n=Math.max(1,Math.ceil(dt/0.05));
+      for(let i=0;i<n;i++)step(state,dt/n,level,seats);
+      handleEvents();
+      if(state.over&&!prevOver)onGameOver();
+      prevOver=!!state.over;
+      document.body.classList.toggle('over',!!state.over);
+    }
+    if(mode==='host'&&now-bcastAt>80){bcastAt=now;broadcast();}
+  }
+  if(state&&mode!=='menu'){
+    Scene.draw(state,me,localAim,now/1000);
+    if(now-domAt>90){domAt=now;updateDOM();}
+  }
+}
+requestAnimationFrame(loop);
+setStatus('モードを選んでね');
+menuPanel();
+window.__fishing={act,startOnline,press:()=>myPress(),release:()=>myRelease(),setAim,
+  get state(){return state;},get me(){return me;},get mode(){return mode;},
+  get seats(){return seats;},get code(){return code;},get level(){return level;},
+  get stats(){return stats;},get sceneMode(){return Scene.mode;},
+  stepSim(sec,allCpu){
+    if(!state)return null;
+    const sv=seats.slice();
+    if(allCpu)seats=['cpu','cpu','cpu','cpu'];
+    let t=0;
+    while(t<sec&&!state.over){step(state,0.05,level,seats);t+=0.05;}
+    seats=sv;
+    handleEvents();
+    if(state.over&&!prevOver)onGameOver();
+    prevOver=!!state.over;
+    document.body.classList.toggle('over',!!state.over);
+    updateDOM();broadcast();
+    return {over:state.over,win:state.win,ranking:state.ranking,
+      scores:state.players.map(p=>p.score),caught:state.players.map(p=>p.caught)};
+  },
+  setTimeLeft(v){if(state)state.timeLeft=v;}};
+</script>
+</body>
+</html>

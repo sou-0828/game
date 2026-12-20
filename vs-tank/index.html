@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=4"></script>
+<meta name="theme-color" content="#0e1222">
+<link rel="icon" href="data:,">
+<title>VSタンク</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=5">
+<style>
+:root{--accent:#ffb020;--accent2:#f26722;--accent-ink:#2a1a00;--w:560px}
+/* ===== プレイ画面はアリーナ主役: 周辺UIを圧縮し、余った高さ・幅を全部アリーナへ =====
+   スタート画面(body.menu)には一切効かせない。体力はアリーナ上部のゲージと脇の
+   カードに出るので、net.jsの重複スコアバー(.scorebar)は出さない。 */
+body:not(.menu){padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+body:not(.menu) main{width:100%}
+body:not(.menu) .top{height:40px;width:100%}
+body:not(.menu) .top .ib{width:36px;height:36px;border-radius:12px}
+body:not(.menu) .top h1{font-size:17px}
+body:not(.menu) #status{width:100%;min-height:34px;margin:3px auto 6px;padding:5px 10px;font-size:13px}
+body:not(.menu) .panel{margin-top:8px}
+body:not(.menu) .panel button{min-height:44px;padding:0 16px}
+body:not(.menu) .scorebar{display:none}
+.vt-layout{display:flex;flex-direction:column;align-items:center;gap:6px}
+.vt-side{display:flex;gap:8px;width:100%}
+.vt-box{flex:1;border-radius:14px;background:var(--surface);border:1px solid var(--line);padding:5px 8px;text-align:center;font-size:11px;color:var(--sub);font-weight:700;min-width:0}
+.vt-box b{display:block;font-size:22px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
+.vt-box.me b{color:#7dd7ff}.vt-box.opp b{color:#ff9db0}
+.vt-box .sub{display:block;font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt-who{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.vt-who .av{flex:none;width:24px;height:24px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#0005;font-size:14px}
+.vt-who .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt-dots{letter-spacing:.25em;color:#ffd23f;font-size:13px}
+/* アリーナ: 幅は画面いっぱい、高さは周辺UI分を引いた残り全部 */
+.vt-arena{position:relative;width:min(100%,calc((100dvh - 430px)*1.22));aspect-ratio:1.22;
+  border-radius:18px;overflow:hidden;background:#10162e;box-shadow:var(--shadow),inset 0 0 0 2px #ffffff22;touch-action:none;cursor:crosshair}
+.vt-arena canvas{display:block;width:100%!important;height:100%!important;outline:none}
+/* 体力ゲージ（アリーナ上部に重ねる） */
+.vt-hud{position:absolute;left:10px;right:10px;top:10px;z-index:5;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+.vt-gauge{flex:1;min-width:0}
+.vt-gauge .gname{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000a;white-space:nowrap;overflow:hidden}
+.vt-gauge.opp .gname{flex-direction:row-reverse}
+.vt-gauge .gname .av{flex:none;width:26px;height:26px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#0007;border:2px solid #ffffff88;font-size:14px}
+.vt-bar{height:16px;margin-top:3px;border-radius:6px;background:#0009;border:2px solid #ffffffcc;overflow:hidden;box-shadow:0 3px 8px #0007}
+.vt-bar i{display:block;height:100%;width:100%;border-radius:3px;background:linear-gradient(180deg,#8be9a8,#3ddc97 55%,#1d9e6c);transition:width .18s var(--ease)}
+.vt-gauge.opp .vt-bar i{margin-left:auto}
+.vt-bar.low i{background:linear-gradient(180deg,#ff9db0,#ff4757 55%,#c9183a)}
+.vt-clock{flex:none;text-align:center;color:#fff;text-shadow:0 2px 5px #000b;min-width:84px}
+.vt-clock b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.vt-clock span{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;color:#ffe27a}
+.vt-clock .vt-time{color:#fff;letter-spacing:.05em}
+.vt-clock.urgent .vt-time{color:#ff5d73}
+.vt-msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;
+  font-size:clamp(38px,9vw,64px);font-weight:800;color:#fff;white-space:nowrap;text-align:center;
+  text-shadow:0 4px 0 #0008,0 0 30px #f26722;display:none}
+.vt-msg.pop{animation:vtpop .45s var(--spring)}
+@keyframes vtpop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}}
+.vt-submsg{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;
+  font-size:clamp(17px,4vw,24px);font-weight:800;color:#ffe27a;white-space:nowrap;
+  text-shadow:0 3px 0 #0008;display:none}
+/* 操作ボタン（タッチ・マウス両対応） */
+.vt-ctl{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;user-select:none;-webkit-user-select:none}
+.vt-pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,48px);gap:5px}
+.vt-acts{display:grid;grid-template-columns:repeat(2,72px);grid-template-rows:repeat(2,48px);gap:5px}
+.vt-btn{border:1px solid var(--line);background:var(--surface2);color:#fff;border-radius:14px;
+  font:inherit;font-weight:800;font-size:15px;cursor:pointer;touch-action:none;padding:0;
+  box-shadow:0 3px 8px #0005;line-height:1.15}
+.vt-btn small{display:block;font-size:9px;color:var(--sub);font-weight:700;line-height:1.2}
+.vt-btn.on,.vt-btn:active{background:var(--accent);color:var(--accent-ink);transform:scale(.94)}
+.vt-btn.tur{background:linear-gradient(180deg,#4f9dff,#1553b8);border:0}
+.vt-btn.fire{grid-column:1/3;background:linear-gradient(180deg,#ff8a3d,#d63c14);border:0;font-size:18px}
+.vt-tip{text-align:center;font-size:11px;color:var(--mute)}
+/* ===== PC横長レイアウト（主設計。スマホは上の縦積みが縮小対応） ===== */
+@media (min-width:768px){
+  :root{--w:1240px}
+  body:not(.menu){padding:8px 16px}
+  body:not(.menu) .top{height:42px;width:min(1080px,100%)}
+  body:not(.menu) .top h1{font-size:19px}
+  body:not(.menu) #status{width:min(1080px,100%);min-height:36px;font-size:15px;margin:4px auto 6px}
+  .vt-layout{display:grid;width:fit-content;max-width:100%;margin:0 auto;grid-template-columns:auto 228px;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:22px;row-gap:10px}
+  /* 周辺UI合計は約230px。残りの高さを全部アリーナに回す */
+  .vt-arena{grid-row:1;align-self:center;aspect-ratio:1.5;width:min(940px,calc((100dvh - 286px)*1.5),calc(100vw - 300px));border-radius:22px}
+  .vt-side{flex-direction:column;width:228px;gap:12px;grid-column:2;grid-row:1/3;align-self:start}
+  .vt-box{font-size:14px;padding:12px 10px;border-radius:18px}
+  .vt-box b{font-size:38px}
+  .vt-box .sub{font-size:12px;margin-top:2px;white-space:normal}
+  .vt-who .av{width:34px;height:34px;font-size:18px}
+  .vt-ctl{grid-column:1;grid-row:2}
+  .vt-pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,44px)}
+  .vt-acts{grid-template-columns:repeat(2,104px);grid-template-rows:repeat(2,44px)}
+  .vt-btn{font-size:16px}
+  .vt-tip{grid-column:2;grid-row:2;align-self:center;font-size:13px;line-height:1.7;text-align:left}
+  body:not(.menu) .panel{margin-top:6px}
+  body:not(.menu) .panel button{min-height:40px;font-size:15px;padding:0 20px}
+}
+</style>
+</head>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>VSタンク</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
+<main>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200" role="img" aria-label="向き合う青と赤の戦車">
+  <polygon points="100,52 186,98 100,150 14,98" fill="#d8c49a"/>
+  <polygon points="100,52 186,98 100,150 14,98" fill="none" stroke="#a68d5f" stroke-width="4"/>
+  <polygon points="14,98 100,150 100,168 14,116" fill="#8a7148"/>
+  <polygon points="186,98 100,150 100,168 186,116" fill="#6f5836"/>
+  <rect x="94" y="74" width="12" height="48" rx="3" fill="#9b8b6d" stroke="#6f5836" stroke-width="3"/>
+  <g>
+   <rect x="22" y="104" width="52" height="17" rx="8" fill="#22304d"/>
+   <circle cx="34" cy="112" r="6" fill="#5b6b8c"/><circle cx="48" cy="112" r="6" fill="#5b6b8c"/><circle cx="62" cy="112" r="6" fill="#5b6b8c"/>
+   <rect x="30" y="88" width="42" height="19" rx="6" fill="#2f7dff"/>
+   <ellipse cx="48" cy="86" rx="17" ry="12" fill="#1553b8"/>
+   <rect x="60" y="80" width="34" height="8" rx="4" fill="#22304d"/>
+   <circle cx="48" cy="82" r="5" fill="#ffd23f"/>
+  </g>
+  <g>
+   <rect x="126" y="104" width="52" height="17" rx="8" fill="#3d2230"/>
+   <circle cx="138" cy="112" r="6" fill="#8c5b6b"/><circle cx="152" cy="112" r="6" fill="#8c5b6b"/><circle cx="166" cy="112" r="6" fill="#8c5b6b"/>
+   <rect x="128" y="88" width="42" height="19" rx="6" fill="#ff4757"/>
+   <ellipse cx="152" cy="86" rx="17" ry="12" fill="#c9183a"/>
+   <rect x="106" y="80" width="34" height="8" rx="4" fill="#3d2230"/>
+   <circle cx="152" cy="82" r="5" fill="#ffd23f"/>
+  </g>
+  <circle cx="100" cy="66" r="5" fill="#ffb020"/>
+  <path d="M100 40 l3.5 8 8.7 1 -6.5 5.8 1.9 8.5 -7.6 -4.4 -7.6 4.4 1.9 -8.5 -6.5 -5.8 8.7 -1z" fill="#ffd23f" stroke="#e09a00" stroke-width="2"/>
+ </svg></div>
+ <h2>VSタンク</h2><p class="tag">壁のあるアリーナで戦車対戦！<br>跳ね返る弾で相手を狙い撃とう。</p>
+ <div id="opts" class="opts"></div>
+</section>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+</main>
+<template id="rules">
+<p>1〜2人用（CPU対戦・オンライン対戦）。壁のあるアリーナで戦車を動かし、砲塔を向けて撃ち合うリアルタイム対戦です。相手の体力を0にすると1勝、先に決めた勝ち数（基本は3勝）に届いた人の勝ちです。</p>
+<h4>操作</h4>
+<ul>
+<li><b>移動</b>: WASD／矢印キー、または画面のボタン。押した方向へ進みます。</li>
+<li><b>砲塔</b>: マウスを動かすとその方向を狙います。Q／Eキーや青いボタンでも回せます。スマホではアリーナをなぞって狙えます。</li>
+<li><b>射撃</b>: クリック長押し／Space／Jキー、または赤い「撃つ」ボタン。連射には少し間隔があります。</li>
+</ul>
+<h4>勝ち方</h4>
+<ul>
+<li>弾が当たると相手の体力が20減ります。5発当てれば1勝です。</li>
+<li>弾は壁で<b>跳ね返ります</b>。壁の向こうの相手を反射で狙ったり、逆に自分の弾が戻ってきて当たることもあるので注意！</li>
+<li>1ラウンドは90秒。時間切れのときは体力の多い方がそのラウンドを取ります。</li>
+<li>ラウンドが終わると体力は全回復して、最初の位置から再開します。</li>
+</ul>
+<h4>コツ</h4>
+<ul>
+<li>中央の壁を使って相手の射線を切りながら回り込もう。</li>
+<li>相手が壁際のときは、壁に当てて跳ね返した弾が当たりやすくなります。</li>
+<li>オンラインでは部屋を作った人の先取設定になります。</li>
+</ul>
+</template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=4"></script>
+<script src="../shared/player.js?v=2"></script>
+<script>
+/* VSタンク: 1〜2人用リアルタイム。共通エンジン shared/net.js の GameApp を使う。
+   物理・判定はホスト（CPU対戦では自分）が行い、ゲストは移動・砲塔・射撃の
+   入力だけ送る。net.js の turn チェックを通すため turn は 1 固定で、ホストが
+   同期を送る瞬間だけ 0 にする（トイボクシング・エアホッケーと同じ方式）。
+   同期は約20回/秒。座標: アリーナ中心が原点、x は右、y は手前（画面下）が +。
+   プレイヤー0が左（ホスト）、プレイヤー1が右（CPU/ゲスト）。ゲスト画面では
+   アリーナを180度回して自分の戦車が左に来るように表示する。移動入力は画面
+   方向で送り、ホスト側でワールド方向へ直す。砲塔の狙いはワールド角度で送る。
+   ルールは自作（壁で反射する弾・体力制・先取制の戦車対戦）。 */
+const AX=8,AY=5,ROUND_SEC=90,TANK_R=0.58,BULLET_R=0.14,BULLET_SPD=9.5;
+const WALLS=[ /* {x,y,w,h} 中心と大きさ。180度回転で対称 */
+  {x:0,y:0,w:0.8,h:3.6},
+  {x:-3.2,y:-2.9,w:3.0,h:0.7},{x:3.2,y:2.9,w:3.0,h:0.7},
+  {x:-3.2,y:2.9,w:0.7,h:2.6},{x:3.2,y:-2.9,w:0.7,h:2.6},
+  {x:-6.1,y:-3.6,w:1.6,h:0.7},{x:6.1,y:3.6,w:1.6,h:0.7},
+  {x:0,y:-4.25,w:2.2,h:0.6},{x:0,y:4.25,w:2.2,h:0.6},
+];
+const WAYPOINTS=[[-6,3.8],[6,-3.8],[-6,-1.6],[6,1.6],[0,3.1],[0,-3.1],
+  [-1.7,0],[1.7,0],[-5,0],[5,0],[-3.2,0],[3.2,0],[-6.6,1.8],[6.6,-1.8]];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const angNorm=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
+const angDiff=(a,b)=>angNorm(a-b);
+const level=()=>clamp(+(localStorage.getItem('game-level')||1),0,2);
+const CPUCFG=[
+  {speed:0.78,think:0.34,err:0.17,fireInt:1.15,fireArc:0.30,react:0.55,range:5.6,dodge:0,lead:0.3}, /* やさしい */
+  {speed:0.93,think:0.20,err:0.075,fireInt:0.78,fireArc:0.16,react:0.32,range:5.0,dodge:0.55,lead:0.7}, /* ふつう */
+  {speed:1.06,think:0.11,err:0.028,fireInt:0.52,fireArc:0.09,react:0.16,range:4.5,dodge:0.95,lead:1.0}, /* つよい */
+];
+function stats(){try{const s=JSON.parse(localStorage.getItem('vstank-stats')||'{"w":0,"l":0,"d":0}');
+  return{w:s.w|0,l:s.l|0,d:s.d|0};}catch(e){return{w:0,l:0,d:0};}}
+function newTank(p){
+  return{x:p===0?-6.4:6.4,y:0,vx:0,vy:0,body:p===0?0:Math.PI,tur:p===0?0:Math.PI,
+    hp:100,cd:0,flash:0,recoil:0,moving:0};
+}
+let G=null,builtRound=-1,bulletSeq=1;
+function newRuntime(s,me,mode,el){
+  return{s,me,mode,el,raf:0,last:0,keys:{},touch:{f:0,b:0,l:0,r:0,tl:0,tr:0,fire:0},
+    mouseFire:false,aimWorld:null,
+    disp:{tanks:[{...s.tanks[0]},{...s.tanks[1]}],bullets:new Map()},
+    brains:[null,null],sendT:0,syncT:0,lastSent:'',counted:false,finalSent:false,
+    hudKey:'',nameKey:'',clockKey:'',msgShown:null,lastEv:{...s.ev},lastPhase:s.phase,
+    shake:0,subMsg:'',subUntil:0,els:{},stateRef:null,speedMul:[1,1],statsCache:null,
+    parts:[],flashT:[0,0],smokeT:0};
+}
+function submit(m){
+  if(!Kit.onCell||!G)return;
+  if(G.mode==='guest'){Kit.onCell(m);return;}
+  if(Kit.s)Kit.s.turn=0;
+  Kit.onCell(m);
+  if(Kit.s)Kit.s.turn=1;
+}
+function showSub(t,ms){
+  if(!G)return;G.subMsg=t;G.subUntil=performance.now()+(ms||1100);
+  const e=G.els.submsg;if(!e)return;
+  e.textContent=t;e.style.display='block';
+}
+/* ---------- 効果音（WebAudio自作。Kit.tone/noise を使う） ---------- */
+function sfxShot(){Kit.noise(0.14,{freq:700,q:0.8,vol:0.24,decay:2.0,ft:'lowpass'});
+  Kit.tone(190,0.16,{type:'sine',to:55,vol:0.22});Kit.buzz(14);}
+function sfxBounce(){Kit.tone(1150,0.05,{type:'triangle',vol:0.07});
+  Kit.noise(0.04,{freq:2600,q:2,vol:0.08,decay:2.4});}
+function sfxHit(mine){Kit.noise(0.22,{freq:420,q:0.7,vol:0.30,decay:1.8,ft:'lowpass'});
+  Kit.tone(140,0.25,{type:'sine',to:45,vol:0.30});
+  if(mine)Kit.tone(880,0.10,{type:'triangle',vol:0.09,delay:0.03});
+  Kit.buzz(38);}
+function sfxBoom(mine){Kit.noise(0.65,{freq:300,q:0.6,vol:0.36,decay:1.4,ft:'lowpass'});
+  Kit.tone(95,0.6,{type:'sine',to:32,vol:0.36});
+  if(mine)[659,880,1175].forEach((f,i)=>Kit.tone(f,0.2,{type:'triangle',vol:0.11,delay:0.18+i*0.1}));
+  Kit.buzz(70);}
+function sfxBeep(go){Kit.tone(go?1047:660,go?0.28:0.12,{type:'square',vol:0.06});}
+/* ---------- 幾何ヘルパー ---------- */
+function segHitsWall(x1,y1,x2,y2){
+  for(const w of WALLS){
+    const minx=w.x-w.w/2,maxx=w.x+w.w/2,miny=w.y-w.h/2,maxy=w.y+w.h/2;
+    let t0=0,t1=1;const dx=x2-x1,dy=y2-y1;
+    if(Math.abs(dx)<1e-9){if(x1<minx||x1>maxx)continue;}
+    else{let ta=(minx-x1)/dx,tb=(maxx-x1)/dx;if(ta>tb)[ta,tb]=[tb,ta];
+      t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)continue;}
+    if(Math.abs(dy)<1e-9){if(y1<miny||y1>maxy)continue;}
+    else{let ta=(miny-y1)/dy,tb=(maxy-y1)/dy;if(ta>tb)[ta,tb]=[tb,ta];
+      t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)continue;}
+    return true;
+  }
+  return false;
+}
+const los=(a,b)=>!segHitsWall(a.x,a.y,b.x,b.y);
+function collideTank(t){
+  t.x=clamp(t.x,-AX+TANK_R,AX-TANK_R);
+  t.y=clamp(t.y,-AY+TANK_R,AY-TANK_R);
+  for(const w of WALLS){
+    const cx=clamp(t.x,w.x-w.w/2,w.x+w.w/2),cy=clamp(t.y,w.y-w.h/2,w.y+w.h/2);
+    let dx=t.x-cx,dy=t.y-cy;const d2=dx*dx+dy*dy;
+    if(d2>=TANK_R*TANK_R)continue;
+    if(d2>1e-9){const d=Math.sqrt(d2);t.x=cx+dx/d*TANK_R;t.y=cy+dy/d*TANK_R;}
+    else{ /* 中心が壁の中: いちばん近い面へ押し出す */
+      const pl=t.x-(w.x-w.w/2),pr=(w.x+w.w/2)-t.x,pt=t.y-(w.y-w.h/2),pb=(w.y+w.h/2)-t.y;
+      const m=Math.min(pl,pr,pt,pb);
+      if(m===pl)t.x=w.x-w.w/2-TANK_R;else if(m===pr)t.x=w.x+w.w/2+TANK_R;
+      else if(m===pt)t.y=w.y-w.h/2-TANK_R;else t.y=w.y+w.h/2+TANK_R;
+    }
+  }
+  t.x=clamp(t.x,-AX+TANK_R,AX-TANK_R);
+  t.y=clamp(t.y,-AY+TANK_R,AY-TANK_R);
+}
+/* ---------- 試合の進行（ホスト/CPU側のみ） ---------- */
+function resetRound(s){
+  s.tanks=[newTank(0),newTank(1)];
+  s.bullets=[];s.timeLeft=ROUND_SEC;s.fightT=0;
+  s.phase='intro';s.phaseT=1.5;s.countShown=2;
+  s.input=[{mx:0,my:0,aim:null,rot:0,fire:false},{mx:0,my:0,aim:null,rot:0,fire:false}];
+}
+function fireBullet(s,p){
+  const t=s.tanks[p];
+  const mx=t.x+Math.cos(t.tur)*0.95,my=t.y+Math.sin(t.tur)*0.95;
+  s.bullets.push({id:bulletSeq++,owner:p,x:mx,y:my,
+    vx:Math.cos(t.tur)*BULLET_SPD,vy:Math.sin(t.tur)*BULLET_SPD,
+    age:0,bounces:0});
+  t.cd=0.5;t.recoil=1;s.shots[p]++;
+  s.ev.shot++;s.lastShot={x:mx,y:my,p};
+}
+function stepBullets(s,dt,damage){
+  const keep=[];
+  for(const b of s.bullets){
+    b.age+=dt;
+    let alive=b.age<4;
+    const steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy)*dt/0.07));
+    const h=dt/steps;
+    for(let i=0;i<steps&&alive;i++){
+      b.x+=b.vx*h;b.y+=b.vy*h;
+      /* 外壁で反射 */
+      if(b.x<-AX+BULLET_R){b.x=-AX+BULLET_R;b.vx=Math.abs(b.vx);alive=bounce(s,b);}
+      else if(b.x>AX-BULLET_R){b.x=AX-BULLET_R;b.vx=-Math.abs(b.vx);alive=bounce(s,b);}
+      if(!alive)break;
+      if(b.y<-AY+BULLET_R){b.y=-AY+BULLET_R;b.vy=Math.abs(b.vy);alive=bounce(s,b);}
+      else if(b.y>AY-BULLET_R){b.y=AY-BULLET_R;b.vy=-Math.abs(b.vy);alive=bounce(s,b);}
+      if(!alive)break;
+      /* 内壁で反射 */
+      for(const w of WALLS){
+        const minx=w.x-w.w/2-BULLET_R,maxx=w.x+w.w/2+BULLET_R;
+        const miny=w.y-w.h/2-BULLET_R,maxy=w.y+w.h/2+BULLET_R;
+        if(b.x<=minx||b.x>=maxx||b.y<=miny||b.y>=maxy)continue;
+        const pl=b.x-minx,pr=maxx-b.x,pt=b.y-miny,pb=maxy-b.y;
+        const m=Math.min(pl,pr,pt,pb);
+        if(m===pl){b.x=minx;b.vx=-Math.abs(b.vx);}
+        else if(m===pr){b.x=maxx;b.vx=Math.abs(b.vx);}
+        else if(m===pt){b.y=miny;b.vy=-Math.abs(b.vy);}
+        else{b.y=maxy;b.vy=Math.abs(b.vy);}
+        alive=bounce(s,b);
+        break;
+      }
+      if(!alive)break;
+      /* 戦車に命中（自分の弾は跳ね返ってから当たる） */
+      if(damage){
+        for(let p=0;p<2;p++){
+          const t=s.tanks[p];
+          if(t.hp<=0)continue;
+          if(b.owner===p&&b.bounces===0)continue;
+          if(b.owner===p&&b.age<0.3)continue;
+          const dx=b.x-t.x,dy=b.y-t.y;
+          if(dx*dx+dy*dy<(TANK_R+BULLET_R)*(TANK_R+BULLET_R)){
+            t.hp=Math.max(0,t.hp-20);t.flash=1;
+            t.x+=b.vx*0.012;t.y+=b.vy*0.012;collideTank(t);
+            s.hits[b.owner]++;
+            s.ev.hit++;s.lastHit={x:b.x,y:b.y,by:b.owner};
+            alive=false;break;
+          }
+        }
+      }
+    }
+    if(alive)keep.push(b);
+  }
+  s.bullets=keep;
+}
+function bounce(s,b){
+  b.bounces++;
+  s.ev.bounce++;s.lastBounce={x:b.x,y:b.y};
+  return b.bounces<=3;
+}
+function endRound(s,winner,reason){
+  s.lastRoundWinner=winner;s.endReason=reason;
+  if(winner===0)s.scores[0]++;
+  else if(winner===1)s.scores[1]++;
+  else if(winner===-2){s.scores[0]++;s.scores[1]++;} /* 両方撃破 */
+  s.ev.roundWin++;
+  s.phase='roundEnd';s.phaseT=2.0;
+}
+function stepPhysics(dt){
+  const s=G.s;
+  s.tanks.forEach(t=>{
+    t.flash=Math.max(0,t.flash-dt*3);
+    t.recoil=Math.max(0,t.recoil-dt*6);
+    t.cd=Math.max(0,t.cd-dt);
+  });
+  if(s.phase==='intro'){
+    s.phaseT-=dt;
+    const c=Math.ceil(s.phaseT/0.5);
+    if(c!==s.countShown&&c>=0){s.countShown=c;s.ev.beep++;}
+    if(s.phaseT<=0){s.phase='fight';s.fightT=0;s.ev.start++;}
+    return;
+  }
+  if(s.phase==='roundEnd'){
+    stepBullets(s,dt,false);
+    s.phaseT-=dt;
+    if(s.phaseT<=0){
+      const a=s.scores[0]>=s.target,b=s.scores[1]>=s.target;
+      if(a||b){
+        s.phase='over';
+        s.win=(a&&b)?-1:(a?0:1);
+      }else{
+        s.round++;resetRound(s);
+      }
+    }
+    return;
+  }
+  if(s.phase==='over'){stepBullets(s,dt,false);return;}
+  /* fight */
+  s.fightT+=dt;s.timeLeft-=dt;
+  for(let p=0;p<2;p++){
+    const t=s.tanks[p],inp=s.input[p];
+    if(t.hp<=0){t.vx=0;t.vy=0;continue;}
+    /* 砲塔 */
+    if(inp.aim!=null){
+      const d=angDiff(inp.aim,t.tur),max=3.8*dt;
+      t.tur=angNorm(t.tur+clamp(d,-max,max));
+    }else if(inp.rot){
+      t.tur=angNorm(t.tur+inp.rot*2.7*dt);
+    }
+    /* 移動（車体は進行方向へ向く） */
+    let mx=inp.mx,my=inp.my;const ml=Math.hypot(mx,my);
+    if(ml>1){mx/=ml;my/=ml;}
+    const ox=t.x,oy=t.y;
+    if(ml>0.05){
+      const want=Math.atan2(my,mx),d=angDiff(want,t.body),max=5.2*dt;
+      t.body=angNorm(t.body+clamp(d,-max,max));
+      const align=0.35+0.65*Math.max(0,Math.cos(d));
+      const spd=3.35*G.speedMul[p]*align*Math.min(1,ml);
+      t.x+=mx*spd*dt;t.y+=my*spd*dt;
+      t.moving=Math.min(1,t.moving+dt*6);
+    }else t.moving=Math.max(0,t.moving-dt*6);
+    collideTank(t);
+    t.vx=dt>0?(t.x-ox)/dt:0;t.vy=dt>0?(t.y-oy)/dt:0;
+    /* 射撃 */
+    if(inp.fire&&t.cd<=0&&s.bullets.filter(b=>b.owner===p).length<5)fireBullet(s,p);
+  }
+  /* 戦車同士の押し合い */
+  const a=s.tanks[0],b=s.tanks[1];
+  if(a.hp>0&&b.hp>0){
+    const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+    if(d>0.001&&d<TANK_R*2){
+      const push=(TANK_R*2-d)/2,ux=dx/d,uy=dy/d;
+      a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;
+      collideTank(a);collideTank(b);
+    }
+  }
+  stepBullets(s,dt,true);
+  const dead0=s.tanks[0].hp<=0,dead1=s.tanks[1].hp<=0;
+  if(dead0||dead1){
+    s.ev.boom++;
+    s.lastBoom={x:s.tanks[dead0?0:1].x,y:s.tanks[dead0?0:1].y,p:dead0?0:1};
+    if(dead0&&dead1)endRound(s,-2,'両方撃破');
+    else endRound(s,dead0?1:0,'撃破');
+  }else if(s.timeLeft<=0){
+    s.timeLeft=0;
+    const w=s.tanks[0].hp===s.tanks[1].hp?-1:(s.tanks[0].hp>s.tanks[1].hp?0:1);
+    endRound(s,w,'時間切れ');
+  }
+}
+/* ---------- CPU（反応・照準誤差・回避で難易度差） ---------- */
+function newBrain(){return{t:0,tx:0,ty:0,wpT:0,strafe:Math.random()<0.5?-1:1,strafeT:0,aimErr:0,errT:0,fireT:0.6,losT:0};}
+function cpuThink(p,dt,cfg){
+  const s=G.s,f=s.tanks[p],o=s.tanks[1-p];
+  if(!G.brains[p])G.brains[p]=newBrain();
+  const b=G.brains[p];
+  if(s.phase!=='fight'||f.hp<=0){
+    s.input[p]={mx:0,my:0,aim:Math.atan2(o.y-f.y,o.x-f.x),rot:0,fire:false};
+    b.losT=0;return;
+  }
+  const dist=Math.hypot(o.x-f.x,o.y-f.y);
+  const see=los(f,o);
+  b.losT=see?b.losT+dt:0;
+  b.t-=dt;b.strafeT-=dt;b.errT-=dt;b.fireT-=dt;b.wpT-=dt;
+  if(b.strafeT<=0){b.strafe=Math.random()<0.5?-1:1;b.strafeT=1.2+Math.random()*1.8;}
+  if(b.errT<=0){b.aimErr=(Math.random()*2-1)*cfg.err;b.errT=0.5+Math.random()*0.6;}
+  if(b.t<=0){
+    b.t=cfg.think;
+    if(!see){
+      /* 射線が通らない: 経由地をたどって回り込む（少しの間は同じ経由地へ） */
+      if(b.wpT<=0||Math.hypot(b.tx-f.x,b.ty-f.y)<0.7){
+      let best=null,bestScore=1e9;
+      for(const wp of WAYPOINTS){
+        const d1=Math.hypot(wp[0]-f.x,wp[1]-f.y);
+        const d2=Math.hypot(wp[0]-o.x,wp[1]-o.y);
+        /* 敵へ近づく経由地を優先。今いる場所の経由地は選ばない */
+        const score=d2+d1*0.35+(segHitsWall(f.x,f.y,wp[0],wp[1])?8:0)
+          +(segHitsWall(wp[0],wp[1],o.x,o.y)?0:-3)+(d1<0.9?10:0)+Math.random()*0.8;
+        if(score<bestScore){bestScore=score;best=wp;}
+      }
+      b.tx=best[0];b.ty=best[1];b.wpT=2.8;
+      }
+    }else{
+      /* 適正距離を保ちながら横へ回り込む */
+      const ang=Math.atan2(f.y-o.y,f.x-o.x)+b.strafe*0.85;
+      const hurt=f.hp<=40;
+      const range=cfg.range+(hurt?1.2:0);
+      b.tx=clamp(o.x+Math.cos(ang)*range,-AX+1,AX-1);
+      b.ty=clamp(o.y+Math.sin(ang)*range,-AY+1,AY-1);
+      if(segHitsWall(f.x,f.y,b.tx,b.ty)){b.tx=f.x;b.ty=f.y;}
+    }
+  }
+  /* 操舵: 目標へ + 壁よけ + 弾よけ */
+  let mx=b.tx-f.x,my=b.ty-f.y;
+  const ml=Math.hypot(mx,my);
+  if(ml>0.25){mx/=ml;my/=ml;}else{mx=0;my=0;}
+  if(!see&&(mx||my)){ /* 回り込む向きに個性をつけて、壁の反対側で睨み合わないように */
+    const ca=Math.cos(b.strafe*0.38),sa=Math.sin(b.strafe*0.38);
+    const rx=mx*ca-my*sa,ry=mx*sa+my*ca;mx=rx;my=ry;
+  }
+  for(const w of WALLS){
+    const cx=clamp(f.x,w.x-w.w/2,w.x+w.w/2),cy=clamp(f.y,w.y-w.h/2,w.y+w.h/2);
+    const dx=f.x-cx,dy=f.y-cy,d=Math.hypot(dx,dy);
+    if(d>0.01&&d<1.05){mx+=dx/d*(1.05-d)*1.25;my+=dy/d*(1.05-d)*1.25;}
+  }
+  if(f.x<-AX+1.4)mx+=( -AX+1.4-f.x)*1.4;
+  if(f.x>AX-1.4)mx-=(f.x-(AX-1.4))*1.4;
+  if(f.y<-AY+1.4)my+=(-AY+1.4-f.y)*1.4;
+  if(f.y>AY-1.4)my-=(f.y-(AY-1.4))*1.4;
+  if(cfg.dodge>0){
+    for(const bl of s.bullets){
+      if(bl.owner===p)continue;
+      const rx=f.x-bl.x,ry=f.y-bl.y;
+      const vv=bl.vx*bl.vx+bl.vy*bl.vy;
+      const tt=(rx*bl.vx+ry*bl.vy)/vv;
+      if(tt<0||tt>0.75)continue;
+      const px=bl.x+bl.vx*tt,py=bl.y+bl.vy*tt;
+      const d=Math.hypot(f.x-px,f.y-py);
+      if(d<0.95){
+        const side=((f.x-px)*-bl.vy+(f.y-py)*bl.vx)>=0?1:-1;
+        mx+=(-bl.vy/BULLET_SPD)*side*cfg.dodge*2.2;
+        my+=(bl.vx/BULLET_SPD)*side*cfg.dodge*2.2;
+      }
+    }
+  }
+  const ml2=Math.hypot(mx,my);
+  if(ml2>1){mx/=ml2;my/=ml2;}
+  /* 照準: 敵の動きを先読み + 誤差 */
+  const leadT=dist/BULLET_SPD*cfg.lead;
+  const aim=Math.atan2((o.y+o.vy*leadT)-f.y,(o.x+o.vx*leadT)-f.x)+b.aimErr;
+  let fire=false;
+  if(see&&b.losT>cfg.react&&dist<12.5&&f.cd<=0&&b.fireT<=0&&
+     Math.abs(angDiff(aim,f.tur))<cfg.fireArc){
+    fire=true;b.fireT=cfg.fireInt*(0.8+Math.random()*0.5);
+  }
+  s.input[p]={mx,my,aim,rot:0,fire};
+}
+/* CPU同士の自動シミュレーション（検証・バランス確認用） */
+function simulate(seconds,lv0,lv1){
+  const s=G.s;let t=0;const h=1/60;
+  const prevMul=G.speedMul;
+  G.speedMul=[CPUCFG[lv0==null?1:lv0].speed,CPUCFG[lv1==null?level():lv1].speed];
+  G.brains=[null,null];
+  while(t<seconds&&s.phase!=='over'){
+    cpuThink(0,h,CPUCFG[lv0==null?1:lv0]);
+    cpuThink(1,h,CPUCFG[lv1==null?level():lv1]);
+    stepPhysics(h);t+=h;
+  }
+  G.speedMul=prevMul;
+  return{t:+t.toFixed(1),phase:s.phase,win:s.win,round:s.round,scores:s.scores,
+    hp:s.tanks.map(x=>Math.round(x.hp)),shots:s.shots,hits:s.hits};
+}
+/* ---------- 表示座標（ゲストは180度回転） ---------- */
+const flip=()=>G&&G.me===1;
+const DX=x=>flip()?-x:x, DY=y=>flip()?-y:y;
+function oppName(){
+  if(!G||G.mode==='cpu')return'CPU';
+  const peer=window.PlayerIcon&&PlayerIcon.peer&&PlayerIcon.peer(1-G.me);
+  return(peer&&peer.name)||'相手';
+}
+function myName(){
+  const nm=window.PlayerIcon&&PlayerIcon.name&&PlayerIcon.name();
+  return nm||'あなた';
+}
+function avatarHTML(p){
+  if(p===G.me){
+    const h=window.PlayerIcon&&PlayerIcon.html&&PlayerIcon.html();
+    return h||'👤';
+  }
+  if(G.mode==='cpu')return'🤖';
+  const h=window.PlayerIcon&&PlayerIcon.peerHTML&&PlayerIcon.peerHTML(p);
+  return h||'👤';
+}
+function dots(n,total){
+  let out='';
+  for(let i=0;i<total;i++)out+=i<n?'●':'○';
+  return out;
+}
+function hud(){
+  if(!G||!G.els.arena)return;
+  const s=G.s,me=G.me,opp=1-me,st=G.statsCache||(G.statsCache=stats());
+  const mf=s.tanks[me],of=s.tanks[opp];
+  const e=G.els;
+  e.meBar.style.width=clamp(mf.hp,0,100)+'%';
+  e.oppBar.style.width=clamp(of.hp,0,100)+'%';
+  e.meBarWrap.classList.toggle('low',mf.hp<=40);
+  e.oppBarWrap.classList.toggle('low',of.hp<=40);
+  const sec=Math.max(0,Math.ceil(s.timeLeft));
+  const clockKey=s.round+'/'+sec+'/'+s.phase+'/'+s.scores.join('-');
+  if(clockKey!==G.clockKey){
+    G.clockKey=clockKey;
+    e.clock.textContent=s.scores[me]+' - '+s.scores[opp];
+    e.roundLabel.textContent='ROUND '+s.round+'・先取'+s.target+'勝';
+    e.timeLabel.textContent='残り '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+    e.clockWrap.classList.toggle('urgent',s.phase==='fight'&&sec<=10);
+  }
+  const peer=window.PlayerIcon&&PlayerIcon.peer&&PlayerIcon.peer(opp);
+  const nameKey=[myName(),oppName(),peer&&peer.icon?peer.icon.length:0,
+    window.PlayerIcon&&PlayerIcon.get?PlayerIcon.get().length:0].join('/');
+  if(nameKey!==G.nameKey){
+    G.nameKey=nameKey;
+    e.meName.textContent=myName();e.oppName.textContent=oppName();
+    e.meAv.innerHTML=avatarHTML(me);e.oppAv.innerHTML=avatarHTML(opp);
+    e.meCardName.textContent=myName();e.oppCardName.textContent=oppName();
+    e.meCardAv.innerHTML=avatarHTML(me);e.oppCardAv.innerHTML=avatarHTML(opp);
+  }
+  const key=[Math.ceil(mf.hp),Math.ceil(of.hp),s.scores.join('-'),
+    s.hits[me],s.hits[opp],st.w,st.l,st.d,s.target].join('/');
+  if(key!==G.hudKey){
+    G.hudKey=key;
+    e.meHp.textContent=Math.ceil(mf.hp);
+    e.oppHp.textContent=Math.ceil(of.hp);
+    e.meSub.innerHTML='勝ち星 <span class="vt-dots">'+dots(s.scores[me],s.target)+'</span><br>命中 '+s.hits[me]+'発';
+    e.oppSub.innerHTML='勝ち星 <span class="vt-dots">'+dots(s.scores[opp],s.target)+'</span><br>命中 '+s.hits[opp]+'発';
+    e.info.innerHTML='先に'+s.target+'勝した方の勝ち<br>弾は壁で跳ね返るよ'+
+      '<br>通算 '+st.w+'勝 '+st.l+'敗'+(st.d?' '+st.d+'分':'');
+  }
+  /* 中央メッセージ */
+  let msg='';
+  if(s.phase==='intro')msg='ROUND '+s.round;
+  else if(s.phase==='fight'&&s.fightT<0.7)msg='FIGHT!';
+  else if(s.phase==='roundEnd'){
+    msg=s.lastRoundWinner===-1?'引き分け':
+      s.lastRoundWinner===-2?'両方撃破！':
+      s.lastRoundWinner===me?'撃破！':'撃破された…';
+  }
+  else if(s.phase==='over')msg=s.win===-1?'引き分け':s.win===me?'勝ち！':'負け…';
+  if(msg!==G.msgShown){
+    G.msgShown=msg;
+    if(msg){
+      e.msg.textContent=msg;e.msg.style.display='block';
+      e.msg.classList.remove('pop');void e.msg.offsetWidth;e.msg.classList.add('pop');
+    }else e.msg.style.display='none';
+  }
+  if(G.subMsg&&performance.now()>G.subUntil){
+    G.subMsg='';if(e.submsg)e.submsg.style.display='none';
+  }
+}
+/* ---------- パーティクル（3D/2D共通） ---------- */
+function spawnParts(x,y,n,cols,spd,up){
+  if(!G)return;
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,v=(0.4+Math.random()*0.6)*(spd||2.2);
+    G.parts.push({x,y,z:0.5+Math.random()*0.4,
+      vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:(up||1.6)*(0.4+Math.random()),
+      life:0.45+Math.random()*0.5,max:0.9,
+      col:cols[i%cols.length],size:0.07+Math.random()*0.09});
+  }
+  if(G.parts.length>220)G.parts.splice(0,G.parts.length-220);
+}
+function updateParts(dt){
+  if(!G)return;
+  for(const p of G.parts){
+    p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+    p.vz-=5.5*dt;if(p.z<0.05){p.z=0.05;p.vz*=-0.4;}
+  }
+  G.parts=G.parts.filter(p=>p.life>0);
+}
+function onEvents(){
+  const s=G.s,ev=s.ev,last=G.lastEv;
+  if(ev.shot!==last.shot){
+    last.shot=ev.shot;sfxShot();
+    if(s.lastShot){G.flashT[s.lastShot.p]=0.09;
+      spawnParts(s.lastShot.x,s.lastShot.y,5,['#ffd23f','#ffb020','#fff3c4'],1.4,1.0);}
+  }
+  if(ev.bounce!==last.bounce){
+    last.bounce=ev.bounce;sfxBounce();
+    if(s.lastBounce)spawnParts(s.lastBounce.x,s.lastBounce.y,4,['#ffe27a','#ffffff'],1.6,1.2);
+  }
+  if(ev.hit!==last.hit){
+    last.hit=ev.hit;
+    const mine=s.lastHit&&s.lastHit.by===G.me;
+    sfxHit(mine);G.shake=Math.min(1,G.shake+0.55);
+    if(s.lastHit)spawnParts(s.lastHit.x,s.lastHit.y,16,
+      ['#ff8a3d','#ffd23f','#ff4757','#5b5b66'],3.0,2.2);
+    if(mine)showSub('命中！',700);
+  }
+  if(ev.boom!==last.boom){
+    last.boom=ev.boom;
+    const mine=s.lastBoom&&s.lastBoom.p!==G.me;
+    sfxBoom(mine);G.shake=1;
+    if(s.lastBoom)spawnParts(s.lastBoom.x,s.lastBoom.y,42,
+      ['#ff8a3d','#ffd23f','#ff4757','#3a3a44','#8a8a96'],4.2,3.2);
+    if(mine)Kit.confetti(24);
+  }
+  if(ev.roundWin!==last.roundWin){
+    last.roundWin=ev.roundWin;
+    if(s.endReason==='時間切れ')showSub('時間切れ！',1300);
+  }
+  if(ev.beep!==last.beep){last.beep=ev.beep;if(s.phase==='intro')sfxBeep(false);}
+  if(ev.start!==last.start){last.start=ev.start;sfxBeep(true);}
+}
+function countResult(){
+  const s=G.s;
+  if(s.phase!=='over'||G.counted)return;G.counted=true;
+  const st=stats();
+  if(s.win===G.me)st.w++;else if(s.win===-1)st.d++;else st.l++;
+  try{localStorage.setItem('vstank-stats',JSON.stringify(st));}catch(e){}
+  G.statsCache=st;G.hudKey='';
+}
+/* ---------- 入力 ---------- */
+function localInput(){
+  const k=G.keys,t=G.touch;
+  const fwd=(k.KeyW||k.ArrowUp||t.f)?1:0, back=(k.KeyS||k.ArrowDown||t.b)?1:0;
+  const left=(k.KeyA||k.ArrowLeft||t.l)?1:0, right=(k.KeyD||k.ArrowRight||t.r)?1:0;
+  const rot=((k.KeyE||t.tr)?1:0)-((k.KeyQ||t.tl)?1:0);
+  const fire=!!(k.Space||k.KeyJ||k.KeyZ||t.fire||G.mouseFire);
+  return{mx:right-left,my:back-fwd,aim:rot?null:G.aimWorld,rot,fire};
+}
+function aimFromPointer(e){
+  const arena=G.els.arena;if(!arena)return;
+  let wx=null,wy=null;
+  if(C3.st==='ready'&&C3.aimAt){
+    const p=C3.aimAt(e.clientX,e.clientY,arena);
+    if(p){wx=p.x;wy=p.y;}
+  }
+  if(wx==null){
+    const r=arena.getBoundingClientRect();
+    const nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1;
+    wx=DX(nx*9.4);wy=DY(ny*6.1);
+  }
+  const me=G.disp.tanks[G.me];
+  G.aimWorld=Math.atan2(wy-me.y,wx-me.x);
+}
+function angLerp(a,b,k){return angNorm(a+angDiff(b,a)*k);}
+function updateDisp(dt){
+  const s=G.s,d=G.disp;
+  if(G.mode==='guest'){
+    /* 自分の戦車は入力で先行表示し、ホストの状態へ寄せて補正する */
+    const inp=localInput(),f=s.tanks[G.me],own=d.tanks[G.me];
+    if(s.phase==='fight'&&f.hp>0){
+      let mx=-inp.mx,my=-inp.my;const ml=Math.hypot(mx,my);
+      if(ml>1){mx/=ml;my/=ml;}
+      own.x+=mx*3.35*dt;own.y+=my*3.35*dt;
+      if(ml>0.05)own.body=angLerp(own.body,Math.atan2(my,mx),Math.min(1,dt*10));
+      if(inp.aim!=null)own.tur=angLerp(own.tur,inp.aim,Math.min(1,dt*14));
+      else if(inp.rot)own.tur=angNorm(own.tur+inp.rot*2.7*dt);
+      collideTank(own);
+    }
+    if(Math.hypot(f.x-own.x,f.y-own.y)>1.6){own.x=f.x;own.y=f.y;own.body=f.body;own.tur=f.tur;}
+    else{
+      const k=Math.min(1,dt*6);
+      own.x+=(f.x-own.x)*k;own.y+=(f.y-own.y)*k;
+      own.tur=angLerp(own.tur,f.tur,Math.min(1,dt*4));
+    }
+    own.hp=f.hp;own.flash=f.flash;own.recoil=f.recoil;own.moving=f.moving;
+    const o=1-G.me,od=d.tanks[o],of=s.tanks[o],k2=Math.min(1,dt*16);
+    if(Math.hypot(of.x-od.x,of.y-od.y)>1.8){od.x=of.x;od.y=of.y;od.body=of.body;od.tur=of.tur;}
+    else{
+      od.x+=(of.x-od.x)*k2;od.y+=(of.y-od.y)*k2;
+      od.body=angLerp(od.body,of.body,k2);od.tur=angLerp(od.tur,of.tur,k2);
+    }
+    od.hp=of.hp;od.flash=of.flash;od.recoil=of.recoil;od.moving=of.moving;
+    /* 弾は速度で先行させ、同期のたびに寄せる */
+    const seen=new Set();
+    for(const b of s.bullets){
+      seen.add(b.id);
+      let db=d.bullets.get(b.id);
+      if(!db){db={id:b.id,owner:b.owner,x:b.x,y:b.y,vx:b.vx,vy:b.vy};d.bullets.set(b.id,db);}
+      else if(G.stateRef!==s){
+        db.x+=(b.x-db.x)*0.55;db.y+=(b.y-db.y)*0.55;db.vx=b.vx;db.vy=b.vy;
+      }
+    }
+    for(const id of[...d.bullets.keys()])if(!seen.has(id))d.bullets.delete(id);
+    for(const db of d.bullets.values()){db.x+=db.vx*dt;db.y+=db.vy*dt;}
+  }else{
+    for(let p=0;p<2;p++)Object.assign(d.tanks[p],s.tanks[p]);
+    d.bullets.clear();
+    for(const b of s.bullets)d.bullets.set(b.id,{...b});
+  }
+  G.stateRef=s;
+}
+function loop(t){
+  if(!G)return;
+  G.raf=requestAnimationFrame(loop);
+  const dt=clamp((t-(G.last||t))/1000,0,0.1);G.last=t;
+  const s=G.s;
+  if(G.mode==='guest'){
+    const inp=localInput();
+    G.sendT-=dt;
+    const key=[inp.mx,inp.my,inp.rot,inp.fire?1:0,
+      inp.aim==null?'':inp.aim.toFixed(2)].join(',');
+    if(G.sendT<=0&&(key!==G.lastSent||G.sendT<-0.2)){
+      G.sendT=0.04;G.lastSent=key;
+      submit({k:'in',mx:inp.mx,my:inp.my,aim:inp.aim,rot:inp.rot,fire:inp.fire});
+    }
+  }else{
+    s.input[G.me]=localInput();
+    let remain=dt;
+    while(remain>0){
+      const h=Math.min(remain,1/60);
+      if(G.mode==='cpu')cpuThink(1,h,CPUCFG[level()]);
+      stepPhysics(h);
+      remain-=h;
+      if(s.phase==='over')break;
+    }
+    G.syncT-=dt;
+    if(s.phase==='over'&&!G.finalSent){
+      /* 最終状態を必ずゲストへ届ける（render側で over が立つ） */
+      G.finalSent=true;s.over=false;submit({k:'sync'});
+    }else if(G.syncT<=0){
+      G.syncT=G.mode==='host'?0.05:0.25;submit({k:'sync'});
+    }
+  }
+  updateDisp(dt);
+  updateParts(dt);
+  G.flashT[0]=Math.max(0,G.flashT[0]-dt);G.flashT[1]=Math.max(0,G.flashT[1]-dt);
+  /* 撃破された戦車から煙 */
+  G.smokeT-=dt;
+  if(G.smokeT<=0){
+    G.smokeT=0.12;
+    for(let p=0;p<2;p++)if(s.tanks[p].hp<=0&&(s.phase==='roundEnd'||s.phase==='over'))
+      spawnParts(s.tanks[p].x,s.tanks[p].y,2,['#55555f','#33333c'],0.5,1.4);
+  }
+  onEvents();countResult();hud();
+  G.shake=Math.max(0,G.shake-dt*3.2);
+  draw();
+}
+function buildBoard(el,s,me,mode){
+  const opp=mode==='cpu'?'CPU':'相手';
+  el.innerHTML='<div class="vt-layout">'+
+    '<div class="vt-arena"><canvas></canvas>'+
+      '<div class="vt-hud">'+
+        '<div class="vt-gauge me"><div class="gname"><span class="av" id="vtMeAv">👤</span><span id="vtMeName">あなた</span></div>'+
+          '<div class="vt-bar" id="vtMeBarWrap"><i id="vtMeBar"></i></div></div>'+
+        '<div class="vt-clock" id="vtClockWrap"><span id="vtRoundLabel">ROUND 1</span><b id="vtClock">0 - 0</b><span class="vt-time" id="vtTimeLabel">残り 1:30</span></div>'+
+        '<div class="vt-gauge opp"><div class="gname"><span class="av" id="vtOppAv">🤖</span><span id="vtOppName">'+opp+'</span></div>'+
+          '<div class="vt-bar" id="vtOppBarWrap"><i id="vtOppBar"></i></div></div>'+
+      '</div>'+
+      '<div class="vt-msg"></div><div class="vt-submsg"></div>'+
+    '</div>'+
+    '<div class="vt-side">'+
+      '<div class="vt-box me"><div class="vt-who"><span class="av" id="vtMeCardAv">👤</span><span class="nm" id="vtMeCardName">あなた</span></div>'+
+        '<b id="vtMeHp">100</b><span class="sub" id="vtMeSub"></span></div>'+
+      '<div class="vt-box opp"><div class="vt-who"><span class="av" id="vtOppCardAv">🤖</span><span class="nm" id="vtOppCardName">'+opp+'</span></div>'+
+        '<b id="vtOppHp">100</b><span class="sub" id="vtOppSub"></span></div>'+
+      '<div class="vt-box"><span class="sub" id="vtInfo"></span></div>'+
+    '</div>'+
+    '<div class="vt-ctl">'+
+      '<div class="vt-pad">'+
+        '<span></span><button type="button" class="vt-btn" data-hold="f" aria-label="上へ">▲</button><span></span>'+
+        '<button type="button" class="vt-btn" data-hold="l" aria-label="左へ">◀</button>'+
+        '<button type="button" class="vt-btn" data-hold="b" aria-label="下へ">▼</button>'+
+        '<button type="button" class="vt-btn" data-hold="r" aria-label="右へ">▶</button>'+
+      '</div>'+
+      '<div class="vt-acts">'+
+        '<button type="button" class="vt-btn tur" data-hold="tl">砲塔◀<small>Qキー</small></button>'+
+        '<button type="button" class="vt-btn tur" data-hold="tr">砲塔▶<small>Eキー</small></button>'+
+        '<button type="button" class="vt-btn fire" data-hold="fire">撃つ<small>Space／クリック長押し</small></button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="vt-tip">WASD／矢印で移動、マウスで狙ってクリック長押し（Space）で射撃。弾は壁で跳ね返るよ！</div>'+
+    '</div>';
+  const q=id=>el.querySelector('#'+id);
+  G.els={arena:el.querySelector('.vt-arena'),msg:el.querySelector('.vt-msg'),
+    submsg:el.querySelector('.vt-submsg'),
+    meBar:q('vtMeBar'),oppBar:q('vtOppBar'),meBarWrap:q('vtMeBarWrap'),oppBarWrap:q('vtOppBarWrap'),
+    clock:q('vtClock'),roundLabel:q('vtRoundLabel'),timeLabel:q('vtTimeLabel'),clockWrap:q('vtClockWrap'),
+    meName:q('vtMeName'),oppName:q('vtOppName'),meAv:q('vtMeAv'),oppAv:q('vtOppAv'),
+    meCardName:q('vtMeCardName'),oppCardName:q('vtOppCardName'),
+    meCardAv:q('vtMeCardAv'),oppCardAv:q('vtOppCardAv'),
+    meHp:q('vtMeHp'),oppHp:q('vtOppHp'),meSub:q('vtMeSub'),oppSub:q('vtOppSub'),info:q('vtInfo')};
+  G.hudKey='';G.nameKey='';G.clockKey='';G.msgShown=null;
+  /* タッチ・マウスボタン */
+  el.querySelectorAll('[data-hold]').forEach(btn=>{
+    const key=btn.dataset.hold;
+    const on=e=>{e.preventDefault();G.touch[key]=1;btn.classList.add('on');
+      if(key==='tl'||key==='tr')G.aimWorld=null;
+      try{btn.setPointerCapture(e.pointerId);}catch(_){}};
+    const off=e=>{G.touch[key]=0;btn.classList.remove('on');};
+    btn.addEventListener('pointerdown',on);
+    btn.addEventListener('pointerup',off);
+    btn.addEventListener('pointercancel',off);
+    btn.addEventListener('lostpointercapture',off);
+    btn.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+  /* アリーナ: マウスで照準、クリック長押しで射撃。タッチはなぞって照準 */
+  const arena=G.els.arena;
+  arena.addEventListener('pointermove',e=>{aimFromPointer(e);});
+  arena.addEventListener('pointerdown',e=>{
+    e.preventDefault();aimFromPointer(e);
+    if(e.pointerType==='mouse'&&e.button===0){
+      G.mouseFire=true;
+      try{arena.setPointerCapture(e.pointerId);}catch(_){}
+    }
+  });
+  const release=()=>{G.mouseFire=false;};
+  arena.addEventListener('pointerup',release);
+  arena.addEventListener('pointercancel',release);
+  arena.addEventListener('contextmenu',e=>e.preventDefault());
+  if(!buildBoard.keyBound){
+    buildBoard.keyBound=true;
+    document.addEventListener('keydown',e=>{
+      if(!G||document.body.classList.contains('menu'))return;
+      if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+      G.keys[e.code]=true;
+      if(e.code==='KeyQ'||e.code==='KeyE')G.aimWorld=null;
+    });
+    document.addEventListener('keyup',e=>{if(G)G.keys[e.code]=false;});
+    window.addEventListener('blur',()=>{if(G){G.keys={};
+      G.touch={f:0,b:0,l:0,r:0,tl:0,tr:0,fire:0};G.mouseFire=false;}});
+  }
+  C3.use(G.els.arena);
+}
+/* ---------- 2Dフォールバック描画（真上から） ---------- */
+function draw2D(){
+  const arena=G.els.arena,cv=arena.querySelector('canvas');
+  const r=arena.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+  const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const w=r.width,h=r.height;
+  const shake=G.shake*5;
+  const ox=(Math.random()*2-1)*shake,oy=(Math.random()*2-1)*shake*0.6;
+  const bg=g.createRadialGradient(w/2,h*0.42,40,w/2,h*0.55,Math.max(w,h)*0.75);
+  bg.addColorStop(0,'#26315e');bg.addColorStop(0.55,'#141b38');bg.addColorStop(1,'#090d20');
+  g.fillStyle=bg;g.fillRect(0,0,w,h);
+  const sc=Math.min(w/18.4,h/12.2),cx=w/2+ox,cy=h/2+oy;
+  const X=x=>cx+DX(x)*sc, Y=y=>cy+DY(y)*sc;
+  /* アリーナ床（ゲストの反転表示でも矩形がずれないよう両角から描く） */
+  const rect=(x,y,ww,hh)=>{
+    const x1=X(x),x2=X(x+ww),y1=Y(y),y2=Y(y+hh);
+    g.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));
+  };
+  g.fillStyle='#c9b083';
+  rect(-AX-0.45,-AY-0.45,AX*2+0.9,AY*2+0.9);
+  g.strokeStyle='#00000014';g.lineWidth=1;
+  for(let i=-AX;i<=AX;i++){g.beginPath();g.moveTo(X(i),Y(-AY));g.lineTo(X(i),Y(AY));g.stroke();}
+  for(let i=-AY;i<=AY;i++){g.beginPath();g.moveTo(X(-AX),Y(i));g.lineTo(X(AX),Y(i));g.stroke();}
+  g.strokeStyle='#a68d5f';g.lineWidth=Math.max(2,sc*0.07);
+  g.beginPath();g.arc(cx,cy,sc*1.5,0,7);g.stroke();
+  g.fillStyle='#e09a00';g.font='800 '+Math.round(sc*0.8)+'px sans-serif';
+  g.textAlign='center';g.textBaseline='middle';g.fillText('★',cx,cy);
+  /* 出撃地点 */
+  [[-6.4,'#2f7dff'],[6.4,'#ff4757']].forEach(([x,col])=>{
+    g.fillStyle=col+'44';g.beginPath();g.arc(X(x),Y(0),sc*0.95,0,7);g.fill();
+    g.strokeStyle=col;g.lineWidth=2;g.stroke();
+  });
+  /* 壁 */
+  const wall=(x,y,ww,hh)=>{
+    g.fillStyle='#6f5836';
+    rect(x-ww/2,y-hh/2+0.14,ww,hh);
+    g.fillStyle='#9b8b6d';
+    rect(x-ww/2,y-hh/2,ww,hh);
+    g.strokeStyle='#6f5836';g.lineWidth=2;
+    const x1=X(x-ww/2),x2=X(x+ww/2),y1=Y(y-hh/2),y2=Y(y+hh/2);
+    g.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));
+  };
+  wall(0,-AY-0.28,AX*2+1.1,0.56);wall(0,AY+0.28,AX*2+1.1,0.56);
+  wall(-AX-0.28,0,0.56,AY*2+1.1);wall(AX+0.28,0,0.56,AY*2+1.1);
+  WALLS.forEach(wl=>wall(wl.x,wl.y,wl.w,wl.h));
+  /* 戦車 */
+  const cols={};cols[G.me]=['#2f7dff','#1553b8'];cols[1-G.me]=['#ff4757','#c9183a'];
+  const tank=p=>{
+    const t=G.disp.tanks[p],main=cols[p][0],dark=cols[p][1];
+    const px=X(t.x),py=Y(t.y);
+    const bodyA=flip()?t.body+Math.PI:t.body;
+    const turA=flip()?t.tur+Math.PI:t.tur;
+    g.fillStyle='#0006';g.beginPath();
+    g.ellipse(px+sc*0.08,py+sc*0.16,sc*0.72,sc*0.5,bodyA,0,7);g.fill();
+    g.save();g.translate(px,py);g.rotate(bodyA);
+    g.fillStyle=t.hp<=0?'#3a3a44':'#22304d';
+    [-0.42,0.42].forEach(z=>{
+      g.beginPath();g.roundRect(-sc*0.66,z*sc-sc*0.17,sc*1.32,sc*0.34,sc*0.16);g.fill();
+    });
+    g.fillStyle='#5b6b8c';
+    [-0.42,0.42].forEach(z=>[-0.45,0,0.45].forEach(x=>{
+      g.beginPath();g.arc(x*sc,z*sc,sc*0.11,0,7);g.fill();
+    }));
+    g.fillStyle=t.flash>0.1?'#ffffff':(t.hp<=0?'#55555f':main);
+    g.beginPath();g.roundRect(-sc*0.58,-sc*0.4,sc*1.16,sc*0.8,sc*0.18);g.fill();
+    g.fillStyle=dark;
+    g.beginPath();g.roundRect(sc*0.3,-sc*0.34,sc*0.3,sc*0.68,sc*0.12);g.fill();
+    g.restore();
+    /* 砲塔と砲身 */
+    g.save();g.translate(px,py);g.rotate(turA);
+    const rec=(t.recoil||0)*sc*0.14;
+    g.strokeStyle='#22304d';g.lineWidth=sc*0.17;g.lineCap='round';
+    g.beginPath();g.moveTo(sc*0.1,0);g.lineTo(sc*1.05-rec,0);g.stroke();
+    g.strokeStyle='#3d4c70';g.lineWidth=sc*0.24;
+    g.beginPath();g.moveTo(sc*0.88-rec,0);g.lineTo(sc*1.05-rec,0);g.stroke();
+    if(G.flashT[p]>0){
+      g.fillStyle='#ffd23f';g.beginPath();
+      g.arc(sc*1.22-rec,0,sc*0.3,0,7);g.fill();
+      g.fillStyle='#fff3c4';g.beginPath();
+      g.arc(sc*1.22-rec,0,sc*0.17,0,7);g.fill();
+    }
+    g.fillStyle=t.flash>0.1?'#ffffff':(t.hp<=0?'#44444e':dark);
+    g.beginPath();g.arc(0,0,sc*0.42,0,7);g.fill();
+    g.fillStyle=main;g.beginPath();g.arc(-sc*0.05,0,sc*0.3,0,7);g.fill();
+    g.fillStyle='#ffd23f';g.font='800 '+Math.round(sc*0.34)+'px sans-serif';
+    g.fillText('★',-sc*0.05,sc*0.02);
+    g.restore();
+  };
+  tank(1-G.me);tank(G.me);
+  /* 弾 */
+  for(const b of G.disp.bullets.values()){
+    const px=X(b.x),py=Y(b.y);
+    const grad=g.createRadialGradient(px,py,1,px,py,sc*0.3);
+    grad.addColorStop(0,'#ffffff');grad.addColorStop(0.35,'#ffd23f');
+    grad.addColorStop(1,'#f2672200');
+    g.fillStyle=grad;g.beginPath();g.arc(px,py,sc*0.3,0,7);g.fill();
+    g.fillStyle='#fff3c4';g.beginPath();g.arc(px,py,sc*0.13,0,7);g.fill();
+  }
+  /* パーティクル */
+  for(const p of G.parts){
+    g.globalAlpha=clamp(p.life/p.max,0,1);
+    g.fillStyle=p.col;
+    g.beginPath();g.arc(X(p.x),Y(p.y)-p.z*sc*0.35,p.size*sc,0,7);g.fill();
+  }
+  g.globalAlpha=1;
+}
+function draw(){
+  if(!G)return;
+  if(C3.st==='ready'&&C3.sync3D){C3.sync3D();return;}
+  draw2D();
+}
+/* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
+   importmap で jsDelivr から読み込む。読み込めない・WebGLが使えない環境では
+   Canvas版(draw2D)で表示する。カメラは手前やや上からアリーナ全体を見下ろす。
+   ゲストはシーン全体を180度回して自分の戦車を左に置く。 */
+const C3={st:'idle',arena:null,sync3D:null,aimAt:null,attach:null,
+  use(arena){
+    this.arena=arena;
+    if(this.st==='idle'){this.st='loading';this.load();}
+    if(this.st==='ready'&&this.attach)this.attach(arena);
+  },
+  async load(){
+    try{
+      const T=await import('three');
+      const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+      this.init(T,RoomEnvironment);this.st='ready';
+      if(this.arena&&this.attach)this.attach(this.arena);
+    }catch(e){console.warn('3D off',e);this.st='fail';}
+  },
+  init(T,RoomEnvironment){
+    const R=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+    if(!R.getContext())throw new Error('no webgl');
+    R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+    R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.07;R.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene();sc.background=new T.Color(0x0d1526);
+    sc.fog=new T.Fog(0x0d1526,26,55);
+    const pm=new T.PMREMGenerator(R);
+    sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;sc.environmentIntensity=0.35;
+    const cam=new T.PerspectiveCamera(38,1.5,0.5,120);
+    const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.position.set(-7,15,7);sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);
+    Object.assign(sun.shadow.camera,{left:-13,right:13,top:10,bottom:-10,near:1,far:45});
+    sun.shadow.radius=4;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+    const rim=new T.DirectionalLight(0x8fb7ff,0.8);rim.position.set(8,9,-9);
+    sc.add(sun,rim,new T.HemisphereLight(0xcfe0ff,0x2a2118,0.5));
+    const grp=new T.Group();sc.add(grp);
+    /* 周囲の地面と観客の光 */
+    const floor=new T.Mesh(new T.CircleGeometry(34,48),
+      new T.MeshStandardMaterial({color:0x141c33,roughness:1}));
+    floor.rotation.x=-Math.PI/2;floor.position.y=-0.42;floor.receiveShadow=true;grp.add(floor);
+    {
+      const n=420,pos=new Float32Array(n*3),col=new Float32Array(n*3);
+      const palette=[[1,0.85,0.5],[0.6,0.8,1],[1,0.6,0.7],[0.9,0.9,1],[0.6,1,0.8]];
+      for(let i=0;i<n;i++){
+        const a=Math.random()*Math.PI*2,rad=15+Math.random()*9;
+        pos[i*3]=Math.cos(a)*rad;pos[i*3+1]=0.4+Math.random()*4.5;pos[i*3+2]=Math.sin(a)*rad;
+        const c=palette[i%palette.length],b=0.35+Math.random()*0.65;
+        col[i*3]=c[0]*b;col[i*3+1]=c[1]*b;col[i*3+2]=c[2]*b;
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.BufferAttribute(pos,3));
+      geo.setAttribute('color',new T.BufferAttribute(col,3));
+      grp.add(new T.Points(geo,new T.PointsMaterial({size:0.16,vertexColors:true,
+        transparent:true,opacity:0.85,depthWrite:false})));
+    }
+    /* アリーナ床テクスチャ */
+    const fc=document.createElement('canvas');fc.width=1024;fc.height=640;
+    {const g=fc.getContext('2d'),W=1024,H=640;
+     const X=x=>(x+AX+0.45)/(AX*2+0.9)*W,Y=y=>(y+AY+0.45)/(AY*2+0.9)*H;
+     g.fillStyle='#c9b083';g.fillRect(0,0,W,H);
+     for(let i=0;i<900;i++){
+       g.fillStyle=Math.random()<0.5?'#00000010':'#ffffff12';
+       g.fillRect(Math.random()*W,Math.random()*H,3,3);
+     }
+     g.strokeStyle='#00000016';g.lineWidth=2;
+     for(let i=-AX;i<=AX;i++){g.beginPath();g.moveTo(X(i),Y(-AY));g.lineTo(X(i),Y(AY));g.stroke();}
+     for(let i=-AY;i<=AY;i++){g.beginPath();g.moveTo(X(-AX),Y(i));g.lineTo(X(AX),Y(i));g.stroke();}
+     g.strokeStyle='#a68d5f';g.lineWidth=7;
+     g.beginPath();g.arc(W/2,H/2,88,0,7);g.stroke();
+     g.fillStyle='#e09a00';g.font='800 64px sans-serif';
+     g.textAlign='center';g.textBaseline='middle';g.fillText('★',W/2,H/2+3);
+     [[-6.4,'#2f7dff'],[6.4,'#ff4757']].forEach(([x,col])=>{
+       g.fillStyle=col+'3d';g.beginPath();g.arc(X(x),Y(0),56,0,7);g.fill();
+       g.strokeStyle=col;g.lineWidth=5;g.stroke();
+     });
+     g.strokeStyle='#8a7148';g.lineWidth=10;
+     g.strokeRect(X(-AX),Y(-AY),AX*2/(AX*2+0.9)*W,AY*2/(AY*2+0.9)*H);}
+    const floorTex=new T.CanvasTexture(fc);floorTex.colorSpace=T.SRGBColorSpace;floorTex.anisotropy=8;
+    const baseSide=new T.MeshStandardMaterial({color:0x6f5836,roughness:0.85});
+    const baseTop=new T.MeshStandardMaterial({map:floorTex,roughness:0.8,envMapIntensity:0.35});
+    const base=new T.Mesh(new T.BoxGeometry(AX*2+0.9,0.42,AY*2+0.9),
+      [baseSide,baseSide,baseTop,baseSide,baseSide,baseSide]);
+    base.position.y=-0.21;base.castShadow=true;base.receiveShadow=true;grp.add(base);
+    /* 壁 */
+    const wallM=new T.MeshStandardMaterial({color:0x9b8b6d,roughness:0.75,envMapIntensity:0.4});
+    const capM=new T.MeshStandardMaterial({color:0x6f5836,roughness:0.8});
+    const addWall=(x,y,w,h,height)=>{
+      const m=new T.Mesh(new T.BoxGeometry(w,height,h),wallM);
+      m.position.set(x,height/2,y);m.castShadow=true;m.receiveShadow=true;grp.add(m);
+      const cap=new T.Mesh(new T.BoxGeometry(w+0.1,0.14,h+0.1),capM);
+      cap.position.set(x,height+0.07,y);cap.castShadow=true;grp.add(cap);
+    };
+    addWall(0,-AY-0.28,AX*2+1.1,0.56,0.95);addWall(0,AY+0.28,AX*2+1.1,0.56,0.95);
+    addWall(-AX-0.28,0,0.56,AY*2+1.1,0.95);addWall(AX+0.28,0,0.56,AY*2+1.1,0.95);
+    WALLS.forEach(wl=>addWall(wl.x,wl.y,wl.w,wl.h,1.05));
+    /* 角の塔と外の小物 */
+    const towerM=new T.MeshStandardMaterial({color:0x8a7148,roughness:0.7});
+    const roofM=new T.MeshStandardMaterial({color:0xc9183a,roughness:0.5,envMapIntensity:0.6});
+    [[-AX-0.28,-AY-0.28],[AX+0.28,-AY-0.28],[-AX-0.28,AY+0.28],[AX+0.28,AY+0.28]].forEach(([x,y])=>{
+      const tw=new T.Mesh(new T.CylinderGeometry(0.55,0.65,1.7,18),towerM);
+      tw.position.set(x,0.85,y);tw.castShadow=true;grp.add(tw);
+      const roof=new T.Mesh(new T.ConeGeometry(0.78,0.7,18),roofM);
+      roof.position.set(x,2.05,y);roof.castShadow=true;grp.add(roof);
+    });
+    const barrelM=new T.MeshStandardMaterial({color:0x3d6b4f,roughness:0.55,envMapIntensity:0.5});
+    const crateM=new T.MeshStandardMaterial({color:0xa87f4f,roughness:0.85});
+    [[-10.2,3.4],[-10.2,4.3],[10.2,-3.4],[10.2,-4.3],[-4,7.2],[4,-7.2]].forEach(([x,y],i)=>{
+      const b=new T.Mesh(new T.CylinderGeometry(0.42,0.42,0.95,16),barrelM);
+      b.position.set(x,0.05,y);b.castShadow=true;grp.add(b);
+      const cr=new T.Mesh(new T.BoxGeometry(0.9,0.9,0.9),crateM);
+      cr.position.set(x+(i%2?1.1:-1.1),0.03,y+0.4);cr.rotation.y=i*0.7;
+      cr.castShadow=true;grp.add(cr);
+    });
+    /* 戦車（おもちゃ風）。+x（砲身方向）を向いて作る */
+    function makeTank(main,dark){
+      const p=new T.Group();
+      const mat=new T.MeshStandardMaterial({color:main,roughness:0.32,envMapIntensity:0.75});
+      const darkM=new T.MeshStandardMaterial({color:dark,roughness:0.38,envMapIntensity:0.65});
+      const trackM=new T.MeshStandardMaterial({color:0x22304d,roughness:0.7});
+      const wheelM=new T.MeshStandardMaterial({color:0x5b6b8c,roughness:0.45,envMapIntensity:0.6});
+      const metalM=new T.MeshStandardMaterial({color:0x3d4c70,roughness:0.35,envMapIntensity:0.8});
+      const goldM=new T.MeshStandardMaterial({color:0xffd23f,roughness:0.3,envMapIntensity:0.9});
+      const wheels=[];
+      for(const sz of[-1,1]){
+        const track=new T.Mesh(new T.BoxGeometry(1.34,0.42,0.34),trackM);
+        track.position.set(0,0.23,sz*0.43);track.castShadow=true;p.add(track);
+        for(const wx of[-0.46,0,0.46]){
+          const wheel=new T.Mesh(new T.CylinderGeometry(0.17,0.17,0.38,18),wheelM);
+          wheel.rotation.x=Math.PI/2;wheel.position.set(wx,0.23,sz*0.43);
+          wheel.castShadow=true;p.add(wheel);wheels.push(wheel);
+          const hub=new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,12),goldM);
+          hub.rotation.x=Math.PI/2;hub.position.set(wx,0.23,sz*0.43);p.add(hub);
+        }
+      }
+      const hull=new T.Mesh(new T.BoxGeometry(1.18,0.4,0.82),mat);
+      hull.position.y=0.56;hull.castShadow=true;p.add(hull);
+      const nose=new T.Mesh(new T.BoxGeometry(0.42,0.34,0.78),darkM);
+      nose.position.set(0.62,0.5,0);nose.rotation.z=-0.42;nose.castShadow=true;p.add(nose);
+      const skirt=new T.Mesh(new T.BoxGeometry(1.24,0.12,0.92),darkM);
+      skirt.position.y=0.4;skirt.castShadow=true;p.add(skirt);
+      const lightM=new T.MeshStandardMaterial({color:0xfff3c4,emissive:0xffd23f,emissiveIntensity:0.9});
+      for(const sz of[-1,1]){
+        const li=new T.Mesh(new T.SphereGeometry(0.075,12,10),lightM);
+        li.position.set(0.66,0.62,sz*0.28);p.add(li);
+      }
+      const turret=new T.Group();turret.position.y=0.78;p.add(turret);
+      const dome=new T.Mesh(new T.SphereGeometry(0.46,28,20),darkM);
+      dome.scale.set(1.05,0.62,0.95);dome.position.y=0.1;dome.castShadow=true;turret.add(dome);
+      const hatch=new T.Mesh(new T.CylinderGeometry(0.2,0.23,0.14,20),mat);
+      hatch.position.set(-0.08,0.36,0);hatch.castShadow=true;turret.add(hatch);
+      const star=new T.Mesh(new T.CircleGeometry(0.13,5),goldM);
+      star.rotation.x=-Math.PI/2;star.position.set(-0.08,0.44,0);turret.add(star);
+      const barrelG=new T.Group();barrelG.position.set(0.3,0.16,0);turret.add(barrelG);
+      const mantlet=new T.Mesh(new T.BoxGeometry(0.3,0.34,0.4),mat);
+      mantlet.castShadow=true;barrelG.add(mantlet);
+      const barrel=new T.Mesh(new T.CylinderGeometry(0.085,0.1,0.95,16),metalM);
+      barrel.rotation.z=-Math.PI/2;barrel.position.x=0.55;barrel.castShadow=true;barrelG.add(barrel);
+      const muzzle=new T.Mesh(new T.CylinderGeometry(0.13,0.13,0.24,16),trackM);
+      muzzle.rotation.z=-Math.PI/2;muzzle.position.x=1.0;muzzle.castShadow=true;barrelG.add(muzzle);
+      const flash=new T.Mesh(new T.SphereGeometry(0.3,14,10),
+        new T.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:0.95}));
+      flash.position.x=1.3;flash.visible=false;barrelG.add(flash);
+      const antenna=new T.Mesh(new T.CylinderGeometry(0.016,0.016,0.85,6),trackM);
+      antenna.position.set(-0.42,0.65,-0.3);antenna.rotation.z=0.16;turret.add(antenna);
+      const tip=new T.Mesh(new T.SphereGeometry(0.055,10,8),
+        new T.MeshStandardMaterial({color:0xff4757,emissive:0xff4757,emissiveIntensity:0.7}));
+      tip.position.set(-0.49,1.07,-0.3);turret.add(tip);
+      return{grp:p,turret,barrelG,flash,wheels,mats:[mat,darkM],main,dark};
+    }
+    const tankModels=[makeTank(0x2f7dff,0x1553b8),makeTank(0xff4757,0xc9183a)];
+    tankModels.forEach(m=>grp.add(m.grp));
+    let coloredMe=-1;
+    /* 弾プール */
+    const bulletPool=[];
+    for(let i=0;i<24;i++){
+      const m=new T.Mesh(new T.SphereGeometry(0.15,16,12),
+        new T.MeshStandardMaterial({color:0xffb020,emissive:0xf26722,emissiveIntensity:1.6,roughness:0.3}));
+      m.visible=false;m.castShadow=true;grp.add(m);bulletPool.push(m);
+    }
+    /* パーティクルプール */
+    const partPool=[];
+    for(let i=0;i<160;i++){
+      const m=new T.Mesh(new T.BoxGeometry(1,1,1),
+        new T.MeshBasicMaterial({color:0xffffff,transparent:true}));
+      m.visible=false;grp.add(m);partPool.push(m);
+    }
+    this.attach=arena=>{
+      const old=arena.querySelector('canvas');
+      if(old&&old!==R.domElement)old.replaceWith(R.domElement);
+      else if(!arena.contains(R.domElement))arena.prepend(R.domElement);
+    };
+    const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
+    this.aimAt=(clientX,clientY,arena)=>{
+      const r=arena.getBoundingClientRect();
+      if(r.width<10)return null;
+      const nx=(clientX-r.left)/r.width*2-1,ny=-((clientY-r.top)/r.height*2-1);
+      ray.setFromCamera(new T.Vector2(nx,ny),cam);
+      if(!ray.ray.intersectPlane(plane,hit))return null;
+      const local=grp.worldToLocal(hit.clone());
+      return{x:local.x,y:local.z};
+    };
+    this.sync3D=()=>{
+      if(!G||!G.els.arena)return;
+      const arena=G.els.arena;
+      if(!arena.contains(R.domElement))this.attach(arena);
+      const w=arena.clientWidth,h=arena.clientHeight;
+      if(w<10||h<10)return;
+      const dpr=Math.min(devicePixelRatio||1,1.5);
+      if(R.domElement.width!==Math.round(w*dpr)||R.domElement.height!==Math.round(h*dpr))
+        R.setSize(w,h,false);
+      grp.rotation.y=flip()?Math.PI:0;
+      /* 自分は青、相手は赤 */
+      if(coloredMe!==G.me){
+        coloredMe=G.me;
+        const cols=[[0x2f7dff,0x1553b8],[0xff4757,0xc9183a]];
+        tankModels.forEach((m,p)=>{
+          const c=cols[p===G.me?0:1];
+          m.mats[0].color.setHex(c[0]);m.mats[1].color.setHex(c[1]);
+          m.main=c[0];m.dark=c[1];
+        });
+      }
+      const now=performance.now()/1000;
+      for(let p=0;p<2;p++){
+        const t=G.disp.tanks[p],m=tankModels[p];
+        const bob=(t.moving||0)*Math.abs(Math.sin(now*16+p*2))*0.035;
+        m.grp.position.set(t.x,bob,t.y);
+        m.grp.rotation.y=-t.body;
+        m.grp.rotation.z=t.hp<=0?0.16:0;
+        m.turret.rotation.y=-(t.tur-t.body);
+        m.barrelG.position.x=0.3-(t.recoil||0)*0.16;
+        m.flash.visible=G.flashT[p]>0;
+        if(m.flash.visible){
+          const s=0.8+Math.random()*0.7;m.flash.scale.set(s*1.5,s,s);
+        }
+        m.wheels.forEach(wh=>{wh.rotation.y+=(t.moving||0)*0.35;});
+        const flash=t.flash>0.08;
+        m.mats.forEach(mt=>{
+          mt.emissive.setHex(flash?0xffffff:(t.hp<=0?0x111111:0x000000));
+          mt.emissiveIntensity=flash?0.85:1;
+        });
+      }
+      let bi=0;
+      for(const b of G.disp.bullets.values()){
+        if(bi>=bulletPool.length)break;
+        const m=bulletPool[bi++];
+        m.visible=true;
+        m.position.set(b.x,0.95,b.y);
+        m.rotation.y=-Math.atan2(b.vy,b.vx);
+        m.scale.set(1.9,0.85,0.85);
+      }
+      for(;bi<bulletPool.length;bi++)bulletPool[bi].visible=false;
+      let pi=0;
+      for(const p of G.parts){
+        if(pi>=partPool.length)break;
+        const m=partPool[pi++];
+        m.visible=true;
+        m.position.set(p.x,p.z,p.y);
+        m.scale.setScalar(p.size*1.6);
+        m.material.color.set(p.col);
+        m.material.opacity=clamp(p.life/p.max,0,1);
+        m.rotation.set(now*4+pi,now*3,0);
+      }
+      for(;pi<partPool.length;pi++)partPool[pi].visible=false;
+      /* カメラ: アリーナ全体が入る距離を縦横比から決める */
+      const aspect=w/h;
+      cam.aspect=aspect;
+      const dist=17.1*Math.pow(Math.max(1,1.52/aspect),0.92);
+      const shake=G.shake*0.14;
+      cam.position.set((Math.random()*2-1)*shake,dist*0.84+(Math.random()*2-1)*shake*0.5,dist*0.545);
+      cam.lookAt(0,0,0.35);
+      cam.updateProjectionMatrix();
+      R.render(sc,cam);
+    };
+  }
+};
+const CFG={
+  id:'vstank',
+  newState(){
+    const target=clamp(+(Kit.opt('wins')||3),1,5);
+    const s={turn:1,over:false,win:null,gid:Math.random().toString(36).slice(2),
+      phase:'intro',phaseT:1.5,round:1,target,scores:[0,0],
+      tanks:[newTank(0),newTank(1)],bullets:[],timeLeft:ROUND_SEC,fightT:0,
+      input:[{mx:0,my:0,aim:null,rot:0,fire:false},{mx:0,my:0,aim:null,rot:0,fire:false}],
+      shots:[0,0],hits:[0,0],countShown:2,lastRoundWinner:null,endReason:'',
+      ev:{shot:0,bounce:0,hit:0,boom:0,roundWin:0,beep:0,start:0},
+      lastShot:null,lastHit:null,lastBounce:null,lastBoom:null};
+    resetRound(s);
+    return s;
+  },
+  apply(s,p,m){
+    s.turn=1;
+    if(!m)return false;
+    if(p===1&&m.k==='in'){
+      /* ゲストの画面方向をワールド方向へ直す（狙いはワールド角度のまま） */
+      s.input[1]={mx:clamp(-(+m.mx||0),-1,1),my:clamp(-(+m.my||0),-1,1),
+        aim:(typeof m.aim==='number'&&isFinite(m.aim))?m.aim:null,
+        rot:clamp(+m.rot||0,-1,1),fire:!!m.fire};
+      return false; /* 同期はホストの定期送信に任せる */
+    }
+    if(m.k==='sync'&&p===0)return true;
+    return false;
+  },
+  cpuMove(){return null;}, /* CPUはローカル物理で駆動する */
+  status(s,me,mode){
+    const opp=mode==='cpu'?'CPU':oppName();
+    const sc=s.scores[me]+' - '+s.scores[1-me]+'・体力 '+
+      Math.ceil(s.tanks[me].hp)+' - '+Math.ceil(s.tanks[1-me].hp);
+    if(s.phase==='over'){
+      if(s.win===-1)return'引き分け（'+sc+'）';
+      return(s.win===me?'あなたの勝ち！':opp+'の勝ち')+'（'+sc+'）';
+    }
+    if(s.phase==='intro')return'ラウンド'+s.round+'、まもなく開始（'+sc+'）';
+    if(s.phase==='roundEnd'){
+      const w=s.lastRoundWinner;
+      const t=w===-1?'引き分けのラウンド':w===-2?'両方撃破！':
+        w===me?'撃破！1勝ゲット':opp+'に撃破された…';
+      return t+'（'+sc+'）';
+    }
+    const sec=Math.max(0,Math.ceil(s.timeLeft));
+    return'残り'+sec+'秒。壁の反射も使って狙おう（'+sc+'）';
+  },
+  result(s,me,mode){
+    const opp=mode==='cpu'?'CPU':oppName();
+    const acc=s.shots[me]?Math.round(s.hits[me]/s.shots[me]*100):0;
+    const dt='スコア <b>'+s.scores[me]+'</b> - <b>'+s.scores[1-me]+'</b>（先取'+s.target+'勝）'+
+      '<br>命中 '+s.hits[me]+'発／'+s.shots[me]+'発（'+acc+'%）';
+    if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
+    if(s.win===me)return{kind:'win',title:'あなたの勝ち！',detail:dt};
+    return{kind:'lose',title:opp+'の勝ち',detail:dt};
+  },
+  resultDelay:1700,
+  onMenu(){
+    if(G){cancelAnimationFrame(G.raf);G=null;}
+    builtRound=-1;
+  },
+  render(el,s,me,mode){
+    if(s.phase==='over')s.over=true;
+    if(!G||builtRound!==Kit.round||G.s.gid!==s.gid){
+      builtRound=Kit.round;
+      if(G)cancelAnimationFrame(G.raf);
+      G=newRuntime(s,me,mode,el);
+      buildBoard(el,s,me,mode);
+      G.last=0;G.raf=requestAnimationFrame(loop);
+    }
+    G.s=s;G.me=me;G.mode=mode;
+    G.speedMul=[1,mode==='cpu'?CPUCFG[level()].speed:1];
+    countResult();
+    hud();
+  }
+};
+GameApp(CFG);
+Kit.option('wins','先取',[[2,'2勝'],[3,'3勝'],[5,'5勝']],3);
+/* スタート画面の番号バッジ（shared/start.js の表に未登録のため、このゲーム側で足す） */
+(function(){
+  const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
+  if(top&&h1&&!top.querySelector('.start-num')){
+    const n=document.createElement('span');n.className='start-num';n.textContent='49';
+    top.insertBefore(n,h1);
+    const p=document.createElement('div');p.className='start-players';
+    p.innerHTML='<span>👤</span><span class="cpu">🤖</span>';
+    top.appendChild(p);
+  }
+})();
+window.__vt={get G(){return G;},stepPhysics,simulate,cpuThink,CPUCFG,C3,stats,WALLS,los};
+</script>
+</body>
+</html>

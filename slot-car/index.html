@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/gate.js?v=4"></script>
+<meta name="theme-color" content="#0e1222">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23e2342b%27/%3E%3Ccircle cx=%2732%27 cy=%2772%27 r=%2714%27 fill=%27%23171a1f%27/%3E%3Ccircle cx=%2772%27 cy=%2772%27 r=%2714%27 fill=%27%23171a1f%27/%3E%3Crect x=%2718%27 y=%2738%27 width=%2764%27 height=%2724%27 rx=%2710%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<title>スロットカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<link rel="stylesheet" href="../shared/start.css?v=5">
+<style>
+:root{--accent:#ff5d47;--accent2:#d92c1a;--accent-ink:#fff;--w:1180px}
+/* ===== プレイ画面はコース主役（PC前提・横長。スマホは縦積み縮小対応） ===== */
+body:not(.menu){padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+body:not(.menu) main{width:100%}
+body:not(.menu) .top{height:42px;width:min(1280px,100%)}
+body:not(.menu) .top .ib{width:38px;height:38px;border-radius:12px}
+body:not(.menu) .top h1{font-size:19px}
+body:not(.menu) #status{width:min(1280px,100%);min-height:36px;margin:4px auto 8px;padding:6px 14px;font-size:14px}
+body:not(.menu) .panel{margin-top:8px}
+body:not(.menu) .panel button{min-height:44px;padding:0 18px}
+body:not(.menu) .scorebar{width:min(1280px,100%)}
+.sc-layout{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(1280px,100%);margin:0 auto}
+.sc-stage{position:relative;width:100%;aspect-ratio:1.52;border-radius:20px;overflow:hidden;
+  background:linear-gradient(180deg,#8fd0e8,#cdeffd 55%,#7dbb63);box-shadow:var(--shadow),inset 0 0 0 2px #ffffff2a;
+  touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+.sc-stage canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.sc-msg{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;
+  font-size:clamp(34px,8vw,64px);font-weight:800;color:#fff;white-space:nowrap;text-align:center;
+  text-shadow:0 4px 0 #0007,0 0 28px #d92c1a;display:none}
+.sc-msg.pop{display:block;animation:scpop .45s var(--spring)}
+@keyframes scpop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}}
+.sc-lap{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;background:#10141fcc;color:#fff;
+  border-radius:12px;padding:6px 12px;font-weight:800;font-size:15px}
+.sc-lap small{display:block;font-size:11px;color:#ffd23f;font-weight:700}
+.sc-warn{position:absolute;right:12px;top:10px;z-index:4;pointer-events:none;background:#d92c1a;color:#fff;
+  border-radius:12px;padding:7px 13px;font-weight:800;font-size:15px;display:none;animation:scwarn .28s infinite alternate}
+@keyframes scwarn{from{transform:scale(1)}to{transform:scale(1.09)}}
+.winbanner{position:absolute;inset:0;display:grid;place-items:center;z-index:6;pointer-events:none}
+.winbanner div{font-size:clamp(32px,7vw,58px);font-weight:800;color:#fff;text-shadow:0 4px 0 #0007,0 0 34px var(--accent2);animation:scpop .55s var(--spring)}
+.sc-side{display:flex;flex-direction:column;gap:8px;width:100%}
+.sc-stand{border-radius:16px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.sc-stand h3{margin:0;padding:8px 14px 2px;font-size:13px;color:var(--sub)}
+.sc-row{display:flex;align-items:center;gap:9px;padding:7px 14px;font-weight:800;font-size:14px;border-top:1px solid #ffffff10}
+.sc-row .rk{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#0006;color:#fff;font-size:15px}
+.sc-row.r1 .rk{background:#ffb020;color:#3a2400}
+.sc-row .dot{flex:none;width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 2px #ffffff55}
+.sc-row .av{flex:none;width:30px;height:30px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#0005;font-size:16px}
+.sc-row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-row .nm small{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.sc-row .gap{font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
+.sc-row.me{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.sc-gauge{border-radius:16px;background:var(--surface);border:1px solid var(--line);padding:10px 14px}
+.sc-gauge .lb{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);font-weight:800;margin-bottom:6px}
+.sc-gauge .lb b{white-space:nowrap;font-size:20px;color:#fff;font-variant-numeric:tabular-nums}
+.sc-bar{position:relative;height:18px;border-radius:99px;background:#0007;overflow:hidden}
+.sc-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#3ddc97,#ffd23f 65%,#ff5d47);transition:width .05s linear}
+.sc-bar .lim{position:absolute;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 6px #000;border-radius:2px}
+.sc-pedal{border:0;border-radius:20px;min-height:92px;width:100%;cursor:pointer;color:#fff;font:inherit;
+  font-size:24px;font-weight:800;letter-spacing:.08em;touch-action:none;-webkit-user-select:none;user-select:none;
+  background:radial-gradient(circle at 50% 18%,#ff9a86,#e2342b 62%,#b51f14);
+  box-shadow:0 8px 0 #7c130c,0 16px 30px #0007}
+.sc-pedal small{display:block;font-size:12px;font-weight:700;opacity:.9;letter-spacing:0}
+.sc-pedal.on{transform:translateY(6px);box-shadow:0 2px 0 #7c130c,0 8px 18px #0007;
+  background:radial-gradient(circle at 50% 18%,#ffd23f,#ff7a1a 62%,#d92c1a)}
+.sc-tip{text-align:center;font-size:12px;color:var(--mute);line-height:1.65;font-weight:700}
+.lobby{border-radius:28px;padding:28px 22px;text-align:center;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);width:min(560px,100%);margin:0 auto}
+.lobby h3{margin:0 0 6px;font-size:22px}
+.lobby .seats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.lobby .seat{padding:14px;border-radius:16px;background:#0004;border:1px solid var(--line);font-weight:800}
+.lobby .seat small{display:block;color:var(--sub);font-weight:700;margin-top:2px}
+.lobby .seat.me{border-color:var(--accent)}
+.hw-extra{margin-top:14px;border-top:1px solid #17302c22;padding-top:12px}
+.hw-seats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.hw-seats span{background:#eef6f4;border-radius:10px;padding:7px 4px;font-size:12px;font-weight:800;color:#33514d}
+.hw-seats span.in{background:#d9f2e4;color:#14532d}
+.hw-start{width:100%;border:0;border-radius:999px;min-height:50px;font-weight:800;font-size:16px;cursor:pointer;background:#17302c;color:#fff;box-shadow:0 6px 16px #0003}
+body.menu .start-players span{width:38px;height:38px;font-size:19px}
+@media (max-width:767px){body.menu .start-players span{width:28px;height:28px;font-size:14px;border-width:2px}
+  .sc-stage{aspect-ratio:1.18}.sc-pedal{min-height:104px;font-size:27px}}
+/* ===== PC横長レイアウト ===== */
+@media (min-width:901px){
+  .sc-layout{display:grid;grid-template-columns:minmax(0,1fr) 302px;align-items:start;column-gap:18px}
+  .sc-stage{width:min(100%,calc((100dvh - 196px)*1.52));justify-self:center}
+  .sc-side{gap:12px}
+  .sc-row{padding:9px 14px;font-size:15px}
+  .sc-pedal{min-height:118px;font-size:27px}
+  .sc-tip{text-align:left}
+}
+</style>
+</head>
+<body class="menu">
+<header class="top"><a class="ib" href="../" aria-label="ゲームメニューへ">‹</a><h1>スロットカー</h1><button class="ib" id="rulesBtn" aria-label="遊び方">?</button></header>
+<main>
+<section class="hero">
+ <div class="art"><svg viewBox="0 0 200 200" role="img" aria-label="スロットカーのコースと車">
+  <defs><linearGradient id="scg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4048"/><stop offset="1" stop-color="#22262c"/></linearGradient></defs>
+  <rect x="6" y="26" width="188" height="148" rx="20" fill="#79b45c"/>
+  <rect x="6" y="26" width="188" height="148" rx="20" fill="none" stroke="#5d9243" stroke-width="4"/>
+  <path d="M38 128 C20 96 34 52 72 46 C104 41 122 62 148 56 C176 50 188 78 176 104 C164 130 128 124 104 138 C76 154 48 156 38 128 Z"
+        fill="none" stroke="#e8e4da" stroke-width="30" stroke-linecap="round"/>
+  <path d="M38 128 C20 96 34 52 72 46 C104 41 122 62 148 56 C176 50 188 78 176 104 C164 130 128 124 104 138 C76 154 48 156 38 128 Z"
+        fill="none" stroke="url(#scg)" stroke-width="24" stroke-linecap="round"/>
+  <path d="M38 128 C20 96 34 52 72 46 C104 41 122 62 148 56 C176 50 188 78 176 104 C164 130 128 124 104 138 C76 154 48 156 38 128 Z"
+        fill="none" stroke="#f5f2e8" stroke-width="2.4" stroke-dasharray="9 8"/>
+  <g transform="translate(66 44) rotate(-8)">
+    <rect x="-26" y="-11" width="52" height="22" rx="9" fill="#e2342b"/>
+    <rect x="-26" y="-11" width="52" height="8" rx="4" fill="#ff7a5c"/>
+    <path d="M-10 -10 L-2 -19 L14 -19 L20 -10 Z" fill="#26303c"/>
+    <rect x="-30" y="-16" width="7" height="32" rx="3" fill="#26303c"/>
+    <circle cx="-15" cy="12" r="7" fill="#171a1f"/><circle cx="-15" cy="12" r="3" fill="#cfd8e6"/>
+    <circle cx="16" cy="12" r="7" fill="#171a1f"/><circle cx="16" cy="12" r="3" fill="#cfd8e6"/>
+    <rect x="-4" y="-11" width="8" height="22" fill="#fff"/>
+  </g>
+  <g transform="translate(158 96) rotate(38) scale(.82)">
+    <rect x="-26" y="-11" width="52" height="22" rx="9" fill="#2f7dff"/>
+    <path d="M-10 -10 L-2 -19 L14 -19 L20 -10 Z" fill="#26303c"/>
+    <rect x="-30" y="-16" width="7" height="32" rx="3" fill="#26303c"/>
+    <circle cx="-15" cy="12" r="7" fill="#171a1f"/><circle cx="-15" cy="12" r="3" fill="#cfd8e6"/>
+    <circle cx="16" cy="12" r="7" fill="#171a1f"/><circle cx="16" cy="12" r="3" fill="#cfd8e6"/>
+    <rect x="-4" y="-11" width="8" height="22" fill="#fff"/>
+  </g>
+  <g transform="translate(52 140) rotate(-24) scale(.72)">
+    <rect x="-26" y="-11" width="52" height="22" rx="9" fill="#ffb020"/>
+    <path d="M-10 -10 L-2 -19 L14 -19 L20 -10 Z" fill="#26303c"/>
+    <circle cx="-15" cy="12" r="7" fill="#171a1f"/><circle cx="16" cy="12" r="7" fill="#171a1f"/>
+    <rect x="-4" y="-11" width="8" height="22" fill="#fff"/>
+  </g>
+ </svg></div>
+ <h2>スロットカー</h2><p class="tag">アクセルを押しっぱなしで加速、コーナー前で離して減速。<br>速すぎるとコースアウト！ 3周先着の4台レース。</p>
+ <div id="opts" class="opts"></div>
+</section>
+<div id="status"></div>
+<div id="board"></div>
+<div id="panel" class="panel"></div>
+</main>
+<template id="rules">
+<p>1〜4人用（CPU補充・オンライン最大4人）。溝（スロット）に沿って走るミニカー4台で、<b>3周</b>のレースをします。ハンドル操作はなく、<b>アクセルの押し引きだけ</b>が腕の見せどころです。</p>
+<h4>操作</h4>
+<ul>
+<li><b>アクセル</b>: Space／↑／Wキーを押しっぱなし、または画面の<b>アクセルボタン</b>やコースを押しっぱなし。離すとブレーキがかかって減速します。</li>
+<li>スタートのカウントダウン（3・2・1・GO！）が終わるまでは動きません。</li>
+</ul>
+<h4>ルール</h4>
+<ul>
+<li>コーナーは曲がりがきついほど<b>限界速度</b>が低くなります。ゲージの白い線が今のコーナーの限界の目安で、超えたまま突っ込むと<b>コースアウト</b>して数秒止まります（車がコース脇へ飛んでいきます）。</li>
+<li>限界に近づくと「⚠ コーナー！」と出て車が震えます。コーナー手前でアクセルを離して、出口で踏み直すのがコツです。</li>
+<li>3周走り切った順に順位が確定します。1位がゴールしてからしばらく経つと、残りはその時点の順位で確定します。</li>
+<li>CPUのつよさはスタート画面で選べます。オンラインでは部屋を作った人の設定で、空き席にはCPUが入ります。</li>
+</ul>
+<h4>コツ</h4>
+<ul>
+<li>直線は全開、コーナーは「離して、曲がり切ったら踏む」。コースアウト1回で数秒ロスするので、攻めすぎ注意。</li>
+<li>内側のレーンの車も外側の車も速さは同じ。自分の車の色と順位表を見失わないようにね。</li>
+</ul>
+</template>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script src="../shared/kit.js"></script>
+<script src="../shared/start.js?v=4"></script>
+<script src="../shared/player.js?v=2"></script>
+<script>
+/* スロットカー: 1〜4人用リアルタイムレース（ルール自作）。
+   車は溝に沿って自動で進み、操作はアクセル（押しっぱなし/離す）だけ。
+   コーナーの曲率から限界速度を決め、超えるとコースアウトして復帰待ちになる。
+   判定はホスト（CPU対戦では自分）が行い、ゲストはアクセル入力だけ送る。
+   同期は約15回/秒、ゲスト側で補間表示する。空き席はCPUが入る。
+   Three.js r170（MIT License, (c) 2010-2024 three.js authors）を表示に使い、
+   WebGL/CDN が使えないときは Canvas 2D の真上表示に切り替える。 */
+const LAPS=3,SEATS=4;
+const COL=['#e2342b','#2f7dff','#ffb020','#12b76a'];
+const COLN=['赤','青','黄','緑'];
+const LANE=[-1.32,-0.44,0.44,1.32];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const levelOf=()=>clamp(+(localStorage.getItem('game-level')||1),0,2);
+const CPUCFG=[
+  {top:14.6,margin:0.84,mistake:0.22,boost:0.26,accel:9.5},   /* やさしい */
+  {top:16.6,margin:0.93,mistake:0.06,boost:0.17,accel:10.5},  /* ふつう */
+  {top:18.4,margin:0.995,mistake:0.015,boost:0.09,accel:11.5},/* つよい */
+];
+const HUMAN={top:19.2,accel:11.5,brake:17};
+function stats(){try{const s=JSON.parse(localStorage.getItem('slotcar-stats')||'{}');
+  return{races:s.races|0,wins:s.wins|0,podiums:s.podiums|0};}catch(e){return{races:0,wins:0,podiums:0};}}
+
+/* ---------- コース形状（自作の閉ループ） ---------- */
+const CTRL=[[-6,9.8],[3.5,9.3],[11.5,7.6],[16,2.5],[13.5,-3],[6.5,-2.2],[2.5,-6.2],[-3.5,-4.6],[-8.5,-8.2],[-14.5,-6],[-16.8,-0.5],[-13.5,7.5]];
+const TRK=(()=>{ /* Catmull-Rom で閉曲線をサンプリングし、弧長・曲率・限界速度を求める */
+  const N=720,pts=[];
+  const P=i=>CTRL[(i%CTRL.length+CTRL.length)%CTRL.length];
+  for(let i=0;i<N;i++){
+    const u=i/N*CTRL.length,k=Math.floor(u),f=u-k;
+    const p0=P(k-1),p1=P(k),p2=P(k+1),p3=P(k+2),f2=f*f,f3=f2*f;
+    const cr=(a,b,c,d)=>0.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f2+(-a+3*b-3*c+d)*f3);
+    pts.push([cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1])]);
+  }
+  const seg=[],cum=[0];
+  for(let i=0;i<N;i++){const a=pts[i],b=pts[(i+1)%N];
+    seg.push(Math.hypot(b[0]-a[0],b[1]-a[1]));cum.push(cum[i]+seg[i]);}
+  const L=cum[N],tan=[],nor=[],lim=[];
+  for(let i=0;i<N;i++){
+    const a=pts[(i-2+N)%N],b=pts[(i+2)%N];
+    let tx=b[0]-a[0],tz=b[1]-a[1];const m=Math.hypot(tx,tz)||1;tx/=m;tz/=m;
+    tan.push([tx,tz]);nor.push([-tz,tx]);
+  }
+  for(let i=0;i<N;i++){ /* 曲率: 前後 ±6 点の接線角度差 / 距離 */
+    const a=tan[(i-6+N)%N],b=tan[(i+6)%N];
+    const cross=a[0]*b[1]-a[1]*b[0],dot=a[0]*b[0]+a[1]*b[1];
+    const dAng=Math.abs(Math.atan2(cross,dot));
+    const dist=(cum[i+6> N?N:i+6]-cum[Math.max(0,i-6)])||1;
+    const kappa=dAng/Math.max(0.6,dist);
+    lim.push(clamp(Math.sqrt(30/Math.max(kappa,0.001)),6.2,22));
+  }
+  /* 限界速度を平滑化（急な変化で理不尽に飛ばないように） */
+  for(let pass=0;pass<3;pass++){
+    const src=lim.slice();
+    for(let i=0;i<N;i++)lim[i]=(src[(i-2+N)%N]+src[(i-1+N)%N]*2+src[i]*3+src[(i+1)%N]*2+src[(i+2)%N])/9;
+  }
+  function at(s){ /* 弧長 s の位置・接線・法線・限界速度 */
+    s=((s%L)+L)%L;
+    let lo=0,hi=N;while(lo<hi){const mid=(lo+hi)>>1;if(cum[mid+1]<s)lo=mid+1;else hi=mid;}
+    const i=lo,f=seg[i]>0?(s-cum[i])/seg[i]:0,j=(i+1)%N;
+    const mix=(a,b)=>a+(b-a)*f;
+    return{x:mix(pts[i][0],pts[j][0]),z:mix(pts[i][1],pts[j][1]),
+      tx:mix(tan[i][0],tan[j][0]),tz:mix(tan[i][1],tan[j][1]),
+      nx:mix(nor[i][0],nor[j][0]),nz:mix(nor[i][1],nor[j][1]),
+      lim:mix(lim[i],lim[j])};
+  }
+  function limAhead(s,dist){ /* dist 先までの最小限界速度（ブレーキ判断用） */
+    let m=99;const steps=Math.max(2,Math.round(dist/1.2));
+    for(let k=0;k<=steps;k++)m=Math.min(m,at(s+dist*k/steps).lim);
+    return m;
+  }
+  return{pts,N,L,at,limAhead,minLim:Math.min(...lim),maxLim:Math.max(...lim)};
+})();
+
+/* ---------- レースシミュレーション（描画と分離。自動検証でも使う） ---------- */
+function newRace(seats,level,seed){
+  let rngState=(seed==null?(Math.random()*1e9|0):seed)>>>0||1;
+  const rng=()=>{rngState=(rngState*1664525+1013904223)>>>0;return rngState/4294967296;};
+  const cars=[0,1,2,3].map(p=>({
+    p,prog:-2.4-p*1.6,v:0,off:0,offSide:1,fin:0,rank:0,lap:0,
+    skill:0.97+rng()*0.06,mistakeT:0,think:rng()*0.2,deslots:0,lastLapT:0,bestLap:0,
+  }));
+  return{seats:seats.slice(),level,cars,phase:'count',t:0,cd:3.6,over:false,
+    win:null,ranks:[],firstFinT:0,ev:[],evSeq:0,rng};
+}
+function raceOrder(s){
+  return s.cars.slice().sort((a,b)=>{
+    if(a.fin&&b.fin)return a.fin-b.fin;
+    if(a.fin)return-1;if(b.fin)return 1;
+    return b.prog-a.prog;});
+}
+function pushEv(s,kind,p){s.ev.push({seq:++s.evSeq,kind,p});if(s.ev.length>24)s.ev.splice(0,s.ev.length-24);}
+function cpuThrottle(s,c,dt){
+  const cfg=CPUCFG[s.level];
+  c.think-=dt;
+  if(c.think<=0){ /* たまに攻めすぎる（難易度で頻度が変わる） */
+    c.think=0.9+s.rng()*1.4;
+    if(c.mistakeT<=0&&s.rng()<cfg.mistake)c.mistakeT=0.7+s.rng()*0.7;
+  }
+  if(c.mistakeT>0)c.mistakeT-=dt;
+  const margin=cfg.margin*c.skill+(c.mistakeT>0?cfg.boost:0);
+  /* 先の限界速度から「今出してよい速度」をブレーキ距離で逆算 */
+  let allow=cfg.top*c.skill;
+  for(let d=1;d<=24;d+=1.5){
+    const lim=TRK.at(c.prog+d).lim*margin;
+    allow=Math.min(allow,Math.sqrt(lim*lim+2*13*Math.max(0,d-1)));
+  }
+  return c.v<allow-0.15?1:0;
+}
+function stepRace(s,inputs,dt){
+  if(s.over)return;
+  if(s.phase==='count'){
+    s.cd-=dt;
+    if(s.cd<=0){s.phase='run';pushEv(s,'go',-1);}
+    return;
+  }
+  s.t+=dt;
+  for(const c of s.cars){
+    if(c.fin)continue;
+    if(c.off>0){ /* コースアウト復帰待ち */
+      c.off-=dt;c.v=0;
+      if(c.off<=0){c.off=0;pushEv(s,'back',c.p);}
+      continue;
+    }
+    const isCpu=s.seats[c.p]==='cpu';
+    const th=isCpu?cpuThrottle(s,c,dt):(inputs[c.p]?1:0);
+    const top=isCpu?CPUCFG[s.level].top*c.skill:HUMAN.top;
+    const accel=isCpu?CPUCFG[s.level].accel:HUMAN.accel;
+    if(th)c.v+=accel*(1-c.v/(top*1.12))*dt;
+    else c.v-=HUMAN.brake*dt;
+    c.v-=c.v*0.06*dt;
+    if(c.v<0)c.v=0;
+    const here=TRK.at(c.prog);
+    if(c.v>here.lim*1.16&&here.lim<20){ /* コーナーで速すぎ → コースアウト */
+      c.off=2.3;c.offSide=here.nx*here.tx-here.nz*here.tz>=0?1:-1;
+      c.deslots++;pushEv(s,'off',c.p);c.v=0;continue;
+    }
+    const prevLap=Math.floor(Math.max(0,c.prog)/TRK.L);
+    c.prog+=c.v*dt;
+    const lap=Math.floor(Math.max(0,c.prog)/TRK.L);
+    if(lap>prevLap&&c.prog>0){
+      const lt=s.t-c.lastLapT;c.lastLapT=s.t;
+      if(lap>=1&&(!c.bestLap||lt<c.bestLap))c.bestLap=lt;
+      c.lap=lap;pushEv(s,lap>=LAPS?'fin':'lap',c.p);
+    }
+    if(c.prog>=LAPS*TRK.L&&!c.fin){
+      c.fin=s.t;c.rank=s.ranks.length+1;s.ranks.push(c.p);
+      if(!s.firstFinT)s.firstFinT=s.t;
+    }
+  }
+  const allFin=s.cars.every(c=>c.fin);
+  if(allFin||(s.firstFinT&&s.t-s.firstFinT>15)||s.t>240){
+    for(const c of raceOrder(s))if(!c.fin){c.fin=s.t;c.rank=s.ranks.length+1;s.ranks.push(c.p);}
+    s.over=true;s.win=s.ranks[0];pushEv(s,'over',s.win);
+  }
+}
+function simulateRace(level,playerPolicy,seed){
+  const s=newRace(['human','cpu','cpu','cpu'],level,seed);
+  let guard=0;
+  while(!s.over&&guard++<60*300){
+    const th=playerPolicy?playerPolicy(s):cpuThrottle(s,s.cars[0],1/60);
+    stepRace(s,[th,0,0,0],1/60);
+  }
+  return{over:s.over,ranks:s.ranks.slice(),time:s.t,
+    deslots:s.cars.map(c=>c.deslots),bestLap:s.cars.map(c=>+c.bestLap.toFixed(2))};
+}
+
+/* ---------- 効果音 ---------- */
+let eng=null;
+function engineSound(on,v,th){
+  if(!on||!Kit.soundOn()){if(eng){try{eng.g.gain.value=0;}catch(e){}}return;}
+  const ac=Kit.ac();if(!ac)return;
+  if(!eng){
+    const o=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+    o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=900;g.gain.value=0;
+    o.connect(f);o2.connect(f);f.connect(g);g.connect(ac.destination);o.start();o2.start();
+    eng={o,o2,f,g};
+  }
+  const fr=55+v*8.5+(th?14:0);
+  eng.o.frequency.setTargetAtTime(fr,ac.currentTime,0.05);
+  eng.o2.frequency.setTargetAtTime(fr*0.5+2,ac.currentTime,0.05);
+  eng.f.frequency.setTargetAtTime(500+v*70,ac.currentTime,0.08);
+  eng.g.gain.setTargetAtTime(0.028,ac.currentTime,0.09);
+}
+function engineStop(){if(eng){try{eng.g.gain.setTargetAtTime(0,Kit.ac().currentTime,0.05);}catch(e){}}}
+const sfxBeep=go=>Kit.tone(go?1047:523,go?0.5:0.22,{type:'square',vol:0.07});
+const sfxOff=()=>{Kit.noise(0.35,{freq:700,q:0.7,vol:0.3,decay:1.3});Kit.tone(180,0.3,{type:'sawtooth',to:60,vol:0.12});Kit.buzz(70);};
+const sfxLap=fin=>{[784,988,1175].forEach((f,i)=>Kit.tone(f,0.16,{type:'triangle',vol:0.1,delay:i*0.07}));
+  if(fin)Kit.sfx.fanfare();};
+const sfxWarn=()=>Kit.tone(1560,0.05,{type:'square',vol:0.035});
+
+/* ---------- オンライン（PeerJS・ホスト判定。既存4人ゲームと同じ方式） ---------- */
+const WORKER='https://nokkete-tower-players.katou-souma-0828.workers.dev';
+let TURN=[];
+async function loadTurn(){
+  try{
+    const ac=new AbortController();setTimeout(()=>ac.abort(),3000);
+    const r=await fetch(WORKER+'/turn',{signal:ac.signal});
+    if(r.ok){const j=await r.json(),l=j&&j.iceServers,a=Array.isArray(l)?l:l?[l]:[];
+      TURN=a.filter(x=>x&&x.urls);}
+  }catch(e){}
+}
+const ICE=()=>({config:{iceServers:[...TURN,
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
+  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
+const newCode=()=>String(Math.random()*10000|0).padStart(4,'0');
+
+/* ---------- アプリ本体 ---------- */
+const $=id=>document.getElementById(id);
+let mode='menu',me=0,S=null,peer=null,conn=null,conns={},code='';
+let seats=['human','cpu','cpu','cpu'],level=levelOf();
+let waiting=false,started=false,hostSeq=0,lastExtra='';
+let throttle=0,guestInputs=[0,0,0,0],syncT=0,counted=false,overShown=false;
+let resTimer=null,resEl=null,resDismissed=false,lastEvSeq=0,lastCdShown=99,warnT=0;
+let disp=null; /* 表示用に補間した車位置 */
+const statusEl=$('status'),boardEl=$('board'),panelEl=$('panel');
+const scoreEl=document.createElement('div');scoreEl.className='scorebar';panelEl.after(scoreEl);
+const emit=(n,d)=>document.dispatchEvent(new CustomEvent(n,{detail:d}));
+const nameOf=p=>p===me?'あなた':((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||
+  (seats[p]==='cpu'?COLN[p]+'CPU':(p===0?'ホスト':'プレイヤー'+(p+1))));
+/* メニュー番号バッジ51＋プレイヤーアイコン（start.js の番号表に未登録のため自前） */
+(function(){const top=document.querySelector('header.top'),h1=top&&top.querySelector('h1');
+  if(top&&h1&&!top.querySelector('.start-num')){
+    const n=document.createElement('span');n.className='start-num';n.textContent='51';
+    top.insertBefore(n,h1);
+    const p=document.createElement('div');p.className='start-players';
+    p.innerHTML='<span>👤</span><span>👤</span><span>👤</span><span>👤</span>';
+    top.appendChild(p);}})();
+function setStatus(t,cls){statusEl.innerHTML='<span class="dot"></span><span>'+t+'</span>';statusEl.className=cls||'';}
+function renderScore(){
+  if(mode==='menu'){scoreEl.innerHTML='';return;}
+  const st=stats();
+  scoreEl.innerHTML='<div>通算出走<b>'+st.races+'</b></div><div>優勝<b>'+st.wins+'</b></div>'+
+    '<div>表彰台<b>'+st.podiums+'</b></div><div>周回<b>'+LAPS+'周</b></div>';
+}
+function panel(html){panelEl.innerHTML=html;
+  panelEl.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));}
+const soundBtn=()=>'<button data-act="sound">'+(Kit.soundOn()?'🔊 音あり':'🔇 音なし')+'</button>';
+function menuPanel(){
+  panel('<button class="primary" data-act="cpu">CPUと対戦</button>'+
+    '<span class="seg">'+['やさしい','ふつう','つよい'].map((t,i)=>
+      '<button data-act="level'+i+'" class="'+(level===i?'on':'')+'">'+t+'</button>').join('')+'</span>'+
+    '<button data-act="host">オンラインで部屋を作る</button>'+
+    '<input id="joinCode" inputmode="numeric" maxlength="4" placeholder="コード">'+
+    '<button data-act="join">参加する</button>'+soundBtn());
+}
+function gamePanel(extra){
+  panel((extra||'')+'<button class="primary" data-act="rematch">もう一回</button>'+
+    '<button data-act="leave">やめる</button>'+soundBtn());
+}
+function hideResult(){clearTimeout(resTimer);resTimer=null;if(resEl){resEl.remove();resEl=null;}}
+function showResult(){
+  if(!S||!S.over)return;
+  const myRank=S.ranks.indexOf(me)+1;
+  const kind=myRank===1?'win':'lose';
+  const em=myRank===1?'🏆':myRank<=3?'🥈':'🏁';
+  const detail=S.ranks.map((p,i)=>(i+1)+'位 '+Kit.esc(nameOf(p))+'（'+COLN[p]+'）').join(' ／ ');
+  hideResult();
+  resEl=Kit.modal('<div class="r-em">'+em+'</div><div class="r-tt">'+
+    (myRank===1?'優勝！':myRank+'位でゴール')+'</div>'+
+    '<div class="r-dt">'+detail+'</div>'+
+    '<div class="acts"><button class="btn primary" data-r="again">もう一回</button>'+
+    '<button class="btn" data-r="see">コースを見る</button><button class="btn" data-r="menu">メニュー</button></div>',
+    'result '+kind);
+  resEl.addEventListener('click',e=>{const b=e.target.closest('[data-r]');
+    if(e.target===resEl||b)resDismissed=true;
+    if(!b)return;const a=b.dataset.r;resEl&&resEl.remove();resEl=null;
+    if(a==='again')act('rematch');else if(a==='menu')act('leave');});
+  if(myRank===1)Kit.confetti(80);
+}
+function freshRace(){
+  S=newRace(seats,level);
+  disp=S.cars.map(c=>({prog:c.prog,v:0,off:0}));
+  counted=false;overShown=false;resDismissed=false;lastEvSeq=0;lastCdShown=99;
+  guestInputs=[0,0,0,0];hideResult();buildBoard();
+}
+function startCpu(){
+  mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();
+  seats=['human','cpu','cpu','cpu'];started=true;lastExtra='';
+  freshRace();gamePanel();renderScore();
+  setStatus('カウントダウン… アクセルはGOのあとで！');
+}
+function leave(){
+  hostSeq++;waiting=false;started=false;emit('hostwait-end');hideResult();engineStop();
+  try{conn&&conn.close()}catch(e){}
+  for(const p in conns)try{conns[p].close()}catch(e){}
+  try{peer&&peer.destroy()}catch(e){}
+  peer=null;conn=null;conns={};mode='menu';S=null;lastExtra='';
+  if(window.PlayerIcon)PlayerIcon.reset();
+  boardEl.innerHTML='';document.body.classList.add('menu');
+  document.body.classList.remove('over','online');
+  setStatus('モードを選んでね');menuPanel();renderScore();
+}
+/* 待機カード（start.js）に席一覧と開始ボタンを足す */
+function hwExtra(){
+  const card=document.querySelector('.hostwait-card');if(!card)return;
+  let ex=card.querySelector('.hw-extra');
+  if(!ex){ex=document.createElement('div');ex.className='hw-extra';
+    ex.innerHTML='<div class="hw-seats"></div><button class="hw-start">このメンバーで開始（空きはCPU）</button>';
+    card.appendChild(ex);
+    ex.querySelector('.hw-start').onclick=()=>startOnline();}
+  ex.querySelector('.hw-seats').innerHTML=[0,1,2,3].map(p=>{
+    const pp=window.PlayerIcon&&PlayerIcon.peer(p);
+    const t=p===0?'あなた（ホスト）':seats[p]==='human'?
+      ((pp&&pp.icon?PlayerIcon.peerHTML(p):'')+Kit.esc((pp&&pp.name)||('プレイヤー'+(p+1)))+' 参加中'):'空き（CPU）';
+    return '<span class="'+(seats[p]==='human'?'in':'')+'">'+t+'</span>';}).join('');
+}
+document.addEventListener('hostwait',()=>setTimeout(hwExtra,0));
+function startOnline(){
+  if(mode!=='host'||started)return;
+  seats=seats.map(s=>s==='open'?'cpu':s);
+  started=true;waiting=false;emit('hostwait-end');
+  freshRace();gamePanel(lastExtra);renderScore();broadcast(true);
+  setStatus('カウントダウン… アクセルはGOのあとで！');
+}
+function packState(){
+  return{t:'state',seats,level,phase:S.phase,cd:+S.cd.toFixed(2),tm:+S.t.toFixed(2),
+    over:S.over,win:S.win,ranks:S.ranks,
+    cars:S.cars.map(c=>[+c.prog.toFixed(2),+c.v.toFixed(2),+c.off.toFixed(2),c.fin?1:0,c.rank,c.lap]),
+    ev:S.ev.filter(e=>e.seq>lastEvSeq-6)};
+}
+function broadcast(force){
+  if(mode!=='host'||!S)return;
+  const m=packState();
+  for(const p in conns){const c=conns[p];if(c&&c.open)try{c.send(m)}catch(e){}}
+}
+async function startHost(retry){
+  const seq=++hostSeq;
+  code=newCode();mode='host';me=0;started=false;waiting=true;
+  seats=['human','open','open','open'];conns={};
+  lastExtra='<span class="note">コード</span><span class="code">'+code+'</span><button data-act="copy">コピー</button>';
+  emit('hostwait',{code});
+  setStatus('相手の参加を待ってる… コードは '+code);
+  await loadTurn();
+  if(seq!==hostSeq||!waiting)return;
+  peer=new Peer('slotcar-sou0828-'+code,ICE());
+  peer.on('connection',c=>{
+    const seat=seats.findIndex((s,i)=>i>0&&s==='open');
+    if(started||seat<0){c.on('open',()=>c.send({t:'full'}));return;}
+    seats[seat]='human';conns[seat]=c;
+    c.on('open',()=>{
+      if(seq!==hostSeq)return;
+      c.send({t:'seat',seat,code});broadcastLobby();
+      if(window.PlayerIcon){PlayerIcon.setSeat(0);PlayerIcon.hello(c,0);PlayerIcon.sendPeers(c);}
+      hwExtra();Kit.sfx.good();
+    });
+    c.on('data',m=>{
+      if(!m)return;
+      if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,seat)){PlayerIcon.relay(conns,seat);hwExtra();}}
+      else if(m.t==='input'&&started)guestInputs[seat]=m.th?1:0;
+      else if(m.t==='rematch'&&started){freshRace();broadcast(true);
+        setStatus('カウントダウン… アクセルはGOのあとで！');}
+    });
+    c.on('close',()=>{
+      delete conns[seat];if(window.PlayerIcon)PlayerIcon.forget(seat);
+      if(!started){seats[seat]='open';broadcastLobby();hwExtra();}
+      else if(seats[seat]==='human'){seats[seat]='cpu';if(S)S.seats[seat]='cpu';
+        Kit.toast('プレイヤー'+(seat+1)+'が退出。CPUが引き継ぎます');broadcast(true);}
+    });
+  });
+  peer.on('error',e=>{
+    if(seq!==hostSeq)return;
+    if(e.type==='unavailable-id'&&!retry){try{peer.destroy()}catch(_){}startHost(true);}
+    else if(mode==='host'&&!started){setStatus('接続できなかった。もう一度ためしてね');
+      emit('hostwait-error',{message:'接続できなかった。もう一度ためしてね'});}
+  });
+}
+function broadcastLobby(){for(const p in conns){const c=conns[p];if(c&&c.open)c.send({t:'lobby',seats});}}
+function lobbyRender(){
+  document.body.classList.remove('menu');
+  boardEl.innerHTML='<div class="lobby stage"><h3>部屋コード '+code+'</h3>'+
+    '<div>ホストが開始するのを待っています（最大4人・空きはCPU）</div><div class="seats">'+
+    [0,1,2,3].map(p=>'<div class="seat'+(p===me?' me':'')+'">'+
+      (p===me?'あなた':seats[p]==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc(nameOf(p))):'空き')+
+      '<small>'+(seats[p]==='human'?'参加中':'CPUが入ります')+'</small></div>').join('')+
+    '</div></div>';
+}
+async function startGuest(c){
+  await loadTurn();
+  mode='guest';me=-1;code=c;S=null;started=false;boardEl.innerHTML='';
+  seats=['human','open','open','open'];
+  lastExtra='<span class="note">コード '+c+'</span>';
+  gamePanel(lastExtra);setStatus('接続中…');
+  peer=new Peer(ICE());
+  peer.on('open',()=>{
+    conn=peer.connect('slotcar-sou0828-'+c,{reliable:true});
+    let opened=false;
+    conn.on('open',()=>{opened=true;Kit.sfx.good();setStatus('接続できた。ホストの開始を待ってる…');});
+    conn.on('data',m=>{
+      if(!m)return;
+      if(m.t==='seat'){me=m.seat;if(window.PlayerIcon){PlayerIcon.setSeat(me);PlayerIcon.hello(conn,me);}lobbyRender();}
+      else if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m)&&!started)lobbyRender();}
+      else if(m.t==='lobby'){seats=m.seats;if(!started)lobbyRender();}
+      else if(m.t==='state')applyRemote(m);
+      else if(m.t==='full')setStatus('その部屋はもう対戦中か、満員だよ');
+    });
+    conn.on('close',()=>setStatus('接続が切れたよ'));
+    setTimeout(()=>{if(!opened&&mode==='guest')setStatus('部屋が見つからない。コードを確かめてね');},9000);
+  });
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable')setStatus('部屋が見つからない。コードを確かめてね');
+    else if(mode==='guest'&&!S)setStatus('接続できなかった。もう一度ためしてね');
+  });
+}
+function applyRemote(m){
+  const fresh=!S||(S.over&&!m.over);
+  seats=m.seats;level=m.level;
+  if(fresh||!started){
+    S=newRace(seats,level,1);started=true;
+    disp=m.cars.map(c=>({prog:c[0],v:c[1],off:c[2]}));
+    counted=false;overShown=false;resDismissed=false;lastEvSeq=0;lastCdShown=99;hideResult();
+    buildBoard();renderScore();
+  }
+  S.phase=m.phase;S.cd=m.cd;S.t=m.tm;S.over=m.over;S.win=m.win;S.ranks=m.ranks;
+  m.cars.forEach((c,p)=>{const car=S.cars[p];
+    car.prog=c[0];car.v=c[1];car.off=c[2];car.fin=c[3]?1:0;car.rank=c[4];car.lap=c[5];});
+  S.ev=m.ev||[];
+}
+async function act(a){
+  if(waiting&&a!=='leave'&&a!=='copy')return;
+  if(a==='cpu')startCpu();
+  else if(a.startsWith('level')){level=+a.slice(5);localStorage.setItem('game-level',level);menuPanel();}
+  else if(a==='sound'){localStorage.setItem('game-sound',Kit.soundOn()?'off':'on');
+    if(!Kit.soundOn())engineStop();
+    mode==='menu'?menuPanel():gamePanel(lastExtra);}
+  else if(a==='host')startHost();
+  else if(a==='join'){
+    const c=($('joinCode').value||'').trim();
+    if(!/^\d{4}$/.test(c)){setStatus('4桁のコードを入れてね');Kit.sfx.bad();return;}
+    startGuest(c);
+  }
+  else if(a==='copy'){
+    try{await navigator.clipboard.writeText(code);setStatus('コード '+code+' をコピーしたよ');}
+    catch(e){setStatus('コードは '+code);}
+  }
+  else if(a==='rematch'){
+    if(mode==='guest'){if(conn&&conn.open)conn.send({t:'rematch'});setStatus('ホストに再戦をお願いしたよ');return;}
+    if(mode==='cpu'||(mode==='host'&&started)){freshRace();broadcast(true);
+      setStatus('カウントダウン… アクセルはGOのあとで！');}
+  }
+  else if(a==='leave')leave();
+}
+window.GameHostWaitCancel=()=>{if(waiting)leave();};
+
+/* ---------- 盤面DOM・入力 ---------- */
+let els=null;
+function buildBoard(){
+  document.body.classList.remove('menu');
+  document.body.classList.toggle('online',mode==='host'||mode==='guest');
+  boardEl.innerHTML=
+   '<div class="sc-layout">'+
+    '<div class="sc-stage" id="scStage">'+
+      '<div class="sc-lap" id="scLap">LAP 1/'+LAPS+'<small>カウントダウン</small></div>'+
+      '<div class="sc-warn" id="scWarn">⚠ コーナー！離して！</div>'+
+      '<div class="sc-msg" id="scMsg"></div>'+
+    '</div>'+
+    '<div class="sc-side">'+
+      '<div class="sc-stand"><h3>順位（'+LAPS+'周）</h3><div id="scStand"></div></div>'+
+      '<div class="sc-gauge"><div class="lb"><span>スピード（白線＝限界）</span><b id="scSpeed">0</b></div>'+
+        '<div class="sc-bar"><i id="scBar"></i><span class="lim" id="scLim"></span></div></div>'+
+      '<button class="sc-pedal" id="scPedal" aria-label="アクセル（押しっぱなし）">アクセル<small>押しっぱなしで加速 ／ 離すとブレーキ（Space・↑キーでもOK）</small></button>'+
+      '<div class="sc-tip">直線は全開、コーナー手前で離して減速。限界を超えるとコースアウトして数秒止まるよ。</div>'+
+    '</div>'+
+   '</div>';
+  els={stage:$('scStage'),lap:$('scLap'),warn:$('scWarn'),msg:$('scMsg'),stand:$('scStand'),
+    speed:$('scSpeed'),bar:$('scBar'),lim:$('scLim'),pedal:$('scPedal'),standKey:'',lapKey:''};
+  const pd=els.pedal;
+  const down=e=>{e.preventDefault();setThrottle(1);};
+  const up=e=>{e.preventDefault();setThrottle(0);};
+  pd.addEventListener('pointerdown',down);
+  pd.addEventListener('pointerup',up);pd.addEventListener('pointercancel',up);
+  pd.addEventListener('pointerleave',()=>setThrottle(0));
+  pd.addEventListener('contextmenu',e=>e.preventDefault());
+  els.stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;setThrottle(1);});
+  window.addEventListener('pointerup',()=>setThrottle(0));
+  ensureView(els.stage);
+}
+function setThrottle(v){
+  if(throttle===v){if(els)els.pedal.classList.toggle('on',!!v);return;}
+  throttle=v;
+  if(els)els.pedal.classList.toggle('on',!!v);
+  if(mode==='guest'&&conn&&conn.open)try{conn.send({t:'input',th:v})}catch(e){}
+}
+window.addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
+    if(mode!=='menu'&&S){e.preventDefault();setThrottle(1);}}
+});
+window.addEventListener('keyup',e=>{
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')setThrottle(0);
+});
+let msgTimer=null;
+function showMsg(t,ms){
+  if(!els)return;
+  els.msg.textContent=t;els.msg.classList.remove('pop');void els.msg.offsetWidth;
+  els.msg.classList.add('pop');
+  clearTimeout(msgTimer);
+  msgTimer=setTimeout(()=>els.msg.classList.remove('pop'),ms||1300);
+}
+function avatarHTML(p){
+  if(p===me&&window.PlayerIcon&&PlayerIcon.imgHTML&&PlayerIcon.imgHTML())return PlayerIcon.imgHTML();
+  if(window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon)return PlayerIcon.peerHTML(p);
+  return '🏎️';
+}
+function updateHUD(){
+  if(!S||!els)return;
+  const order=raceOrder(S);
+  const leader=order[0];
+  const key=order.map(c=>c.p).join(',')+'|'+order.map(c=>
+    c.fin?('F'+c.rank):Math.round((leader.prog-c.prog)*2)+'|'+c.lap+'|'+(c.off>0?1:0)).join(',')+
+    '|'+[0,1,2,3].map(nameOf).join(',');
+  if(key!==els.standKey){
+    els.standKey=key;
+    els.stand.innerHTML=order.map((c,i)=>{
+      const gap=c.fin?('ゴール '+c.fin.toFixed(1)+'秒'):
+        i===0?(c.off>0?'コースアウト！':'先頭'):
+        (c.off>0?'コースアウト！':'+'+((leader.prog-c.prog)/Math.max(6,c.v||6)).toFixed(1)+'秒');
+      return '<div class="sc-row'+(i===0?' r1':'')+(c.p===me?' me':'')+'">'+
+        '<span class="rk">'+(i+1)+'</span><span class="dot" style="background:'+COL[c.p]+'"></span>'+
+        '<span class="av">'+avatarHTML(c.p)+'</span>'+
+        '<span class="nm">'+Kit.esc(nameOf(c.p))+'<small>'+COLN[c.p]+'の車 ・ '+
+          (c.fin?'完走':'LAP '+clamp(c.lap+1,1,LAPS)+'/'+LAPS)+'</small></span>'+
+        '<span class="gap">'+gap+'</span></div>';
+    }).join('');
+  }
+  const my=S.cars[me]||S.cars[0];
+  const myPos=order.indexOf(my)+1;
+  const lapKey=S.phase+'|'+my.lap+'|'+myPos+'|'+(my.fin?1:0)+'|'+(my.off>0?1:0);
+  if(lapKey!==els.lapKey){
+    els.lapKey=lapKey;
+    els.lap.innerHTML=(my.fin?'ゴール！':'LAP '+clamp(my.lap+1,1,LAPS)+'/'+LAPS)+
+      '<small>'+(S.phase==='count'?'カウントダウン':'現在 '+myPos+'位'+(my.off>0?' ・ コースアウト中':''))+'</small>';
+  }
+  const lim=TRK.limAhead(my.prog+2,7);
+  els.bar.style.width=clamp(my.v/21*100,0,100)+'%';
+  els.lim.style.left='calc('+clamp(lim/21*100,0,100)+'% - 2px)';
+  els.speed.textContent=Math.round(my.v*9)+' km/h';
+  const danger=S.phase==='run'&&!my.fin&&my.off<=0&&my.v>lim*0.97&&lim<19;
+  els.warn.style.display=danger?'block':'none';
+  return danger;
+}
+function processEvents(){
+  if(!S)return;
+  if(S.phase==='count'){
+    const n=Math.ceil(S.cd);
+    if(n!==lastCdShown&&n>=1&&n<=3){lastCdShown=n;showMsg(String(n),800);sfxBeep(false);}
+  }
+  for(const e of S.ev){
+    if(e.seq<=lastEvSeq)continue;
+    lastEvSeq=e.seq;
+    if(e.kind==='go'){showMsg('GO！',900);sfxBeep(true);
+      setStatus('スタート！ コーナー手前でアクセルを離してね');}
+    else if(e.kind==='off'){
+      if(e.p===me){showMsg('コースアウト！',1400);sfxOff();setStatus('コースアウト… 復帰を待ってね');}
+      else showMsg(nameOf(e.p)+' コースアウト！',1000);
+    }
+    else if(e.kind==='back'&&e.p===me){showMsg('復帰！',800);Kit.sfx.pop();
+      setStatus('復帰！ アクセル全開で追い上げよう');}
+    else if(e.kind==='lap'&&e.p===me){
+      const lap=S.cars[me].lap;
+      showMsg(lap>=LAPS-0?'':'LAP '+(lap+1)+(lap===LAPS-1?' 最終周！':''),1200);sfxLap(false);
+    }
+    else if(e.kind==='fin'&&e.p===me){showMsg('ゴール！',1500);sfxLap(true);}
+    else if(e.kind==='over')onOver();
+  }
+}
+function onOver(){
+  if(overShown)return;overShown=true;engineStop();
+  const myRank=S.ranks.indexOf(me)+1;
+  if(!counted&&me>=0){counted=true;
+    const st=stats();st.races++;if(myRank===1)st.wins++;if(myRank<=3)st.podiums++;
+    try{localStorage.setItem('slotcar-stats',JSON.stringify(st));}catch(e){}
+    renderScore();}
+  document.body.classList.add('over');
+  const label=myRank===1?'優勝！🏆':myRank+'位でゴール';
+  if(els&&!els.stage.querySelector('.winbanner')){
+    const b=document.createElement('div');b.className='winbanner';
+    b.innerHTML='<div>'+label+'</div>';els.stage.appendChild(b);}
+  setStatus('レース終了： '+S.ranks.map((p,i)=>(i+1)+'位 '+nameOf(p)).join(' ／ '),
+    myRank===1?'myturn':'over');
+  if(myRank===1)Kit.sfx.fanfare();else Kit.sfx.good();
+  if(!resDismissed&&!resTimer)resTimer=setTimeout(()=>{resTimer=null;showResult();},1500);
+}
+
+/* ---------- 表示（Three.js 3D / Canvasフォールバック） ---------- */
+const View={st:'idle',T:null,renderer:null,scene:null,camera:null,cars:[],wheels:[],
+  canvas2d:null,ctx2d:null,stage:null,ro:null};
+function ensureView(stage){
+  View.stage=stage;
+  if(View.st==='3d'&&View.renderer){stage.prepend(View.renderer.domElement);resizeView();return;}
+  if(View.st==='2d'&&View.canvas2d){stage.prepend(View.canvas2d);resizeView();return;}
+  if(View.st==='loading')return;
+  View.st='loading';
+  initThree(stage).catch(()=>init2d(stage));
+}
+function resizeView(){
+  if(!View.stage)return;
+  const w=View.stage.clientWidth||800,h=View.stage.clientHeight||520;
+  if(View.st==='3d'&&View.renderer){
+    View.renderer.setSize(w,h,false);
+    View.camera.aspect=w/h;
+    const fit=w/h>=1.35?41:clamp(56/(w/h),41,72);
+    View.camera.position.set(0,fit*0.80,fit*0.60);
+    View.camera.lookAt(0,0,0.4);
+    View.camera.updateProjectionMatrix();
+  }else if(View.st==='2d'&&View.canvas2d){
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    View.canvas2d.width=w*dpr;View.canvas2d.height=h*dpr;
+  }
+}
+window.addEventListener('resize',resizeView);
+function trackTexture(T){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=256;
+  const g=cv.getContext('2d');
+  g.fillStyle='#33373e';g.fillRect(0,0,256,256);
+  for(let i=0;i<2600;i++){g.fillStyle='rgba(255,255,255,'+(Math.random()*0.07)+')';
+    g.fillRect(Math.random()*256,Math.random()*256,1.6,1.6);}
+  g.fillStyle='#f5f2e8';g.fillRect(2,0,7,256);g.fillRect(247,0,7,256);
+  /* レーン境界の破線 */
+  g.fillStyle='rgba(245,242,232,.75)';
+  for(const x of[64,128,192])for(let y=0;y<256;y+=64)g.fillRect(x-2,y,4,34);
+  /* スロットの溝（4レーン中心） */
+  g.fillStyle='#14171c';
+  for(const lane of LANE){const x=(lane/4.4+0.5)*256;g.fillRect(x-3,0,6,256);}
+  g.fillStyle='rgba(255,255,255,.16)';
+  for(const lane of LANE){const x=(lane/4.4+0.5)*256;g.fillRect(x+3,0,1.6,256);}
+  const tex=new T.CanvasTexture(cv);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;tex.colorSpace=T.SRGBColorSpace;
+  return tex;
+}
+function checkerTexture(T){
+  const cv=document.createElement('canvas');cv.width=128;cv.height=32;
+  const g=cv.getContext('2d');
+  for(let y=0;y<4;y++)for(let x=0;x<16;x++){g.fillStyle=(x+y)%2?'#15181d':'#f5f2e8';
+    g.fillRect(x*8,y*8,8,8);}
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;return tex;
+}
+function ribbon(T,offA,offB,y,mat,uvScale,colorFn){
+  const N=TRK.N,pos=[],uv=[],col=[],idx=[];
+  let dist=0,prev=null;
+  for(let i=0;i<=N;i++){
+    const s=TRK.L*i/N,a=TRK.at(s);
+    if(prev)dist+=Math.hypot(a.x-prev.x,a.z-prev.z);prev=a;
+    pos.push(a.x+a.nx*offA,y,a.z+a.nz*offA, a.x+a.nx*offB,y,a.z+a.nz*offB);
+    uv.push(0,dist/(uvScale||4),1,dist/(uvScale||4));
+    if(colorFn){const c=colorFn(i);col.push(c[0],c[1],c[2],c[0],c[1],c[2]);}
+    if(i<N){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  if(colorFn)geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;return mesh;
+}
+function buildCar3d(T,color){
+  const car=new T.Group();
+  const mat=new T.MeshStandardMaterial({color,roughness:0.32,metalness:0.25});
+  const dark=new T.MeshStandardMaterial({color:0x1d2530,roughness:0.25,metalness:0.4});
+  const white=new T.MeshStandardMaterial({color:0xffffff,roughness:0.4});
+  const body=new T.Mesh(new T.BoxGeometry(1.72,0.34,0.84),mat);
+  body.position.y=0.34;car.add(body);
+  const nose=new T.Mesh(new T.BoxGeometry(0.55,0.2,0.78),mat);
+  nose.position.set(0.98,0.27,0);nose.rotation.z=-0.16;car.add(nose);
+  const cabin=new T.Mesh(new T.BoxGeometry(0.72,0.34,0.66),dark);
+  cabin.position.set(-0.12,0.66,0);car.add(cabin);
+  const stripe=new T.Mesh(new T.BoxGeometry(1.78,0.06,0.2),white);
+  stripe.position.set(0.05,0.53,0);car.add(stripe);
+  const wing=new T.Mesh(new T.BoxGeometry(0.3,0.07,1.0),dark);
+  wing.position.set(-0.92,0.72,0);car.add(wing);
+  for(const dz of[-0.3,0.3]){
+    const strut=new T.Mesh(new T.BoxGeometry(0.08,0.34,0.08),dark);
+    strut.position.set(-0.88,0.52,dz);car.add(strut);}
+  const wheels=[];
+  const tire=new T.MeshStandardMaterial({color:0x14171c,roughness:0.85});
+  const hub=new T.MeshStandardMaterial({color:0xd7dee9,roughness:0.3,metalness:0.6});
+  for(const[dx,dz]of[[0.58,0.44],[0.58,-0.44],[-0.58,0.44],[-0.58,-0.44]]){
+    const w=new T.Group();
+    const t=new T.Mesh(new T.CylinderGeometry(0.22,0.22,0.18,20),tire);
+    t.rotation.x=Math.PI/2;w.add(t);
+    const h=new T.Mesh(new T.CylinderGeometry(0.1,0.1,0.2,12),hub);
+    h.rotation.x=Math.PI/2;w.add(h);
+    w.position.set(dx,0.22,dz);car.add(w);wheels.push(w);
+  }
+  for(const dz of[-0.26,0.26]){
+    const lamp=new T.Mesh(new T.SphereGeometry(0.07,10,8),
+      new T.MeshStandardMaterial({color:0xfff3b0,emissive:0xffd23f,emissiveIntensity:0.7}));
+    lamp.position.set(1.22,0.32,dz);car.add(lamp);}
+  car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;}});
+  car.rotation.order='YXZ';
+  return{group:car,wheels};
+}
+async function initThree(stage){
+  const T=await import('three');
+  const renderer=new T.WebGLRenderer({antialias:true});
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  const scene=new T.Scene();
+  scene.background=new T.Color(0xa9dcf2);
+  scene.fog=new T.Fog(0xa9dcf2,70,140);
+  const camera=new T.PerspectiveCamera(40,1.5,0.1,220);
+  scene.add(new T.HemisphereLight(0xeaf6ff,0x5d8a4a,0.95));
+  const sun=new T.DirectionalLight(0xffffff,2.1);
+  sun.position.set(20,32,14);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left=-26;sun.shadow.camera.right=26;
+  sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;
+  sun.shadow.camera.far=90;sun.shadow.bias=-0.0004;
+  scene.add(sun);
+  /* 地面 */
+  const ground=new T.Mesh(new T.CircleGeometry(60,48),
+    new T.MeshStandardMaterial({color:0x6fae52,roughness:1}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  const patchMat=new T.MeshStandardMaterial({color:0x639c47,roughness:1});
+  const patchMat2=new T.MeshStandardMaterial({color:0x7dbc5e,roughness:1});
+  [[-8,1,7],[7,4,6],[0,-8,8],[14,-8,5],[-16,10,6],[10,12,7]].forEach((p,i)=>{
+    const m=new T.Mesh(new T.CircleGeometry(p[2],28),i%2?patchMat:patchMat2);
+    m.rotation.x=-Math.PI/2;m.position.set(p[0],0.01,p[1]);m.receiveShadow=true;scene.add(m);});
+  /* 縁石（赤白）＋コース */
+  const curbMat=new T.MeshStandardMaterial({vertexColors:true,roughness:0.8});
+  const curbCol=i=>((i>>2)%2?[0.92,0.92,0.9]:[0.85,0.16,0.12]);
+  scene.add(ribbon(T,2.2,2.58,0.035,curbMat,4,curbCol));
+  scene.add(ribbon(T,-2.58,-2.2,0.035,curbMat,4,curbCol));
+  const trackMat=new T.MeshStandardMaterial({map:trackTexture(T),roughness:0.92});
+  scene.add(ribbon(T,-2.2,2.2,0.06,trackMat,4.4));
+  /* スタートライン＋ゲート */
+  const s0=TRK.at(0),yaw0=Math.atan2(-s0.tz,s0.tx);
+  const line=new T.Mesh(new T.PlaneGeometry(0.9,4.4),
+    new T.MeshStandardMaterial({map:checkerTexture(T),roughness:0.8}));
+  line.rotation.x=-Math.PI/2;line.rotation.z=-yaw0;
+  line.position.set(s0.x,0.075,s0.z);line.receiveShadow=true;scene.add(line);
+  const postMat=new T.MeshStandardMaterial({color:0x2b3442,roughness:0.5,metalness:0.4});
+  for(const side of[-1,1]){
+    const post=new T.Mesh(new T.CylinderGeometry(0.14,0.14,3.6,12),postMat);
+    post.position.set(s0.x+s0.nx*2.9*side,1.8,s0.z+s0.nz*2.9*side);
+    post.castShadow=true;scene.add(post);}
+  const banner=new T.Mesh(new T.BoxGeometry(0.24,0.85,6.1),
+    new T.MeshStandardMaterial({map:checkerTexture(T),roughness:0.6}));
+  banner.position.set(s0.x,3.75,s0.z);banner.rotation.y=yaw0;banner.castShadow=true;scene.add(banner);
+  /* 木・タイヤ・コーン・スタンド */
+  const trunkMat=new T.MeshStandardMaterial({color:0x7a4a26,roughness:1});
+  const leafMats=[0x2e7d43,0x3c9955,0x57b368].map(c=>new T.MeshStandardMaterial({color:c,roughness:0.9}));
+  const treeSpots=[[-7,3.5],[5,4.5],[0,0.5],[-3,-1],[10,-6.5],[-11,-2],[18,7],[-20,4],[4,13.5],[-6,13],[15,-10],[-15,-10],[20,-4],[-21,-6]];
+  treeSpots.forEach((p,i)=>{
+    const g=new T.Group(),sc=0.85+((i*37)%10)/22;
+    const trunk=new T.Mesh(new T.CylinderGeometry(0.16,0.22,0.9,8),trunkMat);
+    trunk.position.y=0.45;g.add(trunk);
+    const leaf=new T.Mesh(new T.SphereGeometry(1.05,14,12),leafMats[i%3]);
+    leaf.position.y=1.65;leaf.scale.y=1.12;g.add(leaf);
+    const leaf2=new T.Mesh(new T.SphereGeometry(0.68,12,10),leafMats[(i+1)%3]);
+    leaf2.position.set(0.55,2.2,0.25);g.add(leaf2);
+    g.position.set(p[0],0,p[1]);g.scale.setScalar(sc);
+    g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+    scene.add(g);});
+  const tireMats=[0xe2342b,0xf5f2e8,0x2f7dff].map(c=>new T.MeshStandardMaterial({color:c,roughness:0.8}));
+  [[18.6,2.2],[15.2,-5.6],[-18.8,-0.6],[-10.5,-10.6],[2.2,-9.4]].forEach((p,i)=>{
+    for(let k=0;k<3;k++){
+      const t=new T.Mesh(new T.TorusGeometry(0.42,0.2,10,20),tireMats[(i+k)%3]);
+      t.rotation.x=Math.PI/2;t.position.set(p[0],0.2+k*0.38,p[1]);
+      t.castShadow=true;scene.add(t);}});
+  const coneMat=new T.MeshStandardMaterial({color:0xff7a1a,roughness:0.7});
+  [[-13,11.5],[-9,12.3],[8,11.8],[12,10.6],[-17,-8.5],[17,5.5]].forEach(p=>{
+    const c=new T.Mesh(new T.ConeGeometry(0.3,0.75,14),coneMat);
+    c.position.set(p[0],0.38,p[1]);c.castShadow=true;scene.add(c);});
+  const stand=new T.Group();
+  const base=new T.Mesh(new T.BoxGeometry(11,1.6,2.6),
+    new T.MeshStandardMaterial({color:0xdfe6ef,roughness:0.8}));
+  base.position.y=0.8;stand.add(base);
+  const seatsM=new T.Mesh(new T.BoxGeometry(10.6,1.1,2.2),
+    new T.MeshStandardMaterial({color:0x3d6fb8,roughness:0.85}));
+  seatsM.position.set(0,2.0,-0.1);stand.add(seatsM);
+  const roof=new T.Mesh(new T.BoxGeometry(11.6,0.22,3.4),
+    new T.MeshStandardMaterial({color:0xe2342b,roughness:0.6}));
+  roof.position.set(0,3.6,-0.2);roof.rotation.x=0.1;stand.add(roof);
+  stand.position.set(2,0,-14.4);
+  stand.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  scene.add(stand);
+  /* 車 */
+  View.cars=[];View.wheels=[];
+  for(let p=0;p<4;p++){
+    const built=buildCar3d(T,new T.Color(COL[p]).getHex());
+    built.group.scale.setScalar(1.12);scene.add(built.group);View.cars.push(built.group);View.wheels.push(built.wheels);
+  }
+  View.T=T;View.renderer=renderer;View.scene=scene;View.camera=camera;View.st='3d';
+  stage.prepend(renderer.domElement);
+  resizeView();
+}
+function init2d(stage){
+  View.st='2d';
+  const cv=document.createElement('canvas');
+  View.canvas2d=cv;View.ctx2d=cv.getContext('2d');
+  stage.prepend(cv);resizeView();
+}
+function carPose(c,d,now){
+  const a=TRK.at(d.prog);
+  let off=LANE[c.p],y=0.06,spin=0;
+  if(c.off>0){
+    const ph=2.3-c.off;
+    off+=c.offSide*Math.min(ph*2.6,2.9);
+    y+=Math.sin(clamp(ph/0.75,0,1)*Math.PI)*0.85;
+    spin=ph*4.6;
+  }
+  const danger=S&&S.phase==='run'&&c.off<=0&&c.v>TRK.at(d.prog).lim*0.95;
+  const jit=danger?Math.sin(now*0.07+c.p*9)*0.035:0;
+  return{x:a.x+a.nx*(off+jit),z:a.z+a.nz*(off+jit),y,
+    yaw:Math.atan2(-a.tz,a.tx)+spin,tx:a.tx,tz:a.tz,lim:a.lim};
+}
+function draw3d(now,dt){
+  if(!S)return;
+  for(let p=0;p<4;p++){
+    const c=S.cars[p],pose=carPose(c,disp[p],now),g=View.cars[p];
+    if(!g)continue;
+    g.position.set(pose.x,pose.y,pose.z);
+    g.rotation.y=pose.yaw;
+    const ahead=TRK.at(disp[p].prog+2.5);
+    const cross=pose.tx*ahead.tz-pose.tz*ahead.tx;
+    const roll=c.off>0?Math.sin((2.3-c.off)*7)*0.5:
+      clamp(c.v*c.v/160,0,1.3)*0.14*Math.sign(cross||1);
+    g.rotation.x=roll;
+    g.rotation.z=c.off>0?Math.sin((2.3-c.off)*5.5)*0.35:0;
+    for(const w of View.wheels[p])w.rotation.z-=c.v*dt/0.22;
+  }
+  View.renderer.render(View.scene,View.camera);
+}
+function draw2d(now){
+  const cv=View.canvas2d,g=View.ctx2d;if(!cv||!S)return;
+  const W=cv.width,H=cv.height;
+  g.fillStyle='#6fae52';g.fillRect(0,0,W,H);
+  const sc=Math.min(W/44,H/30),ox=W/2,oy=H/2;
+  const X=x=>ox+x*sc,Y=z=>oy+z*sc;
+  const path=()=>{g.beginPath();
+    TRK.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));
+    g.closePath();};
+  g.lineJoin=g.lineCap='round';
+  path();g.strokeStyle='#e8e4da';g.lineWidth=5.3*sc;g.stroke();
+  path();g.strokeStyle='#d92c1a';g.setLineDash([sc*1.1,sc*1.1]);g.lineWidth=5.15*sc;g.stroke();
+  g.setLineDash([]);
+  path();g.strokeStyle='#33373e';g.lineWidth=4.4*sc;g.stroke();
+  path();g.strokeStyle='rgba(245,242,232,.8)';g.setLineDash([sc*0.9,sc*0.8]);
+  g.lineWidth=Math.max(2,0.09*sc);g.stroke();g.setLineDash([]);
+  const s0=TRK.at(0);
+  g.strokeStyle='#fff';g.lineWidth=Math.max(3,0.35*sc);g.beginPath();
+  g.moveTo(X(s0.x-s0.nx*2.2),Y(s0.z-s0.nz*2.2));
+  g.lineTo(X(s0.x+s0.nx*2.2),Y(s0.z+s0.nz*2.2));g.stroke();
+  for(let p=0;p<4;p++){
+    const c=S.cars[p],pose=carPose(c,disp[p],now);
+    g.save();g.translate(X(pose.x),Y(pose.z));g.rotate(Math.atan2(pose.tz,pose.tx));
+    g.fillStyle='rgba(0,0,0,.3)';
+    g.beginPath();g.ellipse(0.08*sc,0.14*sc,0.95*sc,0.48*sc,0,0,7);g.fill();
+    g.fillStyle=COL[p];
+    g.beginPath();g.roundRect(-0.88*sc,-0.42*sc,1.76*sc,0.84*sc,0.24*sc);g.fill();
+    g.fillStyle='#1d2530';g.beginPath();
+    g.roundRect(-0.42*sc,-0.32*sc,0.68*sc,0.64*sc,0.16*sc);g.fill();
+    g.fillStyle='#fff';g.fillRect(-0.85*sc,-0.1*sc,1.7*sc,0.2*sc);
+    g.restore();
+  }
+}
+
+/* ---------- メインループ ---------- */
+let lastT=performance.now(),engT=0,guestPingT=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=clamp((now-lastT)/1000,0,0.1);lastT=now;
+  if(S&&mode!=='menu'&&started){
+    if(mode==='cpu'||mode==='host'){
+      const steps=Math.max(1,Math.round(dt/(1/120)));
+      const inputs=[0,0,0,0];
+      inputs[me]=throttle;
+      for(let p=1;p<4;p++)inputs[p]=guestInputs[p];
+      for(let i=0;i<steps;i++)stepRace(S,inputs,dt/steps);
+      syncT-=dt;
+      if(mode==='host'&&syncT<=0){syncT=1/15;broadcast();}
+    }else if(mode==='guest'){
+      guestPingT-=dt;
+      if(guestPingT<=0){guestPingT=0.5;
+        if(conn&&conn.open)try{conn.send({t:'input',th:throttle})}catch(e){}}
+    }
+    /* 表示位置の補間 */
+    const k=mode==='guest'?1-Math.exp(-dt*11):1;
+    for(let p=0;p<4;p++){
+      const c=S.cars[p];
+      if(mode==='guest'){
+        const target=c.prog+c.v*0.05;
+        disp[p].prog+=(target-disp[p].prog)*k;
+        if(Math.abs(target-disp[p].prog)>6)disp[p].prog=target;
+      }else disp[p].prog=c.prog;
+      disp[p].v=c.v;disp[p].off=c.off;
+    }
+    processEvents();
+    const danger=updateHUD();
+    if(danger&&throttle){warnT-=dt;if(warnT<=0){warnT=0.22;sfxWarn();}}
+    engT-=dt;
+    if(engT<=0){engT=0.1;
+      const my=S.cars[me];
+      if(S.phase==='run'&&!S.over&&my&&!my.fin&&my.off<=0)
+        engineSound(true,my.v,throttle);
+      else engineStop();
+    }
+    if(els&&els.stage.isConnected){
+      if(View.st==='3d')draw3d(now,dt);
+      else if(View.st==='2d')draw2d(now);
+    }
+  }
+}
+requestAnimationFrame(frame);
+document.addEventListener('player-peer',()=>{
+  if(mode==='host'&&waiting)hwExtra();
+  if(mode==='guest'&&!started)lobbyRender();
+  if(els)els.standKey='';
+});
+setStatus('モードを選んでね');
+menuPanel();
+window.__slotcar={act,setThrottle,simulateRace,TRK,View,startOnline,
+  get S(){return S;},get mode(){return mode;},get me(){return me;},
+  get seats(){return seats;},get code(){return code;},get throttle(){return throttle;},
+  get level(){return level;}};
+</script>
+</body>
+</html>
