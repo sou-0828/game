@@ -145,6 +145,50 @@ body.menu .panel button[data-act=sound]{background:none;border:0;box-shadow:none
   .sheet tr.sel td.me{font-size:21px}
   .panel button{min-height:44px;font-size:15px;padding:0 22px}
 }
+
+/* ===== 4人対応 ===== */
+#board{position:relative}
+.players{display:grid;grid-template-columns:1fr 1fr}
+.pl.r{flex-direction:row;text-align:left}
+.sheet{table-layout:fixed}
+.sheet td.n{width:auto;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet td.turncol{background:#fff3b0}
+.sheet .hd td.turncol{background:#6b5a00}
+.sheet tr.sub td.turncol{background:#7a7a84}
+.sheet tr.tot td.turncol{background:#3a3a42}
+.sheet td.me{background:#ffe45c}
+.sheet tr.sub td.me{background:#6b6b74}
+.sheet tr.tot td.me{background:#ffe45c}
+.sheet tr.tot td:last-child:not(.me){background:#232329;color:#fff}
+.winbanner{position:absolute;inset:0;display:grid;place-items:center;z-index:6;pointer-events:none}
+.winbanner div{font-size:clamp(34px,8vw,56px);font-weight:800;color:#fff;text-shadow:0 4px 0 #0007,0 0 34px var(--accent2)}
+.lobby{border-radius:28px;padding:28px 22px;text-align:center;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.lobby h3{margin:0 0 6px;font-size:22px}
+.lobby .seats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.lobby .seat{padding:14px;border-radius:16px;background:#0004;border:1px solid var(--line);font-weight:800}
+.lobby .seat small{display:block;color:var(--sub);font-weight:700;margin-top:2px}
+.lobby .seat.me{border-color:var(--accent)}
+.hw-extra{margin-top:14px;border-top:1px solid #17302c22;padding-top:12px}
+.hw-seats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.hw-seats span{background:#eef6f4;border-radius:10px;padding:7px 4px;font-size:12px;font-weight:800;color:#33514d}
+.hw-seats span.in{background:#d9f2e4;color:#14532d}
+.hw-start{width:100%;border:0;border-radius:999px;min-height:50px;font-weight:800;font-size:16px;cursor:pointer;background:#17302c;color:#fff;box-shadow:0 6px 16px #0003}
+body.menu .start-players span{width:38px;height:38px;font-size:19px}
+@media (max-width:767px){
+  body.menu .start-players span{width:28px;height:28px;font-size:14px;border-width:2px}
+  .sheet{font-size:12px}
+  .sheet td{padding:0 5px;height:30px}
+  .sheet td.nm small{display:none}
+  .sheet .hd td{font-size:11px}
+  .pl{padding:6px 8px;gap:6px}.pl .av{width:26px;height:26px;font-size:14px}
+  .pl .sc{font-size:18px}
+}
+@media (min-width:768px){
+  #board{grid-template-columns:minmax(480px,560px) minmax(0,1fr)}
+  .sheet td{padding:0 10px}
+  .sheet td.n{width:auto}
+  .pl .sc{font-size:24px}
+}
 </style>
 </head>
 <body class="menu">
@@ -197,7 +241,7 @@ body.menu .panel button[data-act=sound]{background:none;border:0;box-shadow:none
 <div id="panel" class="panel"></div>
 </main>
 <template id="rules">
-<p>12ラウンドで、得点表の12個の役を1つずつ埋めていきます。合計点が高い方の勝ち。</p>
+<p>1〜4人で遊べます。12ラウンドで、得点表の12個の役を1つずつ埋めていきます。合計点が一番高い人の勝ち。順番はランダムに決まります。</p>
 <h4>自分の番</h4>
 <ol><li>サイコロ5つを振ります。</li><li>残したいサイコロをタップして<b>キープ</b>し、残りを振り直せます（<b>最大3回</b>まで振れる）。</li><li>得点表の役を1つ選んで記入（2回タップで確定）。合わない役に記入すると0点。</li></ol>
 <h4>役と得点</h4>
@@ -260,11 +304,11 @@ let sel=null,rolledId=-1;
 /* ===== 3D表示（Three.js r170 / MIT License, (c) 2010-2024 three.js authors）=====
    読み込めない・WebGLが使えない環境では、従来のCSS版(renderDOM)で表示する */
 const C3={st:'idle',args:null,
-  use(el,s,me,mode,onCell,prev){
-    this.args=[el,s,me,mode,onCell,prev];
+  use(el,s,me,mode,onCell,prev,ctx){
+    this.args=[el,s,me,mode,onCell,prev,ctx];
     if(this.st==='idle'){this.st='loading';this.load();}
     if(this.st!=='ready')return false;
-    this.draw(el,s,me,mode,onCell,prev);return true;},
+    this.draw(el,s,me,mode,onCell,prev,ctx);return true;},
   async load(){
     try{
       const T=await import('three');const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
@@ -435,18 +479,297 @@ const C3={st:'idle',args:null,
       rings.forEach((r,i)=>{if(r.visible){const k=1+Math.sin(t/200+i)*0.05;r.scale.set(k,k,1);dirty=true;}});
       if(dirty){R.render(sc,cam);dirty=false;}}
     requestAnimationFrame(loop);
-    this.draw=(el,s,me,mode,onCell,prev)=>{
-      renderDOM(el,s,me,mode,onCell,prev,true);
+    this.draw=(el,s,me,mode,onCell,prev,ctx)=>{
+      renderDOM(el,s,me,mode,onCell,prev,true,ctx);
       const slot=el.querySelector('.c3slot');if(slot){slot.appendChild(host);requestAnimationFrame(fit);}
       sync(s,me,prev);};
   }
 };
-GameApp({
+/* ===== 4人対戦エンジン（このゲーム専用） =====
+   shared/net.js は2人前提のため使わず、ドミノ等と同じ4人用をここに実装する。
+   CPU補充で1〜4人、オンラインは PeerJS + 既存Worker /turn を使い
+   ホストが状態を持ち、ゲストは手だけ送る。空き席はCPUが入る。 */
+const WORKER='https://nokkete-tower-players.katou-souma-0828.workers.dev';
+let TURN=[];
+async function loadTurn(){
+  try{
+    const ac=new AbortController();setTimeout(()=>ac.abort(),3000);
+    const r=await fetch(WORKER+'/turn',{signal:ac.signal});
+    if(r.ok){const j=await r.json(),l=j&&j.iceServers,a=Array.isArray(l)?l:l?[l]:[];
+      TURN=a.filter(x=>x&&x.urls);}
+  }catch(e){}
+}
+const ICE=()=>({config:{iceServers:[...TURN,
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
+  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
+const newCode=()=>String(Math.random()*10000|0).padStart(4,'0');
+const SEAT_COL=['#3d8bff','#ff4d6d','#ffb020','#3ddc97'];
+
+function Game4(cfg){
+  const $=id=>document.getElementById(id);
+  let mode='menu',me=0,state=null,peer=null,conn=null,conns={},code='';
+  let waiting=false,started=false,hostSeq=0,lastExtra='';
+  let seats=['human','cpu','cpu','cpu']; /* human / cpu / open(オンライン待機中の空き) / off(人数外) */
+  const npOpt=()=>Math.max(1,Math.min(4,+Kit.opt('np')||4));
+  let level=+(localStorage.getItem('game-level')||1);if(!(level>=0&&level<=2))level=1;
+  let wins=[0,0,0,0],draws=0,counted=false,prevOver=false,prevSnap=null;
+  let cpuTimer=null,resTimer=null,resDismissed=false,resEl=null,guestSent=false;
+  const statusEl=$('status'),boardEl=$('board'),panelEl=$('panel');
+  const scoreEl=document.createElement('div');scoreEl.className='scorebar';panelEl.after(scoreEl);
+  const emit=(n,d)=>document.dispatchEvent(new CustomEvent(n,{detail:d}));
+  const name=p=>p===me?'あなた':((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).name)||(seats[p]==='cpu'?'CPU'+p:(p===0?'ホスト':'プレイヤー'+(p+1))));
+  const names=()=>[0,1,2,3].map(name);
+  const ctx=()=>({name,names:names(),seats:seats.slice(),level,colors:SEAT_COL});
+  function setStatus(t,cls){statusEl.innerHTML='<span class="dot"></span><span>'+t+'</span>';statusEl.className=cls||'';}
+  function renderScore(){
+    if(mode==='menu'||!state){scoreEl.innerHTML='';return;}
+    scoreEl.innerHTML=[0,1,2,3].filter(p=>seats[p]!=='off').map(p=>'<div>'+(p===me?'あなた':seats[p]==='cpu'?'CPU'+p:'P'+(p+1))+'<b>'+wins[p]+'</b></div>').join('')+
+      '<div>引分<b>'+draws+'</b></div>';
+  }
+  function hideResult(){clearTimeout(resTimer);resTimer=null;if(resEl){resEl.remove();resEl=null;}}
+  function showResult(){
+    const s=state;if(!s||!s.over)return;
+    const r=cfg.result(s,me,mode,ctx());
+    const em=r.em||({win:'🏆',lose:'😢',draw:'🤝'}[r.kind]||'🎉');
+    hideResult();
+    resEl=Kit.modal('<div class="r-em">'+em+'</div><div class="r-tt">'+r.title+'</div>'+
+      (r.detail?'<div class="r-dt">'+r.detail+'</div>':'')+
+      '<div class="acts"><button class="btn primary" data-r="again">もう一回</button>'+
+      '<button class="btn" data-r="see">盤面を見る</button><button class="btn" data-r="menu">メニュー</button></div>',
+      'result '+r.kind);
+    resEl.addEventListener('click',e=>{const b=e.target.closest('[data-r]');
+      if(e.target===resEl||b)resDismissed=true;
+      if(!b)return;const a=b.dataset.r;resEl&&resEl.remove();resEl=null;
+      if(a==='again')act('rematch');else if(a==='menu')act('leave');});
+    if(r.kind==='win')Kit.confetti(70);
+  }
+  function render(){
+    if(!state){boardEl.innerHTML='';renderScore();return;}
+    const prev=prevSnap;prevSnap=JSON.parse(JSON.stringify(state));
+    Kit.s=state;Kit.me=me;Kit.mode=mode;Kit.onCell=onCell;
+    document.body.classList.remove('menu');
+    document.body.classList.toggle('over',!!state.over);
+    document.body.classList.toggle('online',mode==='host'||mode==='guest');
+    boardEl.querySelectorAll('.winbanner').forEach(b=>b.remove());
+    cfg.render(boardEl,state,me,mode,onCell,prev,ctx());
+    const myTurn=!state.over&&state.turn===me;
+    setStatus(cfg.status(state,me,mode,ctx()),state.over?'over':myTurn?'myturn':'');
+    if(state.over&&!prevOver){
+      const label=state.win===-1?'引き分け':state.win===me?'勝ち！':name(state.win)+'の勝ち';
+      const b=document.createElement('div');b.className='winbanner';b.innerHTML='<div>'+label+'</div>';
+      boardEl.appendChild(b);
+      if(state.win===me)Kit.sfx.fanfare();else if(state.win===-1)Kit.sfx.good();else Kit.sfx.sad();
+      if(!counted){counted=true;if(state.win===-1)draws++;else wins[state.win]++;}
+      if(!resDismissed&&!resTimer)resTimer=setTimeout(()=>{resTimer=null;showResult();},cfg.resultDelay||1200);
+    }
+    if(!state.over){resDismissed=false;hideResult();}
+    prevOver=!!state.over;
+    renderScore();
+  }
+  function panel(html){panelEl.innerHTML=html;
+    panelEl.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));}
+  const soundBtn=()=>'<button data-act="sound">'+(Kit.soundOn()?'🔊 音あり':'🔇 音なし')+'</button>';
+  function menuPanel(){
+    panel('<button class="primary" data-act="cpu">CPUと対戦</button>'+
+      '<span class="seg">'+['やさしい','ふつう','つよい'].map((t,i)=>
+        '<button data-act="level'+i+'" class="'+(level===i?'on':'')+'">'+t+'</button>').join('')+'</span>'+
+      '<button data-act="host">オンラインで部屋を作る</button>'+
+      '<input id="joinCode" inputmode="numeric" maxlength="4" placeholder="コード">'+
+      '<button data-act="join">参加する</button>'+soundBtn());
+  }
+  function gamePanel(extra){
+    panel((extra||'')+'<button class="primary" data-act="rematch">もう一回</button>'+
+      '<button data-act="leave">やめる</button>'+soundBtn());
+  }
+  function broadcast(){for(const p in conns){const c=conns[p];if(c&&c.open)c.send({t:'state',s:state,seats});}}
+  function broadcastLobby(){for(const p in conns){const c=conns[p];if(c&&c.open)c.send({t:'lobby',seats});}}
+  function scheduleCpu(){
+    clearTimeout(cpuTimer);
+    if((mode!=='cpu'&&mode!=='host')||!state||state.over||seats[state.turn]!=='cpu')return;
+    cpuTimer=setTimeout(()=>{
+      if(!state||state.over||seats[state.turn]!=='cpu')return;
+      const p=state.turn,m=cfg.cpuMove(state,p,level);
+      if(m!=null&&cfg.apply(state,p,m))afterMove();
+      else scheduleCpu();
+    },cfg.cpuDelay?cfg.cpuDelay(state):650+Math.random()*400);
+  }
+  function afterMove(){render();broadcast();scheduleCpu();}
+  function fresh(){state=cfg.newState(seats.slice());counted=false;prevOver=false;prevSnap=null;resDismissed=false;hideResult();}
+  function startCpu(){
+    mode='cpu';me=0;if(window.PlayerIcon)PlayerIcon.reset();const np=npOpt();
+    seats=[0,1,2,3].map(i=>i===0?'human':i<np?'cpu':'off');started=true;lastExtra='';
+    fresh();gamePanel();render();scheduleCpu();
+  }
+  function onCell(m){
+    if(!state||state.over||mode==='menu')return;
+    if(state.turn!==me){Kit.sfx.bad();return;}
+    if(mode==='guest'){if(guestSent)return;guestSent=true;
+      if(conn&&conn.open){conn.send({t:'move',m});}return;}
+    if(cfg.apply(state,me,m))afterMove();else Kit.sfx.bad();
+  }
+  function leave(){
+    hostSeq++;waiting=false;started=false;emit('hostwait-end');
+    clearTimeout(cpuTimer);hideResult();
+    try{conn&&conn.close()}catch(e){}
+    for(const p in conns)try{conns[p].close()}catch(e){}
+    try{peer&&peer.destroy()}catch(e){}
+    peer=null;conn=null;conns={};mode='menu';state=null;lastExtra='';if(window.PlayerIcon)PlayerIcon.reset();
+    boardEl.innerHTML='';document.body.classList.add('menu');
+    document.body.classList.remove('over','online');
+    setStatus('モードを選んでね');menuPanel();renderScore();
+  }
+  /* 待機カード（start.js）に席一覧と開始ボタンを足す */
+  function hwExtra(){
+    const card=document.querySelector('.hostwait-card');if(!card)return;
+    let ex=card.querySelector('.hw-extra');
+    if(!ex){ex=document.createElement('div');ex.className='hw-extra';
+      ex.innerHTML='<div class="hw-seats"></div><button class="hw-start">このメンバーで開始（空きはCPU）</button>';
+      card.appendChild(ex);
+      ex.querySelector('.hw-start').onclick=()=>startOnline();}
+    ex.querySelector('.hw-seats').innerHTML=[0,1,2,3].filter(p=>seats[p]!=='off').map(p=>{
+      const pp=window.PlayerIcon&&PlayerIcon.peer(p);const t=p===0?'あなた（ホスト）':seats[p]==='human'?((pp&&pp.icon?PlayerIcon.peerHTML(p):'')+Kit.esc((pp&&pp.name)||('プレイヤー'+(p+1)))+' 参加中'):'空き（CPU）';
+      return '<span class="'+(seats[p]==='human'?'in':'')+'">'+t+'</span>';}).join('');
+  }
+  document.addEventListener('hostwait',()=>setTimeout(hwExtra,0));
+  function startOnline(){
+    if(mode!=='host'||started)return;
+    seats=seats.map(s=>s==='open'?'cpu':s);
+    started=true;waiting=false;emit('hostwait-end');
+    fresh();gamePanel(lastExtra);broadcast();render();scheduleCpu();
+  }
+  async function startHost(retry){
+    const seq=++hostSeq;
+    code=newCode();mode='host';me=0;started=false;waiting=true;
+    const np=Math.max(2,npOpt());
+    seats=[0,1,2,3].map(i=>i===0?'human':i<np?'open':'off');conns={};
+    lastExtra='<span class="note">コード</span><span class="code">'+code+'</span><button data-act="copy">コピー</button>';
+    emit('hostwait',{code});
+    setStatus('相手の参加を待ってる… コードは '+code);
+    await loadTurn();
+    if(seq!==hostSeq||!waiting)return;
+    peer=new Peer(cfg.id+'-sou0828-'+code,ICE());
+    peer.on('connection',c=>{
+      const seat=seats.findIndex((s,i)=>i>0&&s==='open');
+      if(started||seat<0){c.on('open',()=>c.send({t:'full'}));return;}
+      seats[seat]='human';conns[seat]=c;
+      c.on('open',()=>{
+        if(seq!==hostSeq)return;
+        c.send({t:'seat',seat,code,seats});broadcastLobby();if(window.PlayerIcon){PlayerIcon.setSeat(0);PlayerIcon.hello(c,0);PlayerIcon.sendPeers(c);}hwExtra();Kit.sfx.good();
+      });
+      c.on('data',m=>{
+        if(!m)return;
+        if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m,seat)){PlayerIcon.relay(conns,seat);hwExtra();if(started)render();}}
+        else if(m.t==='move'&&started&&state&&!state.over&&state.turn===seat){
+          if(cfg.apply(state,seat,m.m))afterMove();else broadcast();
+        }else if(m.t==='rematch'&&started){fresh();render();broadcast();scheduleCpu();}
+      });
+      c.on('close',()=>{
+        delete conns[seat];if(window.PlayerIcon)PlayerIcon.forget(seat);
+        if(!started){seats[seat]='open';broadcastLobby();hwExtra();}
+        else if(seats[seat]==='human'){seats[seat]='cpu';
+          Kit.toast('プレイヤー'+(seat+1)+'が退出。CPUが引き継ぎます');broadcast();render();scheduleCpu();}
+      });
+    });
+    peer.on('error',e=>{
+      if(seq!==hostSeq)return;
+      if(e.type==='unavailable-id'&&!retry){try{peer.destroy()}catch(_){}startHost(true);}
+      else if(mode==='host'&&!started){setStatus('接続できなかった。もう一度ためしてね');
+        emit('hostwait-error',{message:'接続できなかった。もう一度ためしてね'});}
+    });
+  }
+  function lobbyRender(){
+    document.body.classList.remove('menu');
+    boardEl.innerHTML='<div class="lobby"><h3>部屋コード '+code+'</h3>'+
+      '<div>ホストが開始するのを待っています（最大4人・空きはCPU）</div><div class="seats">'+
+      [0,1,2,3].filter(p=>seats[p]!=='off').map(p=>'<div class="seat'+(p===me?' me':'')+'">'+
+        (p===me?'あなた':seats[p]==='human'?((window.PlayerIcon&&PlayerIcon.peer(p)&&PlayerIcon.peer(p).icon?PlayerIcon.peerHTML(p):'')+Kit.esc(name(p))):'空き')+
+        '<small>'+(seats[p]==='human'?'参加中':'CPUが入ります')+'</small></div>').join('')+
+      '</div></div>';
+  }
+  async function startGuest(c){
+    await loadTurn();
+    mode='guest';me=-1;code=c;state=null;started=false;boardEl.innerHTML='';
+    seats=['human','open','open','open'];
+    lastExtra='<span class="note">コード '+c+'</span>';
+    gamePanel(lastExtra);setStatus('接続中…');
+    peer=new Peer(ICE());
+    peer.on('open',()=>{
+      conn=peer.connect(cfg.id+'-sou0828-'+c,{reliable:true});
+      let opened=false;
+      conn.on('open',()=>{opened=true;Kit.sfx.good();setStatus('接続できた。ホストの開始を待ってる…');});
+      conn.on('data',m=>{
+        if(!m)return;
+        if(m.t==='seat'){me=m.seat;if(m.seats)seats=m.seats;if(window.PlayerIcon){PlayerIcon.setSeat(me);PlayerIcon.hello(conn,me);}lobbyRender();}
+        else if(m.t==='player'){if(window.PlayerIcon&&PlayerIcon.accept(m)){if(!started)lobbyRender();else render();}}
+        else if(m.t==='lobby'){seats=m.seats;if(!started)lobbyRender();}
+        else if(m.t==='state'){
+          const wasOver=state&&state.over;
+          state=m.s;seats=m.seats;started=true;guestSent=false;
+          if(!wasOver&&!state.over){counted=false;prevOver=false;prevSnap=null;}
+          render();
+        }
+        else if(m.t==='full')setStatus('その部屋はもう対戦中か、満員だよ');
+      });
+      conn.on('close',()=>setStatus('接続が切れたよ'));
+      setTimeout(()=>{if(!opened&&mode==='guest')setStatus('部屋が見つからない。コードを確かめてね');},9000);
+    });
+    peer.on('error',e=>{
+      if(e.type==='peer-unavailable')setStatus('部屋が見つからない。コードを確かめてね');
+      else if(mode==='guest'&&!state)setStatus('接続できなかった。もう一度ためしてね');
+    });
+  }
+  async function act(a){
+    if(waiting&&a!=='leave'&&a!=='copy')return;
+    if(a==='cpu')startCpu();
+    else if(a.startsWith('level')){level=+a.slice(5);localStorage.setItem('game-level',level);menuPanel();}
+    else if(a==='sound'){localStorage.setItem('game-sound',Kit.soundOn()?'off':'on');
+      mode==='menu'?menuPanel():gamePanel(lastExtra);}
+    else if(a==='host')startHost();
+    else if(a==='join'){
+      const c=($('joinCode').value||'').trim();
+      if(!/^\d{4}$/.test(c)){setStatus('4桁のコードを入れてね');Kit.sfx.bad();return;}
+      startGuest(c);
+    }
+    else if(a==='copy'){
+      try{await navigator.clipboard.writeText(code);setStatus('コード '+code+' をコピーしたよ');}
+      catch(e){setStatus('コードは '+code);}
+    }
+    else if(a==='rematch'){
+      if(mode==='guest'){if(conn&&conn.open)conn.send({t:'rematch'});setStatus('ホストに再戦をお願いしたよ');return;}
+      if(mode==='cpu'||(mode==='host'&&started)){fresh();render();broadcast();scheduleCpu();}
+    }
+    else if(a==='leave')leave();
+  }
+  window.GameHostWaitCancel=()=>{if(waiting)leave();};
+  window.__rerender=()=>{if(state&&mode!=='menu')render();};
+  window.__game={cfg,act,onCell,startOnline,
+    get state(){return state;},get me(){return me;},get mode(){return mode;},
+    get seats(){return seats;},get code(){return code;},get level(){return level;}};
+  Kit.cfg=cfg;Kit.onCell=onCell;
+  setStatus('モードを選んでね');
+  menuPanel();
+}
+
+Kit.option('np','人数',[['1','1人'],['2','2人'],['3','3人'],['4','4人']],'4');
+/* スタート画面のプレイヤーアイコンを4人分に */
+(function(){const p=document.querySelector('.start-players');
+  if(p){p.innerHTML='<span>👤</span><span>👤</span><span>👤</span><span>👤</span>';
+    if(window.PlayerIcon)PlayerIcon.refresh();}})();
+
+let lastCtx=null;
+Game4({
   id:'yac',
-  newState(){sel=null;const first=(Kit.round+1)%2;
-    return{dice:[1,1,1,1,1],keep:[false,false,false,false,false],rolls:0,rid:0,sc:[Array(12).fill(null),Array(12).fill(null)],turn:first,first,over:false,win:null,lastCat:null,n:0};},
+  resultDelay:1400,
+  cpuDelay:s=>s.rolls===0?750:600+Math.random()*350,
+  newState(seats){sel=null;
+    const np=seats.filter(x=>x!=='off').length;
+    const order=Kit.shuffle([...Array(np).keys()]); /* 開始順はランダム */
+    return{np,order,ti:0,turn:order[0],first:order[0],
+      dice:[1,1,1,1,1],keep:[false,false,false,false,false],rolls:0,rid:0,
+      sc:Array.from({length:np},()=>Array(12).fill(null)),
+      over:false,win:null,lastCat:null,n:0};},
   apply(s,p,m){
-    if(!m||typeof m!=='object')return false;
+    if(!m||typeof m!=='object'||p!==s.turn)return false;
     if(m.a==='roll'){if(s.rolls>=3)return false;
       s.dice=s.dice.map((d,i)=>s.keep[i]&&s.rolls>0?d:1+(Math.random()*6|0));s.rolls++;s.rid++;return true;}
     if(m.a==='keep'){if(s.rolls===0||s.rolls>=3)return false;
@@ -454,12 +777,15 @@ GameApp({
     if(m.a==='score'){if(s.rolls===0||!(m.c>=0&&m.c<12)||s.sc[p][m.c]!=null)return false;
       s.sc[p][m.c]=score(s.dice,m.c);s.lastCat={p,c:m.c,n:s.n};s.n++;
       s.rolls=0;s.keep=[false,false,false,false,false];
-      if(s.sc.every(x=>x.every(v=>v!=null))){s.over=true;const t=s.sc.map(total);s.win=t[0]===t[1]?-1:(t[0]>t[1]?0:1);}
-      else s.turn=1-p;return true;}
+      if(s.sc.every(x=>x.every(v=>v!=null))){s.over=true;
+        const t=s.sc.map(total),mx=Math.max(...t);
+        s.win=t.filter(x=>x===mx).length===1?t.indexOf(mx):-1;}
+      else{s.ti=(s.ti+1)%s.np;s.turn=s.order[s.ti];}
+      return true;}
     return false;
   },
-  cpuMove(s,level){
-    const sc=s.sc[1];
+  cpuMove(s,p,level){
+    const sc=s.sc[p];
     if(s.rolls===0)return{a:'roll'};
     if(level===0){
       if(s.rolls<3&&Math.random()<0.6){
@@ -478,29 +804,37 @@ GameApp({
     }
     return{a:'score',c:now.c};
   },
-  status(s,me,mode){
+  status(s,me,mode,ctx){
     const t=s.sc.map(total);
-    if(s.over)return (s.win===-1?'引き分け':Kit.who(s.win,me,mode)+'の勝ち')+'　'+t[me]+' 対 '+t[1-me];
-    if(mode==='host'&&s.n===0&&s.turn===1&&s.rolls===0)return '相手の参加を待っています…';
+    if(s.over)return s.win===-1?'引き分け（'+t[me]+'点）':ctx.name(s.win)+'の勝ち　'+t[s.win]+'点';
     const rd='ラウンド '+(Math.min(12,(s.sc[s.turn].filter(v=>v!=null).length+1)))+'/12　';
-    if(s.turn!==me)return rd+Kit.who(s.turn,me,mode)+'の番';
+    if(s.turn!==me)return rd+ctx.name(s.turn)+'の番';
     return rd+(s.rolls===0?'サイコロを振ろう':s.rolls<3?'キープを選んで振り直すか、役に記入':'役を選んで記入しよう');
   },
-  result(s,me,mode){
-    const t=s.sc.map(total),dt='<b>'+t[me]+'</b> 点 対 <b>'+t[1-me]+'</b> 点'+(upper(s.sc[me])>=63?'<br>ボーナス獲得！':'');
+  result(s,me,mode,ctx){
+    const t=s.sc.map(total);
+    const rank=[...Array(s.np).keys()].sort((a,b)=>t[b]-t[a]);
+    const dt=rank.map((p,i)=>(i+1)+'位 '+Kit.esc(ctx.name(p))+' <b>'+t[p]+'</b>点').join('<br>')+
+      (upper(s.sc[me])>=63?'<br>ボーナス獲得！':'');
     if(s.win===-1)return{kind:'draw',title:'引き分け',detail:dt};
-    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:Kit.who(s.win,me,mode)+'の勝ち',detail:dt};
+    return s.win===me?{kind:'win',title:'あなたの勝ち！',detail:dt}:{kind:'lose',title:ctx.name(s.win)+'の勝ち',detail:dt};
   },
-  resultDelay:1400,
-  render(el,s,me,mode,onCell,prev){
-    if(C3.use(el,s,me,mode,onCell,prev))return;
-    renderDOM(el,s,me,mode,onCell,prev);
+  render(el,s,me,mode,onCell,prev,ctx){
+    ctx=ctx||lastCtx;
+    if(C3.use(el,s,me,mode,onCell,prev,ctx))return;
+    renderDOM(el,s,me,mode,onCell,prev,false,ctx);
   }
 });
-function renderDOM(el,s,me,mode,onCell,prev,three){
+function renderDOM(el,s,me,mode,onCell,prev,three,ctx){
+    if(ctx)lastCtx=ctx;else ctx=lastCtx;
+    const nm=p=>ctx?ctx.name(p):Kit.who(p,me,mode);
+    const seatOf=p=>ctx?ctx.seats[p]:(p===me?'human':'cpu');
     const my=!s.over&&s.turn===me,t=s.sc.map(total);
     if(!my||s.rolls===0)sel=null;
-    const pl=[me,1-me].map(p=>({name:Kit.who(p,me,mode),sub:p===s.first?'先手':'後手',score:t[p],on:!s.over&&s.turn===p,av:p===me?'🙂':(mode==='cpu'?'🤖':'🙂')}));
+    const pl=[...Array(s.np).keys()].map(p=>({name:nm(p),seat:p,
+      sub:(s.order.indexOf(p)+1)+'番手',score:t[p],on:!s.over&&s.turn===p,
+      color:ctx?ctx.colors[p]:undefined,
+      av:p===me?'🙂':(seatOf(p)==='cpu'?'🤖':'🙂')}));
     const rolling=prev&&prev.rid!==s.rid&&s.rolls>0;
     let h=Kit.players(pl)+(three?'<div class="c3wrap"><div class="c3slot"></div>':'<div class="tray"><div class="dice">');
     if(!three)s.dice.forEach((d,i)=>{
@@ -513,16 +847,23 @@ function renderDOM(el,s,me,mode,onCell,prev,three){
     if(my&&s.rolls<3)h+='<button class="btn primary" id="roll">🎲 '+(s.rolls===0?'振る':'振り直す')+'</button>';
     h+='<span class="pips" aria-label="のこり'+(3-s.rolls)+'回">'+[0,1,2].map(k=>'<b class="'+(k<3-s.rolls?'on':'')+'"></b>').join('')+'</span></div></div>';
     h+='<div class="hint">'+(my&&s.rolls>0&&s.rolls<3?'サイコロをタップでキープ／記入する役をタップ':my&&s.rolls===3?'記入する役を選ぼう':'')+'</div>';
-    h+='<table class="sheet"><tr class="hd"><td>役</td><td class="n">'+Kit.who(me,me,mode)+'</td><td class="n">'+Kit.who(1-me,me,mode)+'</td></tr>';
-    const row=(c)=>{const mine=s.sc[me][c],opp=s.sc[1-me][c],opt=my&&s.rolls>0&&mine==null;
+    const colCls=p=>'n'+(p===me?' me':'')+(!s.over&&s.turn===p?' turncol':'');
+    h+='<table class="sheet"><colgroup><col style="width:30%">'+
+      [...Array(s.np)].map(()=>'<col>').join('')+'</colgroup>'+
+      '<tr class="hd"><td>役</td>'+[...Array(s.np).keys()].map(p=>'<td class="'+colCls(p)+'">'+Kit.esc(nm(p))+'</td>').join('')+'</tr>';
+    const row=(c)=>{const opt=my&&s.rolls>0&&s.sc[me][c]==null;
       const pot=opt?score(s.dice,c):null;const fill=s.lastCat&&prev&&prev.n!==s.n&&s.lastCat.c===c;
       return '<tr class="'+(opt?'opt':'')+(sel===c?' sel':'')+'" data-c="'+c+'"><td class="nm">'+CATS[c][0]+(CATS[c][1]?'<small>'+CATS[c][1]+'</small>':'')+'</td>'+
-        '<td class="n me'+(opt&&pot===0?' z':'')+(fill&&s.lastCat.p===me?' fill':'')+'">'+(mine!=null?mine:opt?pot:'')+'</td><td class="n'+(fill&&s.lastCat.p!==me?' fill':'')+'">'+(opp!=null?opp:'')+'</td></tr>';};
+        [...Array(s.np).keys()].map(p=>{const v=s.sc[p][c];
+          return '<td class="'+colCls(p)+(p===me&&opt&&pot===0?' z':'')+(fill&&s.lastCat.p===p?' fill':'')+'">'+
+            (v!=null?v:(p===me&&opt?pot:''))+'</td>';}).join('')+'</tr>';};
     for(let c=0;c<6;c++)h+=row(c);
-    const u=[upper(s.sc[me]),upper(s.sc[1-me])];
-    h+='<tr class="sub"><td>ボーナス（63点以上で+35）</td><td class="n me">'+(u[0]>=63?'+35':u[0]+'/63')+'</td><td class="n">'+(u[1]>=63?'+35':u[1]+'/63')+'</td></tr>';
+    h+='<tr class="sub"><td>ボーナス（63点で+35）</td>'+
+      [...Array(s.np).keys()].map(p=>{const u=upper(s.sc[p]);
+        return '<td class="'+colCls(p)+'">'+(u>=63?'+35':u+'/63')+'</td>';}).join('')+'</tr>';
     for(let c=6;c<12;c++)h+=row(c);
-    h+='<tr class="tot"><td>合計</td><td class="n me">'+t[me]+'</td><td class="n">'+t[1-me]+'</td></tr></table>';
+    h+='<tr class="tot"><td>合計</td>'+
+      [...Array(s.np).keys()].map(p=>'<td class="'+colCls(p)+'">'+t[p]+'</td>').join('')+'</tr></table>';
     el.innerHTML=h;
     const rb=el.querySelector('#roll');if(rb)rb.onclick=()=>{sel=null;onCell({a:'roll'});};
     el.querySelectorAll('.die').forEach(b=>b.onclick=()=>{Kit.sfx.tap();onCell({a:'keep',i:+b.dataset.i});});
